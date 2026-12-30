@@ -62,12 +62,15 @@ export function casting(name: string, kind: string, cloth?: string): { spec: Spe
   const n = name.trim().toLowerCase().replace(/[ಾಿೀುೂೆೇೊೋ]$/, ''), mine = n.length > 1 ? all().find((p) => { const m = p.spec.name.trim().toLowerCase(); return m && (m === name.trim().toLowerCase() || m.replace(/[ಾಿೀುೂೆೇೊೋ]$/, '') === n); }) : undefined; const L = LOOKS[kind] || LOOKS.man; if (mine) return { spec: mine.spec, hat: L.hat || 'none', size: L.size || 1, saved: true };
   const { hat = 'none', size = 1, ...look } = L, r = mixed(name + kind), f = (look.sex || 0) > 0.5, face: Record<string, number> = {}; for (const k of ['faceWide', 'faceLong', 'noseWidth', 'noseLong', 'eyeSize', 'jaw', 'cheekBone', 'mouthWide', 'chinLong', 'faceFat']) face[k] = Math.round((r(1) - 0.5) * (f ? 60 : 90)) / 100;
   const slot: Record<string, string> = { panche: 'shirt', raitha: 'shirt', saree: 'saree', frock: 'frock', langa: 'langa', kurta: 'kurta', jeans: 'shirt', tee: 'tee' }, main = slot[look.outfit || '']; const own = look.cloth || (cloth && main ? { [main]: { color: cloth, edge: '#d4a02c', print: f ? 'butta' : 'plain' } } : {});
-  return { spec: blank({ name, skin: 0.38 + r(0.3), beard: f || (look.age || 30) < 15 ? 'none' : 'tache1', brows: f ? 3 : 1, lips: f ? 0.3 : 0.08, ...look, extras: (look.extras || []).filter((e) => Object.hasOwn(EXTRAS, e)), face, cloth: own }), hat, size, saved: false };
+  return { spec: blank({ name, toon: true, skin: 0.38 + r(0.3), beard: f || (look.age || 30) < 15 ? 'none' : 'tache1', brows: f ? 3 : 1, lips: f ? 0.3 : 0.08, ...look, extras: (look.extras || []).filter((e) => Object.hasOwn(EXTRAS, e)), face, cloth: own }), hat, size, saved: false };
 }
 export function actorOf(name: string, kind: string, o: { voice?: string; pitch?: number; el?: string; cloth?: string } = {}): Actor {
   if (Object.hasOwn(ANIMALS, kind)) return { id: uid(), name, kind: 'animal', ref: kind, voice: o.voice || BEASTS[kind].voice, pitch: o.pitch ?? BEASTS[kind].pitch, el: o.el, size: BIG[kind] || 1 };
   const c = casting(name, kind, o.cloth), kid = c.spec.age < 15, f = c.spec.sex > 0.5; return { id: uid(), name, kind: 'man', ref: c.saved ? c.spec.id : '', spec: c.spec, hat: c.hat, size: c.size, voice: o.voice || (kid ? 'kn+f4' : f ? 'kn+f2' : 'kn+m3'), pitch: o.pitch ?? (kid ? 75 : f ? 56 : c.spec.age > 60 ? 26 : 38), el: o.el };
 }
+/** everybody in the film as cartoon or as lifelike people */
+export const styled = (f: Film, toon: boolean): Film => ({ ...f, cast: f.cast.map((a) => (a.spec ? { ...a, spec: { ...a.spec, toon: toon || undefined } } : a)) });
+export const styleOf = (f: Film) => { const l = f.cast.filter((a) => a.spec), n = l.filter((a) => a.spec!.toon).length; return !l.length || n === l.length ? 'toon' : n ? 'both' : 'real'; };
 /** how much the body made in beast.ts or human.ts is scaled */
 export const scaleOf = (a: Actor) => (a.kind === 'man' ? a.size : a.size / (BIG[a.ref] || 1));
 /** half the room an actor needs, in metres */
@@ -102,7 +105,7 @@ export function fromStory(P: Told): Film {
 export interface Clip { data: Float32Array; sr: number; own?: boolean }
 export interface Item { si: number; ki: number; scene: Scene; shot: Shot; t: number; d: number; lead: number; say: number; clip?: Clip; env?: number[]; beat: { emo: string } }
 export interface Line { items: Item[]; spans: { a: number; b: number; fx: string; time: string; bg: string }[]; total: number }
-export const speedOf = (a: Actor, move: string) => (a.kind === 'man' ? (move === 'run' ? 3.0 : 1.2) * (a.spec && a.spec.age < 13 ? 0.78 : 1) * Math.sqrt(a.size) : beastPace({ kind: a.ref, size: scaleOf(a), color: '' }, move));
+export const speedOf = (a: Actor, move: string) => (a.kind === 'man' ? (move === 'run' ? 3.0 : 1.2) * (a.spec && a.spec.age < 13 ? 0.78 : 1) * (a.spec?.toon ? 0.6 : 1) * Math.sqrt(a.size) : beastPace({ kind: a.ref, size: scaleOf(a), color: '' }, move));
 export function where(s: Scene, id: string, ki: number) { const o = s.on.find((q) => q.id === id); if (!o) return null; let x = o.x, z = o.z; for (let j = 0; j < ki; j++) { const a = s.shots[j]?.acts[id]; if (a?.x !== undefined) { x = a.x; z = a.z!; } } return { x, z }; }
 /** seconds an actor needs to reach the place of this line */
 export function walkTime(f: Film, s: Scene, id: string, ki: number) { const a = s.shots[ki]?.acts[id], p = where(s, id, ki), who = f.cast.find((c) => c.id === id); if (!a || a.x === undefined || !p || !who) return 0; return Math.hypot(a.x - p.x, a.z! - p.z) / speedOf(who, a.move); }

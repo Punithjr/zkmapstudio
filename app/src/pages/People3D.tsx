@@ -4,6 +4,8 @@ import { all, blank, FACE, random, READY, save, uid, type Person } from '../peop
 import { Stage } from '../stage';
 
 const TABS = [['body', 'ದೇಹ'], ['face', 'ಮುಖ'], ['hair', 'ಕೂದಲು'], ['cloth', 'ಉಡುಪು'], ['move', 'ಚಲನೆ']] as const;
+/** the face sliders a cartoon person follows */
+const TOONY = ['faceWide', 'faceLong', 'faceFat', 'cheek', 'ears', 'eyeSize', 'eyeApart', 'noseWidth', 'noseLong', 'noseOut', 'jaw', 'chinWide'];
 const HAIRC = ['#15100e', '#2b1a12', '#4a2c1b', '#7a4a26', '#5d5a57', '#bdb8b0', '#f0eee8'];
 const get = (s: Blob) => new Promise<string>((ok) => { const f = new FileReader(); f.onload = () => ok(f.result as string); f.readAsDataURL(s); });
 const down = (b: Blob, n: string) => { const a = document.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = n; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); };
@@ -15,7 +17,7 @@ function Range({ t, v, set, lo = -1, hi = 1, step = 0.05, show }: { t: string; v
 const Pick = ({ t, v, o, set, id }: { t: string; v: string; o: [string, string][]; set: (s: string) => void; id?: string }) => <label>{t}<select id={id} value={v} onChange={(e) => set(e.target.value)}>{o.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>;
 
 export default function People3D() {
-  const box = useRef<HTMLDivElement>(null), stage = useRef<Stage | null>(null), [list, setList] = useState<Person[]>(all), [s, setS] = useState<Spec>(() => all()[0]?.spec || blank({ name: 'ಮಾಧವ', ...READY[0][1] })), [clean, setClean] = useState(() => JSON.stringify(all()[0]?.spec || null));
+  const box = useRef<HTMLDivElement>(null), stage = useRef<Stage | null>(null), [list, setList] = useState<Person[]>(all), [s, setS] = useState<Spec>(() => all()[0]?.spec || blank({ name: 'ಮಾಧವ', ...READY[0][1], toon: true })), [clean, setClean] = useState(() => JSON.stringify(all()[0]?.spec || null));
   const [tab, setTab] = useState<string>('body'), [move, setMove] = useState('stand'), [feel, setFeel] = useState('none'), [view, setView] = useState('full'), [msg, setMsg] = useState<[string, string]>(['3D ಪಾತ್ರ ತೆರೆಯುತ್ತಿದೆ…', '']), [ready, setReady] = useState(false), [busy, setBusy] = useState(''), wait = useRef(0), last = useRef(s), working = useRef(false);
   const g = s.sex > 0.5 ? 'f' : 'm', can = (x: string) => x.includes(g), kid = s.age < 15, dirty = JSON.stringify(s) !== clean;
 
@@ -42,7 +44,7 @@ export default function People3D() {
   const out = async (k: string) => { setBusy(k); setMsg([k === 'glb' ? '3D file ತಯಾರಾಗುತ್ತಿದೆ…' : 'ಚಿತ್ರ ತಯಾರಾಗುತ್ತಿದೆ…', '']); await new Promise((r) => setTimeout(r, 50)); try { const b = k === 'glb' ? await stage.current!.glb(file(s.name)) : await stage.current!.photo(1536, 2048, 'now'); down(b, `${file(s.name)}.${k}`); setMsg([`Download ಆಯಿತು, ${(b.size / 1e6).toFixed(1)} MB.`, 'ok']); } catch (e) { console.error(e); setMsg(['ಆಗಲಿಲ್ಲ: ' + (e as Error).message, 'err']); } setBusy(''); };
   const paint = (k: string, d: Paint, o: Partial<Paint>) => up({ cloth: { ...s.cloth, [k]: { ...d, ...s.cloth[k], ...o } } }), slots = Object.entries(OUTFITS[s.outfit].slots) as [string, [string, Paint]][]; if (s.extras.includes('turban')) slots.push(['turban', ['ಪೇಟ', { color: '#d8602a', edge: '#d4a02c', print: 'plain' }]]);
   return (
-    <section className="page p3" id="people3d"><h1>Character Studio</h1><p className="lead">ನಿಜವಾದ ಮನುಷ್ಯರ ಆಕಾರದ 3D ಪಾತ್ರ ಮಾಡಿ, ಮುಖ ಮತ್ತು ಉಡುಪು ಬದಲಿಸಿ, ನಡೆಸಿ ನೋಡಿ.</p>
+    <section className="page p3" id="people3d"><h1>Character Studio</h1><p className="lead">Cartoon ಅಥವಾ ನಿಜ ಮನುಷ್ಯರ ಆಕಾರದ 3D ಪಾತ್ರ ಮಾಡಿ, ಮುಖ ಮತ್ತು ಉಡುಪು ಬದಲಿಸಿ, ನಡೆಸಿ ನೋಡಿ.</p>
       <div className="p3-grid">
         <div>
           <div className="p3-stage" ref={box} role="img" aria-label={`3D ಪಾತ್ರ ${s.name}`} data-ready={ready} />
@@ -51,15 +53,16 @@ export default function People3D() {
         </div>
         <div className="form">
           <label>ಪಾತ್ರದ ಹೆಸರು<input id="p3-name" type="text" maxLength={40} value={s.name} onChange={(e) => up({ name: e.target.value })} /></label>
-          <div className="row"><button type="button" className="main" id="p3-save" disabled={!ready || !!busy} onClick={() => keep(false)}>{list.some((p) => p.spec.id === s.id) ? 'ಬದಲಾವಣೆ ಉಳಿಸಿ' : 'ಪಾತ್ರ ಉಳಿಸಿ'}</button>{list.some((p) => p.spec.id === s.id) && <button type="button" disabled={!!busy} onClick={() => keep(true)}>ಪ್ರತಿ ಮಾಡಿ</button>}<button type="button" id="p3-new" onClick={() => open(random(s.sex), false)}>ಹೊಸ ಮುಖ</button></div>
+          <div className="row"><button type="button" className="main" id="p3-save" disabled={!ready || !!busy} onClick={() => keep(false)}>{list.some((p) => p.spec.id === s.id) ? 'ಬದಲಾವಣೆ ಉಳಿಸಿ' : 'ಪಾತ್ರ ಉಳಿಸಿ'}</button>{list.some((p) => p.spec.id === s.id) && <button type="button" disabled={!!busy} onClick={() => keep(true)}>ಪ್ರತಿ ಮಾಡಿ</button>}<button type="button" id="p3-new" onClick={() => open({ ...random(s.sex), toon: s.toon }, false)}>ಹೊಸ ಮುಖ</button></div>
           <div className="p3-tabs" role="tablist">{TABS.map(([k, t]) => <button type="button" role="tab" key={k} id={`p3-t-${k}`} aria-selected={tab === k} onClick={() => { setTab(k); if (k === 'face' || k === 'hair') look('face'); else look('full'); }}>{t}</button>)}</div>
           <div className="p3-panel" role="tabpanel" aria-labelledby={`p3-t-${tab}`}>
             {tab === 'body' && <>
+              <div className="row" role="group" aria-label="ಪಾತ್ರದ ರೂಪ"><button type="button" id="p3-toon" aria-pressed={!!s.toon} onClick={() => up({ toon: true })}>Cartoon</button><button type="button" id="p3-real" aria-pressed={!s.toon} onClick={() => up({ toon: undefined })}>ನಿಜ ಮನುಷ್ಯ</button></div>
               <div className="row" role="group" aria-label="ಲಿಂಗ"><button type="button" aria-pressed={g === 'm'} onClick={() => sex(0)}>ಗಂಡು</button><button type="button" id="p3-f" aria-pressed={g === 'f'} onClick={() => sex(1)}>ಹೆಣ್ಣು</button></div>
               <Range t="ವಯಸ್ಸು" v={s.age} lo={5} hi={85} step={1} show={`${s.age}`} set={(n) => up({ age: n })} /><Range t="ಎತ್ತರ" v={s.height} set={(n) => up({ height: n })} /><Range t="ತೂಕ" v={s.weight} set={(n) => up({ weight: n })} /><Range t="ಗಟ್ಟಿ ದೇಹ" v={s.muscle} set={(n) => up({ muscle: n })} />
               <Range t="ಚರ್ಮದ ಬಣ್ಣ" v={s.skin} lo={0} hi={1} step={0.02} set={(n) => up({ skin: n })} /><i className="tone" style={{ background: `linear-gradient(90deg, ${[0, 0.17, 0.33, 0.5, 0.67, 0.83, 1].map((x) => '#' + toneOf(x).getHexString()).join()})` }} />
             </>}
-            {tab === 'face' && <>{FACE.map(([t, l]) => <fieldset key={t}><legend>{t}</legend>{l.map(([k, n]) => <Range key={k} t={n} v={s.face[k] || 0} set={(x) => up({ face: { ...s.face, [k]: x } })} />)}</fieldset>)}<fieldset><legend>ಮುಖದ ಬಗೆ</legend>{['ಚೂಪು', 'ಚಪ್ಪಟೆ', 'ಅಗಲ'].map((n, i) => <Range key={n} t={n} lo={0} hi={1} v={s.race[i]} set={(x) => { const r = [...s.race] as Spec['race']; r[i] = x; if (r[0] + r[1] + r[2] > 0.05) up({ race: r }); }} />)}</fieldset><Pick t="ಕಣ್ಣಿನ ಬಣ್ಣ" v={s.eyes} o={Object.entries(EYES)} set={(x) => up({ eyes: x })} /><Range t="ತುಟಿ ಬಣ್ಣ" lo={0} hi={1} v={s.lips} set={(x) => up({ lips: x })} /><button type="button" onClick={() => up({ face: {} })}>ಮುಖ ಮೊದಲಿನಂತೆ</button></>}
+            {tab === 'face' && <>{FACE.map(([t, l]) => [t, s.toon ? l.filter(([k]) => TOONY.includes(k)) : l] as const).filter(([, l]) => l.length).map(([t, l]) => <fieldset key={t}><legend>{t}</legend>{l.map(([k, n]) => <Range key={k} t={n} v={s.face[k] || 0} set={(x) => up({ face: { ...s.face, [k]: x } })} />)}</fieldset>)}{!s.toon && <fieldset><legend>ಮುಖದ ಬಗೆ</legend>{['ಚೂಪು', 'ಚಪ್ಪಟೆ', 'ಅಗಲ'].map((n, i) => <Range key={n} t={n} lo={0} hi={1} v={s.race[i]} set={(x) => { const r = [...s.race] as Spec['race']; r[i] = x; if (r[0] + r[1] + r[2] > 0.05) up({ race: r }); }} />)}</fieldset>}<Pick t="ಕಣ್ಣಿನ ಬಣ್ಣ" v={s.eyes} o={Object.entries(EYES)} set={(x) => up({ eyes: x })} /><Range t="ತುಟಿ ಬಣ್ಣ" lo={0} hi={1} v={s.lips} set={(x) => up({ lips: x })} /><button type="button" onClick={() => up({ face: {} })}>ಮುಖ ಮೊದಲಿನಂತೆ</button></>}
             {tab === 'hair' && <><Pick id="p3-hair" t="ಕೂದಲು" v={s.hair} o={Object.entries(HAIR).filter(([, v]) => can(v[1])).map(([k, v]) => [k, v[0]])} set={(x) => up({ hair: x })} /><div className="row" role="group" aria-label="ಕೂದಲಿನ ಬಣ್ಣ">{HAIRC.map((c) => <button type="button" className="sw" key={c} style={{ background: c }} aria-label={c} aria-pressed={s.hairColor === c} onClick={() => up({ hairColor: c })} />)}<input type="color" aria-label="ಬೇರೆ ಬಣ್ಣ" value={s.hairColor} onChange={(e) => up({ hairColor: e.target.value })} /></div>
               {g === 'm' && (kid ? <p className="dim">15 ವರ್ಷದ ಕೆಳಗಿನ ಪಾತ್ರಕ್ಕೆ ಮೀಸೆ, ಗಡ್ಡ ಇಲ್ಲ.</p> : <Pick id="p3-beard" t="ಮೀಸೆ, ಗಡ್ಡ" v={s.beard} o={Object.entries(BEARD)} set={(x) => up({ beard: x })} />)}<Pick t="ಹುಬ್ಬು" v={`${s.brows}`} o={[['1', 'ಸಾಮಾನ್ಯ'], ['2', 'ತೆಳು'], ['3', 'ಬಾಗಿದ'], ['4', 'ದಪ್ಪ']]} set={(x) => up({ brows: +x })} /></>}
             {tab === 'cloth' && <><Pick id="p3-outfit" t="ಉಡುಪು" v={s.outfit} o={Object.entries(OUTFITS).filter(([, o]) => can(o.for)).map(([k, o]) => [k, o.t])} set={(x) => up({ outfit: x })} />
@@ -71,7 +74,7 @@ export default function People3D() {
           <div className="row"><button type="button" id="p3-png" disabled={!ready || !!busy} onClick={() => out('png')}>ಚಿತ್ರ (PNG)</button><button type="button" id="p3-glb" disabled={!ready || !!busy} onClick={() => out('glb')}>3D file (GLB, Blender ಗೆ)</button></div>
         </div>
       </div>
-      <h2>ಸಿದ್ಧ ಪಾತ್ರಗಳಿಂದ ಶುರು ಮಾಡಿ</h2><div className="row" id="p3-ready">{READY.map(([t, o]) => <button type="button" key={t} onClick={() => open(blank({ name: t, ...o }), false)}>{t}</button>)}</div>
+      <h2>ಸಿದ್ಧ ಪಾತ್ರಗಳಿಂದ ಶುರು ಮಾಡಿ</h2><div className="row" id="p3-ready">{READY.map(([t, o]) => <button type="button" key={t} onClick={() => open(blank({ name: t, ...o, toon: s.toon }), false)}>{t}</button>)}</div>
       <h2>ನನ್ನ 3D ಪಾತ್ರಗಳು</h2>{list.length ? <div className="cards ppl" id="p3-list">{list.map((p) => <div key={p.spec.id}><button type="button" onClick={() => open(p.spec, true)} aria-pressed={p.spec.id === s.id}><img src={p.pic} alt="" /><span><b>{p.spec.name}</b></span></button><button type="button" className="del" onClick={() => drop(p)}>ಅಳಿಸಿ</button></div>)}</div> : <p className="dim">ಇನ್ನೂ ಪಾತ್ರ ಉಳಿಸಿಲ್ಲ.</p>}
     </section>
   );

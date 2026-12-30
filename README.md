@@ -61,6 +61,10 @@ npm run build
 - Made in this project: saree, panche, kurta, kameez, langa, frock, towel, turban, jewellery, moustache and beard. `tools/humans/tailor.py` sews them with the Blender cloth simulation (`pip install bpy scipy pillow`), `tools/humans/build.py` writes the files.
 - Skin of the chest and hips is never drawn, also not in the GLB export.
 
+### Cartoon people (`app/src/toon.ts`)
+
+Every person can be a cartoon figure (big head, big eyes, short soft body) or a lifelike one: `spec.toon`. The cartoon is grown by code from the same choices (age, clothes, hair, jewellery) and needs no files. Its bones have the names of the lifelike body, so `pose()`, looks and speech work for both. New people and new films start as cartoon; people and films saved earlier stay lifelike until the user changes them.
+
 ## 3D film (`app/src/film.ts`, `app/src/filmstage.ts`, `app/src/world.ts`, `app/src/beast.ts`, `app/src/four.ts`)
 
 A story becomes a film: scenes, people, animals, camera, voice and subtitles join by themselves, and all of it can be changed. Everything runs in the browser.
@@ -68,6 +72,7 @@ A story becomes a film: scenes, people, animals, camera, voice and subtitles joi
 - `film.ts`: what a film is (scenes, lines, cast), story to film, timing, lip sync, saving. Films are kept in the browser and are part of the backup.
 - `filmstage.ts`: shows one moment of the film: movement, automatic camera, subtitles, frames for the MP4, Blender file (GLB) of a scene.
 - `world.ts`: 11 places, 4 times of day, weather and things, all drawn by code.
+- `look.ts`: the finished picture for page, PNG and MP4: soft lamp on faces, dark corners (ambient occlusion), soft background in close shots, glow and colour. Phones skip dark corners and blur.
 - `beast.ts`: 19 animals and birds with fur or feathers, faces and speaking mouths, all grown by code in the browser. Only the skin goes into the GLB, not the fur layers.
 - `four.ts`: 4D effects: camera shake, rain drops and frost on the glass, deep sound, vibration on Android (only while watching in the page). Older films open with these off.
 - `five.ts`: 5D: a scene can end with a question, and the viewer's answer decides which scene comes next. The page plays it that way. The MP4 holds one chosen way. The 5D file (HTML) holds all ways in one file with the video and the buttons.

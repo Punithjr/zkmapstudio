@@ -1,4 +1,5 @@
 // Animals and birds for the 3D film, made in code: a soft body grown around simple shapes, with bones, fur, eyes and a jaw that speaks.
+import { lit } from './look';
 import * as THREE from 'three';
 
 export interface BeastSpec { kind: string; size: number; color: string }
@@ -82,8 +83,8 @@ function coat(cell: number, layer: number, wool: boolean) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: wool ? 0.86 : 0.78 }); const h = layer / LAYERS;
   m.onBeforeCompile = (s) => { s.uniforms.uH = { value: h }; s.uniforms.uCell = { value: cell }; s.vertexShader = 'attribute float aFur; uniform float uH; varying vec3 vRest; varying float vFur;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRest = position; vFur = aFur; transformed += normalize(normal + vec3(0., -.55, -.6) * uH * uH) * aFur * uH;');
     s.fragmentShader = 'uniform float uH, uCell; varying vec3 vRest; varying float vFur; float hs(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); } float ns(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(hs(i), hs(i + vec3(1,0,0)), f.x), mix(hs(i + vec3(0,1,0)), hs(i + vec3(1,1,0)), f.x), f.y), mix(mix(hs(i + vec3(0,0,1)), hs(i + vec3(1,0,1)), f.x), mix(hs(i + vec3(0,1,1)), hs(i + vec3(1,1,1)), f.x), f.y), f.z); }\n' + s.fragmentShader.replace('#include <color_fragment>', layer ? `#include <color_fragment>
-      if (vFur < .0008) discard; vec3 g = vRest / uCell, ci = floor(g); float len = .45 + .55 * hs(ci), k = uH / len; if (k > 1. || length(fract(g) - .5) > .68 * (1. - k * .75)) discard; diffuseColor.rgb *= mix(.62, 1.12, uH) * (.86 + .28 * hs(ci + 7.));` : `#include <color_fragment>
-      diffuseColor.rgb *= vFur > .0008 ? .66 : .84 + .3 * ns(vRest / uCell * .35) * ns(vRest / uCell * .11 + 4.);`); }; m.customProgramCacheKey = () => `coat${layer ? 1 : 0}`; return m;
+      if (vFur < .0008) discard; vec3 g = vRest / uCell, ci = floor(g); float len = .45 + .55 * hs(ci), k = uH / len; if (k > 1. || length(fract(g) - .5) > .68 * (1. - k * .75)) discard; float ft = clamp(vFur / .02, .25, 1.); diffuseColor.rgb *= mix(1. - .38 * ft, 1. + .12 * ft, uH) * (1. + (hs(ci + 7.) - .5) * .28 * ft);` : `#include <color_fragment>
+      diffuseColor.rgb *= vFur > .0008 ? mix(.93, .66, clamp(vFur / .02, .0, 1.)) : .84 + .3 * ns(vRest / uCell * .35) * ns(vRest / uCell * .11 + 4.);`); }; m.customProgramCacheKey = () => `coat${layer ? 1 : 0}`; return lit(m, 'cloth');
 }
 
 /* ---------- one animal ---------- */
@@ -163,7 +164,7 @@ export class Beast {
   async build(s: BeastSpec): Promise<boolean> {
     const m = make(s.kind, s.color), k = this.k = BEASTS[s.kind], list = m.names.map((n, i) => { const b = new THREE.Bone(); b.name = n; b.position.copy(m.at[i]); if (m.parent[i] >= 0) b.position.sub(m.at[m.parent[i]]); return b; }); this.clear(); m.parent.forEach((p, i) => { if (p >= 0) list[p].add(list[i]); }); const skel = new THREE.Skeleton(list, m.at.map((p) => new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z)));
     const put = (g: THREE.BufferGeometry, mat: THREE.Material, name: string, shadow: boolean) => { const o = new THREE.SkinnedMesh(g, mat); o.name = name; o.bind(skel, new THREE.Matrix4()); o.castShadow = shadow; o.receiveShadow = true; o.frustumCulled = false; this.root.add(o); o.userData.shell = name === 'fur' ? 1 : 0; this.meshes.push(o); }; this.root.add(list[0]); const cell = Math.max(0.0032, 0.0052 * k.H ** 0.5); put(m.skin, coat(k.fur ? cell : 0.02 * k.H, 0, !!k.fur), 'body', true); if (k.fur) for (let i = 1; i <= LAYERS; i++) put(m.skin, coat(cell, i, true), 'fur', false);
-    put(m.hard, new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.22, clearcoat: 0.8, clearcoatRoughness: 0.15 }), 'hard', false); this.bones = Object.fromEntries(list.map((b) => [b.name, b])); this.rest = Object.fromEntries(m.names.map((n, i) => [n, m.at[i]])); this.root.scale.setScalar(s.size); this.tall = m.tall * s.size; this.long = m.long * s.size; this.unit = k.head.r / 0.105 * s.size * (1 + 0.12 * k.head.ml); this.eye.copy(m.eye); this.spec = s; return true;
+    put(m.hard, lit(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.22, clearcoat: 0.8, clearcoatRoughness: 0.15 }), 'cloth'), 'hard', false); this.bones = Object.fromEntries(list.map((b) => [b.name, b])); this.rest = Object.fromEntries(m.names.map((n, i) => [n, m.at[i]])); this.root.scale.setScalar(s.size); this.tall = m.tall * s.size; this.long = m.long * s.size; this.unit = k.head.r / 0.105 * s.size * (1 + 0.12 * k.head.ml); this.eye.copy(m.eye); this.spec = s; return true;
   }
   private clear() { for (const m of this.meshes) { (m.material as THREE.Material).dispose(); m.removeFromParent(); } this.meshes = []; this.bones.Root?.removeFromParent(); }
   /** the height for the camera, and the bone that carries the body */
