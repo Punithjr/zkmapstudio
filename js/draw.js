@@ -1,4 +1,5 @@
 // ಎಲ್ಲಾ ಚಿತ್ರಗಳನ್ನು code ನಿಂದಲೇ ಬಿಡಿಸುತ್ತದೆ: ಹಿನ್ನೆಲೆ, ಪಾತ್ರ, effects. ಚಿತ್ರ file ಬೇಕಿಲ್ಲ.
+import { mouthOn } from './face.js';
 const TAU = Math.PI * 2, { sin, cos, abs, min, max, PI } = Math;
 export const rng = (s) => () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const hash = (s) => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
@@ -200,9 +201,12 @@ function card(c, big, small, W, H, t, dur) {
 }
 
 /* a picture shot: slow camera moves, light and dust, so a still feels alive */
-function picture(c, pic, it, t, T, W, H, eye) {
+function picture(c, shot, it, t, T, W, H, eye) {
+  const pic = shot.img;
   const p = min(1, t / it.d), e = p * p * (3 - 2 * p), m = it.i % 4, r = max(W / pic.width, H / pic.height), z = [1.04 + 0.13 * e, 1.17 - 0.12 * e, 1.13, 1.06 + 0.1 * e][m] + (it.beat && it.beat.speaker ? 0.03 * sin(T * 1.1) * 0.3 : 0), w = pic.width * r * z, h = pic.height * r * z, fx = m === 2 ? 0.15 + 0.7 * e : 0.5 + 0.12 * sin(T * 0.23), fy = 0.32 + 0.05 * sin(T * 0.31), sh = it.scene.fx === 'storm' && T % 3.2 < 0.3 ? sin(T * 90) * 5 : 0;
-  c.drawImage(pic, -(w - W) * fx + eye * 4 + sh, -(h - H) * fy, w, h); const r2 = rng(5); for (let i = 0; i < 26; i++) { const x = (r2() * W + T * (8 + r2() * 16)) % W, y = (r2() * H + sin(T * 0.6 + i) * 24 + H) % H, s = 1 + r2() * 2.6; c.globalAlpha = 0.16 + 0.22 * abs(sin(T * 0.8 + i)); el(c, x, y, s, s, '#fff2cc'); } c.globalAlpha = 1;
+  const X = -(w - W) * fx + eye * 4 + sh, Y = -(h - H) * fy; c.drawImage(pic, X, Y, w, h);
+  c.save(); c.translate(X, Y); c.scale(w / pic.width, h / pic.height);
+  if (shot.mouth && it.env) { const n = Math.floor((t - it.lead) * 24), v = (k) => it.env[n + k] || 0; mouthOn(c, pic, shot.mouth, min(1, v(0) * 0.6 + v(-1) * 0.2 + v(1) * 0.2)); } c.restore(); const r2 = rng(5); for (let i = 0; i < 26; i++) { const x = (r2() * W + T * (8 + r2() * 16)) % W, y = (r2() * H + sin(T * 0.6 + i) * 24 + H) % H, s = 1 + r2() * 2.6; c.globalAlpha = 0.16 + 0.22 * abs(sin(T * 0.8 + i)); el(c, x, y, s, s, '#fff2cc'); } c.globalAlpha = 1;
   const g = c.createRadialGradient(W / 2, H / 2, min(W, H) * 0.45, W / 2, H / 2, max(W, H) * 0.68); g.addColorStop(0, 'rgba(10,4,8,0)'); g.addColorStop(1, 'rgba(10,4,8,.5)'); rect(c, 0, 0, W, H, g); const b = c.createLinearGradient(0, H * 0.72, 0, H); b.addColorStop(0, 'rgba(10,4,8,0)'); b.addColorStop(1, 'rgba(10,4,8,.55)'); rect(c, 0, H * 0.72, W, H * 0.28, b);
 }
 /* ---------- one frame of the film ---------- */

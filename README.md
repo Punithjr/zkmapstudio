@@ -24,3 +24,6 @@ New → Static Site → ಈ repo ಆಯ್ಕೆಮಾಡಿ. Build Command ಖ�
 
 ## 3D / realistic look (`js/look.js`)
 ಪ್ರತಿ ಪಾತ್ರ ಮತ್ತು ಸಾಲಿಗೆ AI ಚಿತ್ರದ prompt ಬರೆಯುತ್ತದೆ. ಹಾಕಿದ ಚಿತ್ರಗಳು camera ಚಲನೆಯೊಂದಿಗೆ video ಆಗುತ್ತವೆ. ಚಿತ್ರಗಳು browser ನ IndexedDB ನಲ್ಲಿ ಉಳಿಯುತ್ತವೆ.
+
+## ಚಿತ್ರದ ಬಾಯಿ ಚಲನೆ (`js/face.js`)
+ಮುಖ ಗುರುತಿಸಲು `lib/face-api.js` ಮತ್ತು `lib/face-data.js` (@vladmandic/face-api 1.7.15, MIT, `lib/face-api-LICENSE.txt`). ಚಿತ್ರ ಯಾವ server ಗೂ ಹೋಗುವುದಿಲ್ಲ. ತುಟಿ, ಹಲ್ಲು, ನಾಲಿಗೆಯ ವಿಧಾನ Film-and-video-studio- ದ `mouth.mjs` ನಿಂದ.
