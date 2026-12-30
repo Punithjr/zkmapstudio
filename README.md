@@ -20,9 +20,6 @@ New → Static Site → ಈ repo ಆಯ್ಕೆಮಾಡಿ. Build Command ಖ�
 - `lib/espeak-ng.js`, `lib/voice-data.js`: eSpeak NG, GPL-3.0 (`lib/espeak-ng-COPYING.txt`). Source: https://github.com/espeak-ng/espeak-ng, build: npm `@echogarden/espeak-ng-emscripten` 0.3.5, ಕನ್ನಡ ಮತ್ತು English data ಮಾತ್ರ ಉಳಿಸಲಾಗಿದೆ.
 - `lib/mp4-muxer.js`: MIT (`lib/mp4-muxer-LICENSE.txt`)
 
-## VR Studio (`js/vr.js`)
-ಕಥೆ ಅಥವಾ upload ಮಾಡಿದ video ವನ್ನು VR 180° (ಎಡ/ಬಲ) ಅಥವಾ 360° ಗೆ ಪರಿವರ್ತಿಸುತ್ತದೆ, Spherical Video V2 ಗುರುತು ಸೇರಿಸುತ್ತದೆ. Headset ಗೆ WebXR (https ಬೇಕು).
-
 ## 3D / realistic look (`js/look.js`)
 ಪ್ರತಿ ಪಾತ್ರ ಮತ್ತು ಸಾಲಿಗೆ AI ಚಿತ್ರದ prompt ಬರೆಯುತ್ತದೆ. ಹಾಕಿದ ಚಿತ್ರಗಳು camera ಚಲನೆಯೊಂದಿಗೆ video ಆಗುತ್ತವೆ. ಚಿತ್ರಗಳು browser ನ IndexedDB ನಲ್ಲಿ ಉಳಿಯುತ್ತವೆ.
 
@@ -39,3 +36,19 @@ AI video ಮಾಡಲು (GPU ಬೇಕು: Colab, Kaggle ಅಥವಾ ಸ್ವ
 
 ## ಸಹಜ ಧ್ವನಿ (`js/voice.js`)
 ElevenLabs v3, ಬಳಸುವವರ ಸ್ವಂತ API key ಜೊತೆ. Key `localStorage` ನಲ್ಲಿ ಮಾತ್ರ ಇರುತ್ತದೆ, project ಅಥವಾ backup ನಲ್ಲಿ ಸೇರುವುದಿಲ್ಲ. ತಯಾರಾದ ಧ್ವನಿ IndexedDB ನಲ್ಲಿ ಉಳಿಯುತ್ತದೆ, ಆದ್ದರಿಂದ ಅದೇ ಸಾಲಿಗೆ ಮತ್ತೆ credit ಬೇಡ. Key ಇಲ್ಲದಿದ್ದರೆ ಮೊದಲಿನಂತೆ eSpeak ಧ್ವನಿ.
+
+## App (`app/`)
+React + TypeScript (Vite). ಕಥೆಯ engine `js/` ನಲ್ಲೇ ಇದೆ; `app/src/studio.html` ಅದರ ಪುಟ, `app/src/studio.ts` ಎರಡನ್ನೂ ಜೋಡಿಸುತ್ತದೆ.
+Site `main` ನ root ನಿಂದ ನೇರವಾಗಿ ಬರುತ್ತದೆ, ಆದ್ದರಿಂದ `index.html` ಮತ್ತು `assets/` build ನಿಂದ ಬಂದವು. ಅವನ್ನು ಕೈಯಿಂದ ತಿದ್ದಬೇಡಿ. `app/` ಬದಲಿಸಿದ ಮೇಲೆ:
+
+```
+cd app
+npm ci
+npm run build
+```
+
+- `app/src/ffmpeg.ts`: Video Converter. `lib/ffmpeg/` ನಲ್ಲಿ `@ffmpeg/core` 0.13.0 (FFmpeg, x264 ಸೇರಿ, GPL-2.0-or-later: `COPYING.GPLv2`). Source: https://github.com/ffmpegwasm/ffmpeg.wasm
+- `app/src/gemini.ts`: AI ಕಥೆ, ಬಳಸುವವರ ಸ್ವಂತ Gemini key ಜೊತೆ
+- Backup ನಲ್ಲಿ ಈಗ ಚಿತ್ರ ಮತ್ತು ಧ್ವನಿ ಕೂಡ ಸೇರುತ್ತವೆ. ಹಳೆಯ backup file ಗಳೂ ತೆರೆಯುತ್ತವೆ.
+
+ಹಂತಗಳು: Dashboard, AI Story, Converter, Player ಆಗಿವೆ. Character, Animation, Generator ಮತ್ತು Export ಈಗ 2D engine ಬಳಸುತ್ತವೆ. ನೈಜ 3D ಪಾತ್ರ ಮತ್ತು 3D Film Studio ಬಾಕಿ. VR ತೆಗೆಯಲಾಗಿದೆ.

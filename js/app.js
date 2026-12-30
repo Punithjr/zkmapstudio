@@ -2,7 +2,6 @@ import { parseStory, makeChar, SAMPLES, KINDS, BGS, TIMES, FX, EMO, ACT } from '
 import { drawFrame, drawChar, sizeOf } from './draw.js';
 import { speak, loadVoice, envelope, mixFilm } from './audio.js';
 import { exportMp4, filmSource } from './export.js';
-import { initVr } from './vr.js';
 import { isKannada, parseEnglish, fromFilmStudio, SAMPLE_EN } from './english.js';
 import { STYLES, sheetPrompt, shotPrompt, videoShots, putPic, delPic, getPic, allKeys, shrink } from './look.js';
 import * as EL from './voice.js';
@@ -11,7 +10,7 @@ import { findFaces, handMade, mouthOn } from './face.js';
 const $ = (id) => document.getElementById(id), KEY = 'zkmap-studio-v1', esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const opts = (o, v) => Object.entries(o).map(([k, l]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(l.l || l)}</option>`).join('');
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-let voices = new Map(), P = null, film = null, audio = null, dirty = true, busy = false, stop = false, play = null, pos = 0, undo = [], video = null, dl = null;
+let P = null, film = null, audio = null, dirty = true, busy = false, stop = false, play = null, pos = 0, undo = [], video = null, dl = null;
 const cpics = new Map(); // c.pic -> reference picture; never reused, unlike character ids
 const pics = new Map(), pkey = (id) => `${P.key}:${id}`; // beat id -> picture (AI image)
 const own = new Map(); // beat id -> recorded clip
@@ -29,9 +28,9 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 const stamp = () => P.scenes.forEach((s) => s.beats.forEach((b) => { b.id ||= newId(); }));
 
 /* timeline: guessed durations until the voices are made */
-function timeline(clips, only) {
+function timeline(clips) {
   const [W, H] = P.aspect === '9:16' ? [720, 1280] : [1280, 720], items = [], spans = []; let t = 0, i = 0;
-  const list = only ? P.scenes.map((s) => ({ ...s, beats: s.beats.filter((b) => b.cast.includes(only)) })).filter((s) => s.beats.length) : P.scenes, first = list[0], put = (o) => { items.push({ ...o, t, i: i++ }); t += o.d; };
+  const list = P.scenes, first = list[0], put = (o) => { items.push({ ...o, t, i: i++ }); t += o.d; };
   if (!first) return null;
   put({ kind: 'title', d: 3, scene: first, cast: [] });
   for (const s of list) {
@@ -58,7 +57,7 @@ function paint(T = pos) { if (!film) return; if (stage.width !== film.W) { stage
 function changed(rebuild = true) { P.quality ||= 1.5; P.key ||= 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); P.look ||= 'real'; dirty = true; halt(); video = null; $('result').hidden = true; const keep = film ? pos / film.total : 0; film = timeline(null); pos = Math.min(keep * film.total, film.total - 0.1); paint(); if (rebuild) render(); save(); }
 
 async function prepare() {
-  if (!dirty && audio) return; busy = true; const clips = (voices = new Map()), all = P.scenes.flatMap((s) => s.beats);
+  if (!dirty && audio) return; busy = true; const clips = new Map(), all = P.scenes.flatMap((s) => s.beats);
   try {
     say('ಧ್ವನಿ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…'); await loadVoice();
     for (let i = 0; i < all.length; i++) {
@@ -109,7 +108,7 @@ function render() {
   $('cast').innerHTML = P.chars.map((c) => `<article data-c="${c.id}"><canvas width="260" height="300" aria-label="${esc(c.name)}"></canvas><div><input id="${c.id}-n" data-k="name" value="${esc(c.name)}" aria-label="ಹೆಸರು"><select id="${c.id}-k" data-k="kind" aria-label="ಪಾತ್ರದ ಬಗೆ">${opts(KINDS, c.kind)}</select><p><label>ಉಡುಪು <input id="${c.id}-c" type="color" data-k="cloth" value="${c.cloth}"></label><label>ಧ್ವನಿ <input id="${c.id}-p" type="range" min="0" max="99" data-k="pitch" value="${c.pitch}"></label></p><button type="button" data-a="sheet">AI ಚಿತ್ರ prompt</button></div></article>`).join('') || '<p>ಈ ಕಥೆಯಲ್ಲಿ ಪಾತ್ರ ಸಿಗಲಿಲ್ಲ. ಕೆಳಗಿನ ಬಟನ್‌ನಿಂದ ಸೇರಿಸಿ.</p>';
   P.chars.forEach((c) => portrait(c)); const people = { '': 'ನಿರೂಪಕ', ...Object.fromEntries(P.chars.map((c) => [c.id, c.name])) };
   $('scenes').innerHTML = P.scenes.map((s, i) => `<li data-s="${i}"><header><button type="button" class="thumb" data-a="go" aria-label="ದೃಶ್ಯ ${i + 1} ನೋಡಿ"><canvas width="320" height="180"></canvas></button><h3>ದೃಶ್ಯ ${i + 1}</h3><label>ಸ್ಥಳ<select id="s${i}b" data-f="bg">${opts(BGS, s.bg)}</select></label><label>ಸಮಯ<select id="s${i}t" data-f="time">${opts(TIMES, s.time)}</select></label><label>Effect<select id="s${i}x" data-f="fx">${opts(FX, s.fx)}</select></label><label>ಕನಿಷ್ಠ ಸೆಕೆಂಡ್<input id="s${i}d" data-f="dur" type="number" min="0" max="60" step="0.5" placeholder="auto" value="${s.dur || ''}"></label></header><fieldset class="who"><legend>ಈ ದೃಶ್ಯದಲ್ಲಿ ಯಾರು?</legend>${P.chars.map((c) => `<label><input type="checkbox" id="s${i}w${c.id}" data-who="${c.id}"${s.beats.some((b) => b.cast.includes(c.id)) ? ' checked' : ''}>${esc(c.name)}</label>`).join('')}</fieldset>${s.beats.map((b, j) => `<div class="beat" data-b="${j}"><select id="b${b.id}s" data-f="speaker" aria-label="ಯಾರು">${opts(people, b.speaker || '')}</select><textarea id="b${b.id}x" data-f="text" rows="2" aria-label="ಮಾತು">${esc(b.text)}</textarea><select id="b${b.id}e" data-f="emo" aria-label="ಭಾವನೆ">${opts(EMO, b.emo)}</select><select id="b${b.id}a" data-f="act" aria-label="ಚಲನೆ">${opts(ACT, b.act)}</select><span><button type="button" data-a="prompt">AI prompt</button><button type="button" data-a="pic"${pics.has(b.id) ? ' class="has"' : ''}>${pics.has(b.id) ? 'ಚಿತ್ರ ತೆಗೆಯಿರಿ' : 'ಚಿತ್ರ ಹಾಕಿ'}</button>${b.speaker && ownerOf({ beat: b, scene: s }) ? '<button type="button" data-a="mouth">ಬಾಯಿ</button>' : ''}<button type="button" data-a="rec">${own.has(b.id) ? 'ನನ್ನ ಧ್ವನಿ ಇದೆ' : 'ನನ್ನ ಧ್ವನಿ'}</button><button type="button" data-a="vfile">ಧ್ವನಿ file</button><button type="button" data-a="del" aria-label="ಈ ಸಾಲು ಅಳಿಸಿ">ಅಳಿಸಿ</button></span></div>`).join('')}<button type="button" data-a="add">ಸಾಲು ಸೇರಿಸಿ</button> <button type="button" data-a="delscene">ದೃಶ್ಯ ಅಳಿಸಿ</button></li>`).join('');
-  thumbs(); vr?.story(P); const names = P.chars.map((c) => c.name), first = P.scenes[0]?.beats.slice(0, 2).map((b) => b.text).join(' ') || '', tags = [...names, 'ಕನ್ನಡ ಕಥೆ', 'Kannada Story', 'Kannada Cartoon', 'ಮಕ್ಕಳ ಕಥೆ']; $('yt').value = P.lang === 'en' ? `${P.title} | Animated Story for Kids\n\n${first}\n\nIf you enjoyed this story, like and subscribe.\n\n#Story #Cartoon #KidsStory\n\nTags: ${[...names, 'Animated Story', 'Cartoon', 'Kids Story'].join(', ')}` : `${P.title} | ಕನ್ನಡ ಕಥೆ | Kannada Cartoon Story\n\n${P.scenes[0]?.beats.slice(0, 2).map((b) => b.text).join(' ') || ''}\n\nಈ ಕಥೆ ಇಷ್ಟವಾದರೆ Like ಮಾಡಿ, Subscribe ಆಗಿ.\n\n#KannadaStory #KannadaCartoon #ಕನ್ನಡಕಥೆ\n\nTags: ${tags.join(', ')}`; voicePanel();
+  thumbs(); const names = P.chars.map((c) => c.name), first = P.scenes[0]?.beats.slice(0, 2).map((b) => b.text).join(' ') || '', tags = [...names, 'ಕನ್ನಡ ಕಥೆ', 'Kannada Story', 'Kannada Cartoon', 'ಮಕ್ಕಳ ಕಥೆ']; $('yt').value = P.lang === 'en' ? `${P.title} | Animated Story for Kids\n\n${first}\n\nIf you enjoyed this story, like and subscribe.\n\n#Story #Cartoon #KidsStory\n\nTags: ${[...names, 'Animated Story', 'Cartoon', 'Kids Story'].join(', ')}` : `${P.title} | ಕನ್ನಡ ಕಥೆ | Kannada Cartoon Story\n\n${P.scenes[0]?.beats.slice(0, 2).map((b) => b.text).join(' ') || ''}\n\nಈ ಕಥೆ ಇಷ್ಟವಾದರೆ Like ಮಾಡಿ, Subscribe ಆಗಿ.\n\n#KannadaStory #KannadaCartoon #ಕನ್ನಡಕಥೆ\n\nTags: ${tags.join(', ')}`; voicePanel();
 }
 function portrait(c) { const k = document.querySelector(`[data-c="${c.id}"] canvas`); if (!k) return; const im = cpics.get(c.pic); if (!im) return face(k, c); const z = Math.min(260 / im.width, 300 / im.height); k.getContext('2d').drawImage(im, 130 - im.width * z / 2, 150 - im.height * z / 2, im.width * z, im.height * z); }
 function face(k, c) { const x = k.getContext('2d'), s = 0.8 / Math.max(1, sizeOf(c.kind, KINDS[c.kind])) * sizeOf(c.kind, KINDS[c.kind]), z = k.width / 260; x.setTransform(z, 0, 0, z, 0, 0); x.clearRect(0, 0, 260, 300); x.translate(130, 288); x.scale(s, s); drawChar(x, c, { t: 1.2, talk: 0, dir: 1, emo: 'happy', act: 'stand' }); }
@@ -134,7 +133,7 @@ $('cast').onchange = (e) => { const k = e.target.dataset.k, c = P.chars.find((x)
 $('addc').onclick = () => { if (busy) return; snap(); const c = makeChar('ಹೊಸ ಪಾತ್ರ', 'man', nextId()); c.auto = true; P.chars.push(c); place(c); changed(); say('ಹೊಸ ಪಾತ್ರ ದೃಶ್ಯಗಳಿಗೆ ಸೇರಿತು. ಹೆಸರು ಮತ್ತು ಬಗೆ ಬದಲಿಸಿ.'); };
 $('scenes').onchange = (e) => { const cid = e.target.dataset.who; if (cid && !busy) { snap(); const s = P.scenes[e.target.closest('[data-s]').dataset.s], c = P.chars.find((x) => x.id === cid); delete c.auto; s.beats.forEach((b) => (e.target.checked ? enter : leave)(b, cid)); return changed(); } const f = e.target.dataset.f, s = P.scenes[e.target.closest('[data-s]').dataset.s], bx = e.target.closest('[data-b]'); if (!f || busy) return render(); snap(); if (!bx) s[f] = f === 'dur' ? Math.max(0, Math.min(60, +e.target.value || 0)) : e.target.value; else { const b = s.beats[bx.dataset.b]; if (f === 'speaker') { b.speaker = e.target.value || null; if (b.speaker) { b.focus = b.speaker; if (!b.cast.includes(b.speaker)) b.cast = [...b.cast, b.speaker].slice(-3); } } else b[f] = e.target.value; if (f === 'text') { dropOwn(b); const n = castLine(b); if (n) say(`${n} ಹೊಸ ಪಾತ್ರ ಸೇರಿತು: ${P.chars.slice(-n).map((c) => c.name).join(', ')}`); return changed(); } if ((f === 'act' || f === 'emo') && !b.focus) b.focus = b.cast[0] || null; } changed(f !== 'text'); };
 $('addscene').onclick = () => { if (busy) return; snap(); const p = P.scenes.at(-1), cast = [...(p.beats.at(-1)?.cast || [])]; P.scenes.push({ bg: p.bg, time: p.time, fx: 'none', beats: [{ text: P.lang === 'en' ? 'Write the new line here.' : 'ಹೊಸ ಸಾಲು ಇಲ್ಲಿ ಬರೆಯಿರಿ.', speaker: null, focus: null, cast, emo: 'calm', act: 'stand' }] }); stamp(); changed(); document.querySelector('#scenes li:last-child textarea').select(); };
-let rec = null, vr = null, target = null;
+let rec = null, target = null;
 const copy = async (text, bt) => { let ok = true; try { await navigator.clipboard.writeText(text); } catch { ok = false; } $('ptext').value = text; $('pbox').hidden = ok; if (!ok) { $('ptext').focus(); $('ptext').select(); } const w = bt.textContent; bt.textContent = ok ? 'Copy ಆಯಿತು' : 'ಮೇಲೆ ಇದೆ'; setTimeout(() => (bt.textContent = w), 1800); };
 $('cast').onclick = (e) => { const bt = e.target.closest('[data-a=sheet]'); if (bt) copy(sheetPrompt(P.chars.find((c) => c.id === bt.closest('[data-c]').dataset.c), KINDS, P.look), bt); };
 $('picone').onchange = async (e) => { const f = e.target.files[0], b = target; e.target.value = ''; if (!f || !b || busy) return; try { await usePic(b, f); changed(); showBeat(b); say(b.faces.length ? `ಚಿತ್ರ ಸೇರಿತು. ${b.faces.length} ಮುಖ ಸಿಕ್ಕಿದೆ, ಮಾತನಾಡುವಾಗ ಬಾಯಿ ಚಲಿಸುತ್ತದೆ.` : 'ಚಿತ್ರ ಸೇರಿತು. ಮುಖ ತಾನಾಗಿ ಸಿಗಲಿಲ್ಲ, "ಬಾಯಿ" ಒತ್ತಿ ತೋರಿಸಿ.'); } catch { say('ಈ ಚಿತ್ರ ತೆರೆಯಲಾಗಲಿಲ್ಲ. JPG, PNG ಅಥವಾ WebP ಬಳಸಿ.', 1); } };
@@ -143,7 +142,7 @@ $('allprompts').onclick = (e) => { let n = 0; copy([...P.chars.map((c) => `ಪ�
 $('vprompts').onclick = (e) => copy(videoShots(P, KINDS).map((s) => `Shot ${s.scene} (${s.seconds}s, seed ${s.seed})\n${s.prompt}\nNegative: ${s.negative}`).join('\n\n'), e.target);
 $('vpack').onclick = () => give(new Blob([JSON.stringify({ title: P.title, characters: P.chars.map((c) => ({ name: c.name, kind: c.kind, prompt: sheetPrompt(c, KINDS, P.look) })), shots: videoShots(P, KINDS) }, null, 2)], { type: 'application/json' }), 'prompt-pack.json');
 /* step-by-step guide: each step goes to its place on the page */
-$('steps').onclick = (e) => { const to = $(e.target.closest('[data-to]')?.dataset.to); if (!to) return; to.scrollIntoView({ block: 'center' }); to.focus({ preventScroll: true }); to.classList.add('here'); setTimeout(() => to.classList.remove('here'), 1600); };
+$('steps').onclick = (e) => { const to = $(e.target.closest('[data-to]')?.dataset.to); if (!to) return; const on = to.closest('[data-on]')?.dataset.on.split(' ') || [], here = document.body.dataset.page; if (on.length && !on.includes(here)) location.hash = on[0]; setTimeout(() => { to.scrollIntoView({ block: 'center' }); to.focus({ preventScroll: true }); to.classList.add('here'); setTimeout(() => to.classList.remove('here'), 1600); }, 60); };
 /* natural voices from ElevenLabs, with the user's own key */
 let elStop = false;
 const lines = () => P.scenes.flatMap((s) => s.beats), todo = () => { const seen = new Set(); return lines().filter((b) => { const k = aiLine(b); return k && !made.has(k) && !seen.has(k) && seen.add(k); }); };
@@ -227,30 +226,54 @@ const old = load(); if (old && old.P && old.P.scenes && old.P.scenes.length) { P
 if (window.claude?.use) window.claude.use('downloads').then((d) => (dl = d)).catch(() => {});
 Promise.all(['700', '800', '600'].map((w) => document.fonts.load(`${w} 40px "Baloo Tamma 2"`, 'ಕನ್ನಡ abc'))).then(() => { if (!play) paint(); }).catch(() => {});
 
-/* ---------- VR: the story, or one character's scenes from it ---------- */
-vr = initVr({ $, say: (m, bad) => { $('vstatus').textContent = m; $('vstatus').classList.toggle('bad', !!bad); }, clock, opts, KINDS, give, fname,
-  async storyFilm(only, pov) {
-    halt(); while (busy) await new Promise((r) => setTimeout(r, 200)); await prepare(); if (!only) return { film, audio };
-    const f = timeline(voices, only); if (!f) return null; f.title = P.chars.find((c) => c.id === only)?.name || P.title; f.sub = P.title; if (pov) f.pov = only;
-    return { film: f, audio: await mixFilm(f, { music: P.music, musicVol: P.musicVol / 100, sfx: P.sfx }) };
-  } });
-vr.story(P);
-
 /* ---------- views ---------- */
-const VIEWS = ['story', 'vr', 'projects'], route = () => { const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'story'; VIEWS.forEach((k) => ($('v-' + k).hidden = k !== v)); document.querySelectorAll('nav a').forEach((a) => a.toggleAttribute('aria-current', a.hash === '#' + v)); if (v !== 'story') halt(); if (v !== 'vr') vr.halt(); if (v === 'projects') shelf(); };
-addEventListener('hashchange', () => { route(); scrollTo(0, 0); });
+// the React shell shows and hides the parts of the page; it calls this when the page changes
+const onPage = (studio, page) => { if (!studio) halt(); if (page === 'projects') shelf(); };
 
 /* ---------- projects: kept in this browser, with a file backup ---------- */
 const PK = 'zkmap-projects-v1', books = () => { try { return JSON.parse(localStorage.getItem(PK)) || []; } catch { return []; } }, keep = (l) => { try { localStorage.setItem(PK, JSON.stringify(l)); return true; } catch { $('pstatus').textContent = 'Browser ನಲ್ಲಿ ಜಾಗ ಸಾಲದು. Backup download ಮಾಡಿ, ಹಳೆಯದನ್ನು ಅಳಿಸಿ.'; return false; } };
 const picture = () => { const k = document.createElement('canvas'); k.width = 320; k.height = 180; const x = k.getContext('2d'); x.fillStyle = '#1a0710'; x.fillRect(0, 0, 320, 180); const s = Math.min(320 / stage.width, 180 / stage.height); x.drawImage(stage, (320 - stage.width * s) / 2, (180 - stage.height * s) / 2, stage.width * s, stage.height * s); return k.toDataURL('image/jpeg', 0.7); };
-const openP = (x) => { if (busy) return; if (P) snap(); own.clear(); P = x.P; stamp(); $('story').value = x.story || ''; film = null; pos = 0; changed(); pos = 4; paint(); loadPics(); location.hash = 'story'; };
+const sameP = (x) => (x.P.key && P.key ? x.P.key === P.key : x.P.title === P.title);
+const item = () => ({ P: JSON.parse(JSON.stringify(P)), story: $('story').value, day: new Date().toLocaleDateString('kn-IN'), at: Date.now(), pic: picture() });
+// a project is replaced only by itself: two stories may share a title
+function keepNow() { const l = books(), x = item(), i = l.findIndex(sameP); if (i >= 0) l.splice(i, 1); l.unshift(x); const ok = keep(l); if (ok) $('pstatus').textContent = `"${P.title}" ಉಳಿಸಲಾಗಿದೆ.`; shelf(); return ok; }
+const isSample = () => Object.values(STORIES).includes($('story').value);
+const unsaved = () => { if (!P || isSample()) return false; const x = books().find(sameP); return !x || JSON.stringify(x.P) !== JSON.stringify(P); };
+// before the current story leaves the screen, offer to keep it
+const mayLeave = () => { if (busy) return false; if (unsaved() && confirm(`"${P.title}" ಉಳಿಸಿಲ್ಲ. ಮೊದಲು Projects ನಲ್ಲಿ ಉಳಿಸಲೇ?`)) return keepNow(); return true; };
+const openP = (x) => { if (!mayLeave()) return false; if (P) snap(); own.clear(); P = x.P; stamp(); $('story').value = x.story || ''; film = null; pos = 0; changed(); pos = 4; paint(); loadPics(); location.hash = 'story'; return true; };
 function shelf() { const l = books(); $('shelf').innerHTML = l.map((x, i) => `<article data-i="${i}"><img alt="" src="${/^data:image\/jpeg;base64,[\w+/=]+$/.test(x.pic) ? x.pic : ''}"><h3>${esc(x.P.title)}</h3><p>${esc(x.day || '')}, ${x.P.scenes.length} ದೃಶ್ಯ</p><div><button type="button" class="main" data-a="open">ತೆರೆಯಿರಿ</button><button type="button" data-a="del">ಅಳಿಸಿ</button></div></article>`).join('') || '<p>ಇನ್ನೂ ಯಾವುದನ್ನೂ ಉಳಿಸಿಲ್ಲ. "ಈಗಿನ ಕಥೆ ಉಳಿಸಿ" ಒತ್ತಿ.</p>'; }
-$('keep').onclick = () => { const l = books(), d = new Date(), item = { P: JSON.parse(JSON.stringify(P)), story: $('story').value, day: d.toLocaleDateString('kn-IN'), pic: picture() }, i = l.findIndex((x) => x.P.title === P.title); if (i >= 0) l[i] = item; else l.unshift(item); if (keep(l)) $('pstatus').textContent = `"${P.title}" ಉಳಿಸಲಾಗಿದೆ.`; shelf(); };
+$('keep').onclick = () => { if (!busy) keepNow(); };
 $('shelf').onclick = (e) => { const b = e.target.closest('[data-a]'); if (!b) return; const l = books(), i = +b.closest('[data-i]').dataset.i; if (b.dataset.a === 'open') return openP(l[i]); if (!b.classList.contains('live')) { b.classList.add('live'); b.textContent = 'ಖಚಿತವಾಗಿ ಅಳಿಸಿ'; return; } l.splice(i, 1); keep(l); shelf(); };
-$('backup').onclick = () => give(new Blob([JSON.stringify(books())], { type: 'application/json' }), 'zkmap-projects.json');
+/* backup: the projects together with their pictures and voices */
+const asUrl = (b) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(b); });
+const mediaKeys = (x) => { const k = x.P.key, el = (b) => (b.speaker ? x.P.chars.find((c) => c.id === b.speaker)?.el : x.P.el), bs = x.P.scenes.flatMap((s) => s.beats); return [...(k ? [...bs.flatMap((b) => [`${k}:${b.id}`, `${k}:o:${b.id}`]), ...x.P.chars.filter((c) => c.pic).map((c) => `${k}:c:${c.pic}`)] : []), ...bs.filter(el).map((b) => EL.lineKey(b, el(b)))]; };
+$('backup').onclick = async () => {
+  const bt = $('backup'); bt.disabled = true; $('pstatus').textContent = 'Backup ತಯಾರಾಗುತ್ತಿದೆ…';
+  try { const l = books(), have = new Set((await allKeys().catch(() => [])).map(String)), keys = [...new Set(l.flatMap(mediaKeys))].filter((k) => have.has(k)), parts = [`{"app":"zkmap-studio","v":2,"projects":${JSON.stringify(l)},"media":{`]; let n = 0; for (const k of keys) { const f = await getPic(k); if (f) parts.push(`${n++ ? ',' : ''}${JSON.stringify(k)}:${JSON.stringify(await asUrl(f))}`); } parts.push('}}'); const b = new Blob(parts, { type: 'application/json' }); await give(b, 'zkmap-projects.json'); $('pstatus').textContent = `Backup ಸಿದ್ಧ: ${l.length} project, ${n} ಚಿತ್ರ ಮತ್ತು ಧ್ವನಿ, ${(b.size / 1e6).toFixed(1)} MB.`; } catch (e) { console.error(e); $('pstatus').textContent = 'Backup ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'; }
+  bt.disabled = false;
+};
 /* a project from the older Film Studio page: its saved story is copied to the shelf once, and its project files open here */
 const fromOld = (d) => ({ P: { quality: 1.5, look: 'real', aspect: '16:9', music: 'auto', musicVol: 55, rate: 135, narr: 'kn+f2', subs: true, sfx: true, ...(({ r }) => ({ ...r, sub: SUB[r.lang] }))({ r: fromFilmStudio(d) }) }, story: `${d.title || ''}\n\n${d.story || ''}`.trim(), day: new Date().toLocaleDateString('kn-IN'), pic: '' });
 try { const d = JSON.parse(localStorage.getItem('zkmap-film-studio-v1')); if (d && d.film && !localStorage.getItem('zkmap-film-moved')) { const x = fromOld(d), l = books(); if (!x.P.scenes.length || l.some((y) => y.P.title === x.P.title) || keep([x, ...l])) localStorage.setItem('zkmap-film-moved', '1'); } } catch {}
-$('restore').onchange = async (e) => { try { const got = JSON.parse(await e.target.files[0].text()), add = (got.app === 'zkmap-film-studio' ? [fromOld(got)] : got).filter((x) => x && x.P && Array.isArray(x.P.scenes) && Array.isArray(x.P.chars)), l = books(); for (const x of add) if (!l.some((y) => y.P.title === x.P.title)) l.push(x); keep(l); shelf(); $('pstatus').textContent = `${add.length} projects ತೆರೆಯಲಾಯಿತು.`; } catch { $('pstatus').textContent = 'ಈ file ಸರಿಯಾದ backup ಅಲ್ಲ.'; } e.target.value = ''; };
-route();
-window.__studio = { get film() { return film; }, get audio() { return audio; }, prepare, KINDS, vr };
+$('restore').onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return; $('pstatus').textContent = 'Backup ತೆರೆಯಲಾಗುತ್ತಿದೆ…';
+  try {
+    const got = JSON.parse(await f.text()), all = got.app === 'zkmap-film-studio' ? [fromOld(got)] : Array.isArray(got) ? got : got.projects, add = all.filter((x) => x && x.P && Array.isArray(x.P.scenes) && Array.isArray(x.P.chars)), l = books(); let n = 0, m = 0;
+    // nothing already saved here is replaced
+    for (const x of add) if (!l.some((y) => (x.P.key && y.P.key ? x.P.key === y.P.key : x.P.title === y.P.title))) { l.push(x); n++; }
+    if (n && !keep(l)) return; const have = new Set((await allKeys().catch(() => [])).map(String));
+    for (const [k, u] of Object.entries(got.media || {})) if (!have.has(k) && /^data:(image|audio|video|application\/octet-stream)[^,]*,/.test(u)) { await putPic(k, await (await fetch(u)).blob()); if (k.startsWith('el:')) made.add(k); m++; }
+    shelf(); $('pstatus').textContent = `${n} project ಸೇರಿತು, ${add.length - n} ಈಗಾಗಲೇ ಇತ್ತು. ${m} ಚಿತ್ರ ಮತ್ತು ಧ್ವನಿ ಸೇರಿತು.`;
+  } catch (err) { console.error(err); $('pstatus').textContent = 'ಈ file ಸರಿಯಾದ backup ಅಲ್ಲ.'; }
+  e.target.value = '';
+};
+/* what the React shell uses */
+window.__studio = {
+  get film() { return film; }, get audio() { return audio; }, get video() { return video && { blob: video.blob, name: fname('.mp4') }; }, get busy() { return busy; }, get title() { return P.title; },
+  prepare, KINDS, onPage, list: books, keep: keepNow, open: (i) => { const x = books()[i]; return !!x && openP(x); }, give,
+  // a new project starts from an empty page; the story on screen stays until a new one is made
+  blank() { if (!mayLeave()) return false; $('story').value = ''; $('story').focus(); return true; },
+  use(text) { if (!mayLeave()) return false; $('story').value = text; const ok = fresh(text); if (ok) say(`"${P.title}" ಸಿದ್ಧ. ನೋಡಿ ಒತ್ತಿ.`); return ok; }
+};
+dispatchEvent(new Event('studio-ready'));
