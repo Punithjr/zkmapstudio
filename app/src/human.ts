@@ -1,11 +1,12 @@
 // A 3D person built in the browser from the CC0 MakeHuman data in lib/humans (see tools/humans).
 // Every body shape is one mesh plus small stored changes, so face, age and clothes always fit together.
 import { lit } from './look';
+import { coat, lines, Skin3, swept, trimmings, uniform } from './officer';
 import * as THREE from 'three';
 
 export interface Spec {
   id: string; name: string; sex: number; age: number; height: number; weight: number; muscle: number; race: [number, number, number]; face: Record<string, number>;
-  skin: number; eyes: string; brows: number; lips: number; hair: string; hairColor: string; beard: string; outfit: string; cloth: Record<string, Paint>; extras: string[]; feet: string; /** a cartoon figure instead of a lifelike one */ toon?: boolean;
+  skin: number; eyes: string; brows: number; lips: number; hair: string; hairColor: string; beard: string; outfit: string; cloth: Record<string, Paint>; extras: string[]; feet: string; /** a cartoon figure instead of a lifelike one */ toon?: boolean; /** grey hair beside the ears, 0..1 */ grey?: number; /** the lines of a grown face, 0..1 */ lines?: number;
 }
 export interface Paint { color: string; edge?: string; print?: string }
 interface Pack { meta: Record<string, any>; a: Record<string, any> }
@@ -67,9 +68,9 @@ export function texture(c: HTMLCanvasElement | ImageBitmap, srgb = true, tile = 
 }
 // image bitmaps cannot be flipped by WebGL, a canvas can
 function flat(im: ImageBitmap) { const c = canvas(im.width, im.height); c.getContext('2d')!.drawImage(im, 0, 0); return c; }
-async function skinPic(s: Spec) {
-  const g = s.sex > 0.5 ? 'female' : 'male', a = s.age < 38 ? 'young' : s.age < 58 ? 'middle' : 'old', N = 2048, [light, dark, mask, lips] = await Promise.all([pic(`skin-light-${a}-${g}`), pic(`skin-dark-${a}-${g}`), pic('mask'), pic('lips')]);
-  const c = canvas(N), x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(light, 0, 0, N, N); x.globalAlpha = Math.max(0, Math.min(1, (s.skin - 0.35) * 1.1)); x.drawImage(dark, 0, 0, N, N); x.globalAlpha = 1;
+async function skinPic(s: Spec, mark?: (x: CanvasRenderingContext2D, N: number) => void) {
+  const g = s.sex > 0.5 ? 'female' : 'male', a = s.age < 38 ? 'young' : s.age < 58 ? 'middle' : 'old', N = 2048, [light, dark, mask, lips] = await Promise.all([pic(`skin-light-${a}-${g}`), pic(`skin-dark-${a}-${g}`), pic('mask'), pic('lips')]), worn = s.lines && a !== 'old' ? await Promise.all([pic(`skin-light-old-${g}`), pic(`skin-dark-old-${g}`)]) : null;
+  const c = canvas(N), x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(light, 0, 0, N, N); x.globalAlpha = Math.max(0, Math.min(1, (s.skin - 0.35) * 1.1)); x.drawImage(dark, 0, 0, N, N); if (worn) { const k = Math.min(1, s.lines!), q = x.globalAlpha; x.globalAlpha = k; x.drawImage(worn[0], 0, 0, N, N); x.globalAlpha = q * k; x.drawImage(worn[1], 0, 0, N, N); } /* photographed older skin */ x.globalAlpha = 1;
   const d = x.getImageData(0, 0, N, N), p = d.data, m = canvas(N), mx = m.getContext('2d', { willReadFrequently: true })!; mx.drawImage(mask, 0, 0, N, N); const mk = mx.getImageData(0, 0, N, N).data; mx.globalCompositeOperation = 'copy'; mx.drawImage(lips, 0, 0, N, N); const lk = mx.getImageData(0, 0, N, N).data;
   // bring the average of the cheeks and body to the chosen tone, keep all the detail
   let r = 0, gg = 0, b = 0, n = 0; for (let i = 0; i < p.length; i += 4 * 997) { if (p[i] < 20) continue; r += lin(p[i]); gg += lin(p[i + 1]); b += lin(p[i + 2]); n++; }
@@ -77,7 +78,7 @@ async function skinPic(s: Spec) {
   const kid = s.age < 15, tb = kid ? 0 : s.beard === 'none' ? (g === 'male' ? 0.1 : 0) : s.beard === 'stubble' ? 0.34 : 0.72, bb = kid ? 0 : s.beard.startsWith('beard') ? 0.72 : s.beard === 'stubble' ? 0.3 : g === 'male' ? 0.07 : 0, sb = s.hair === 'none' ? 0.08 : 0.8, lipC = [150, 32, 44], ls = s.lips * 0.55;
   const hs = hc.map((q) => 255 * (q <= 0.0031308 ? q * 12.92 : 1.055 * q ** (1 / 2.4) - 0.055));
   for (let i = 0; i < p.length; i += 4) { const h = Math.max(mk[i] / 255 * tb, mk[i + 1] / 255 * bb, mk[i + 2] / 255 * sb), l = lk[i] / 255 * ls; for (let k = 0; k < 3; k++) { let q = lut[k][p[i + k]]; q += (lipC[k] * (0.55 + q / 510) - q) * l; p[i + k] = q + (hs[k] * 0.8 - q) * h; } }
-  x.putImageData(d, 0, 0); return c;
+  x.putImageData(d, 0, 0); mark?.(x, N); return c;
 }
 async function tinted(n: string, color: string, gain = 1) { // light and shade from the picture, colour from the person
   const im = await pic(n), c = canvas(im.width, im.height), x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, c.width, c.height), p = d.data, k = new THREE.Color(color).convertLinearToSRGB(), o = [k.r, k.g, k.b];
@@ -109,13 +110,14 @@ export const OUTFITS: Record<string, Outfit> = {
   tee: { t: 'T-shirt, ಜೀನ್ಸ್', for: 'm', wear: ['tee', 'jeans'], slots: { tee: slot('T-shirt', '#2a6f6b'), jeans: slot('ಜೀನ್ಸ್', '#ffffff') } },
   school: { t: 'ಅಂಗಿ, ಚಡ್ಡಿ', for: 'm', wear: ['shirt', 'shorts'], slots: { shirt: slot('ಅಂಗಿ', '#eef2f6', undefined, 'plain'), shorts: slot('ಚಡ್ಡಿ', '#26345c', undefined, 'plain') } },
   suit: { t: 'ಸೂಟು', for: 'm', wear: ['suit', 'suit-legs'], slots: { suit: slot('ಸೂಟು', '#ffffff') } },
+  officer: { t: 'ಸೇನಾಧಿಕಾರಿ uniform', for: 'm', wear: ['suit', 'suit-legs'], slots: { officer: slot('Uniform', '#171b28', '#a8854c'), inner: slot('ಒಳ ಅಂಗಿ', '#18233f') } },
   saree: { t: 'ಸೀರೆ', for: 'f', wear: ['blouse', 'saree', 'pallu'], slots: { saree: slot('ಸೀರೆ', '#8e1330', G, 'butta'), blouse: slot('ರವಿಕೆ', '#1d5b45', G, 'plain') } },
   kameez: { t: 'ಸಲ್ವಾರ್ ಕಮೀಜ್', for: 'f', wear: ['churidar', 'kameez', 'dupatta'], slots: { kameez: slot('ಕಮೀಜ್', '#1f6f8b', '#f0c75e', 'flowers'), churidar: slot('ಚೂಡಿದಾರ್', '#f0e6d2', '#f0c75e', 'plain'), dupatta: slot('ದುಪಟ್ಟಾ', '#f0c75e', '#1f6f8b', 'plain') } },
   langa: { t: 'ಲಂಗ ದಾವಣಿ', for: 'f', wear: ['blouse', 'langa', 'pallu'], slots: { langa: slot('ಲಂಗ', '#1b7a4b', G, 'butta'), blouse: slot('ರವಿಕೆ', '#b01e4f', G, 'plain'), pallu: slot('ದಾವಣಿ', '#c92a5e', G, 'plain') } },
   frock: { t: 'ಫ್ರಾಕ್', for: 'f', wear: ['frock', 'churidar'], slots: { frock: slot('ಫ್ರಾಕ್', '#e0567a', '#ffffff', 'dots'), churidar: slot('ಲೆಗಿಂಗ್ಸ್', '#ffffff', '#ffffff', 'plain') } },
   teef: { t: 'T-shirt, ಜೀನ್ಸ್', for: 'f', wear: ['tee-f', 'jeans-f'], slots: { 'tee-f': slot('T-shirt', '#b3476a'), 'jeans-f': slot('ಜೀನ್ಸ್', '#ffffff') } }
 };
-export const HAIR: Record<string, [string, 'm' | 'f' | 'mf']> = { short02: ['ಸಣ್ಣ ಕೂದಲು', 'm'], short04: ['ಬೈತಲೆ ಕೂದಲು', 'm'], short01: ['ದಟ್ಟ ಕೂದಲು', 'm'], afro01: ['ಗುಂಗುರು', 'mf'], braid01: ['ಜಡೆ', 'f'], bun: ['ತುರುಬು', 'f'], long01: ['ಉದ್ದ ಕೂದಲು', 'f'], ponytail01: ['Ponytail', 'f'], bob02: ['Bob', 'f'], none: ['ಬೋಳು ತಲೆ', 'mf'] };
+export const HAIR: Record<string, [string, 'm' | 'f' | 'mf']> = { short02: ['ಸಣ್ಣ ಕೂದಲು', 'm'], swept: ['ಹಿಂದಕ್ಕೆ ಬಾಚಿದ ಕೂದಲು', 'm'], short04: ['ಬೈತಲೆ ಕೂದಲು', 'm'], short01: ['ದಟ್ಟ ಕೂದಲು', 'm'], afro01: ['ಗುಂಗುರು', 'mf'], braid01: ['ಜಡೆ', 'f'], bun: ['ತುರುಬು', 'f'], long01: ['ಉದ್ದ ಕೂದಲು', 'f'], ponytail01: ['Ponytail', 'f'], bob02: ['Bob', 'f'], none: ['ಬೋಳು ತಲೆ', 'mf'] };
 export const BEARD: Record<string, string> = { none: 'ಇಲ್ಲ', stubble: 'ಕುರುಚಲು', tache1: 'ಮೀಸೆ', tache2: 'ದೊಡ್ಡ ಮೀಸೆ', beard1: 'ಗಡ್ಡ', beard2: 'ಉದ್ದ ಗಡ್ಡ' };
 export const EXTRAS: Record<string, [string, 'm' | 'f' | 'mf']> = { bindi: ['ಬಿಂದಿ', 'f'], tilaka: ['ತಿಲಕ', 'mf'], vibhuti: ['ವಿಭೂತಿ', 'mf'], necklace: ['ಸರ', 'f'], earrings: ['ಜುಮುಕಿ', 'f'], bangles: ['ಬಳೆ', 'f'], turban: ['ಪೇಟ', 'm'] };
 export const EYES: Record<string, string> = { brown: 'ಕಂದು', brownlight: 'ತಿಳಿ ಕಂದು', green: 'ಹಸಿರು', blue: 'ನೀಲಿ', grey: 'ಬೂದು' };
@@ -148,9 +150,9 @@ export class Human {
   async build(spec: Spec): Promise<boolean> {
     const me = ++this.n, base = await pack('base'), o = OUTFITS[spec.outfit] || OUTFITS.panche, wear = [...o.wear], worn = [...wear];
     if (spec.feet === 'sandals') worn.push('sandals'); if (spec.feet === 'shoes') worn.push('shoes');
-    const kid = spec.age < 15, head = ['eyes', 'teeth', 'tongue', 'lashes', 'brows' + spec.brows]; if (spec.hair !== 'none') head.push(...(STYLE[spec.hair] || ['hair-' + spec.hair])); if (!kid && /^(tache|beard)/.test(spec.beard)) head.push(spec.beard); head.push(...spec.extras.filter((e) => EXTRAS[e]));
-    const names = [...worn, ...head], ps = await Promise.all(names.map(pack)), v = shapeOf(base, spec), sk = JSON.stringify([spec.sex > 0.5, spec.age < 38 ? 0 : spec.age < 58 ? 1 : 2, kid, spec.skin, spec.hairColor, spec.beard, spec.hair === 'none', spec.lips]);
-    const skin = this.skin?.k === sk ? this.skin : { k: sk, t: texture(await skinPic(spec)) }, mats = await Promise.all(names.map((k) => this.paint(k, spec))); if (me !== this.n) return false;
+    const kid = spec.age < 15, head = ['eyes', 'teeth', 'tongue', 'lashes', 'brows' + spec.brows]; const comb = spec.hair === 'swept', army = spec.outfit === 'officer', old1 = spec.lines || 0; if (spec.hair !== 'none') head.push(...(comb ? ['hair-short04'] : STYLE[spec.hair] || ['hair-' + spec.hair])); if (!kid && /^(tache|beard)/.test(spec.beard)) head.push(spec.beard); head.push(...spec.extras.filter((e) => EXTRAS[e]));
+    const names = [...worn, ...head], ps = await Promise.all(names.map(pack)), v = shapeOf(base, spec), sk = JSON.stringify([spec.sex > 0.5, spec.age < 38 ? 0 : spec.age < 58 ? 1 : 2, kid, spec.skin, spec.hairColor, spec.beard, spec.hair === 'none', spec.lips, old1 && [old1, spec.age, spec.sex, spec.weight, spec.height, spec.muscle, spec.race, spec.face]]);
+    const skin = this.skin?.k === sk ? this.skin : { k: sk, t: texture(await skinPic(spec, old1 ? (x, N) => { const T = hang(ps[names.indexOf('teeth')], v), eb = base.meta.bones.length, [ea, ec] = base.meta.joints[eb], e = new THREE.Vector3(); for (let i = ea; i < ea + ec; i++) e.add(new THREE.Vector3(v[base.a.jv[i] * 3], v[base.a.jv[i] * 3 + 1], v[base.a.jv[i] * 3 + 2])); let my = 0; for (let i = 1; i < T.length; i += 3) my += T[i]; lines(x, N, v, base.a.tri, base.a.src, Float32Array.from(base.a.uv as Uint16Array, (q) => q / 65535), e.divideScalar(ec * 10).setX(Math.abs(e.x)), my / (T.length / 3) / 10, old1); } : undefined)) }, mats = await Promise.all(names.map((k) => this.paint(k, spec))), hairMat = comb ? (await this.paint('hair-swept', spec))[0] : null!; if (me !== this.n) return false;
     // bones, all unturned at rest
     const J = base.a.jv as Uint16Array, js = base.meta.joints as [number, number][], bn = [...(base.meta.bones as [string, number][])], hi = bn.findIndex((b) => b[0] === 'head'); bn.push(['eye_l', hi], ['eye_r', hi]);
     const pos = js.map(([a, c]) => { const p = new THREE.Vector3(); for (let i = a; i < a + c; i++) p.add(new THREE.Vector3(v[J[i] * 3], v[J[i] * 3 + 1], v[J[i] * 3 + 2])); return p.divideScalar(c * 10); });
@@ -168,31 +170,47 @@ export class Human {
     const gone = new Uint8Array(19158); for (const h of base.a.core as Uint16Array) gone[h] = 1; /* chest and hips are never made */ worn.forEach((_, i) => { for (const h of ps[i].a.hide as Uint16Array) gone[h] = 1; });
     const src = base.a.src as Uint16Array, all = base.a.tri as Uint16Array, keep: number[] = []; for (let i = 0; i < all.length; i += 3) if (!(gone[src[all[i]]] && gone[src[all[i + 1]]] && gone[src[all[i + 2]]])) keep.push(all[i], all[i + 1], all[i + 2]);
     const buv = Float32Array.from(base.a.uv as Uint16Array, (x) => x / 65535), bsi = new Uint8Array(src.length * 4), bsw = new Uint8Array(src.length * 4); for (let i = 0; i < src.length; i++) for (let k = 0; k < 4; k++) { bsi[i * 4 + k] = base.a.si[src[i] * 4 + k]; bsw[i * 4 + k] = base.a.sw[src[i] * 4 + k]; }
-    const sm = new THREE.MeshPhysicalMaterial({ map: skin.t, roughness: 0.52, bumpMap: skin.t, bumpScale: 0.6, specularIntensity: 0.45, sheen: 0.25, sheenRoughness: 0.5, sheenColor: new THREE.Color('#ff9a7a').multiply(toneOf(spec.skin)) });
+    const sm = new THREE.MeshPhysicalMaterial({ map: skin.t, roughness: 0.52, bumpMap: skin.t, bumpScale: 0.6 + old1 * 0.9, specularIntensity: 0.45, sheen: 0.25, sheenRoughness: 0.5, sheenColor: new THREE.Color('#ff9a7a').multiply(toneOf(spec.skin)) });
     lit(sm, 'skin'); make('body', v, new Uint16Array(keep), src, buv, bsi, bsw, [], [sm], (d) => d);
     const shapes = ps.map((p) => hang(p, v)), at = (k: string) => (names.includes(k) ? shapes[names.indexOf(k)] : null);
     // sewn clothes: spread the change from the body they were sewn on, so that no edge shows where they hang on different parts
     ps.forEach((p, i) => { const g = p.meta.sewn; if (g === undefined) return; const P = shapes[i], O = hang(p, plain(base, g)), n = P.length / 3, cnt = new Float32Array(n), t = p.a.tri as Uint16Array, sr = p.a.src as Uint16Array; let D = new Float32Array(P.length); for (let j = 0; j < D.length; j++) D[j] = P[j] - O[j]; for (let j = 0; j < t.length; j++) cnt[sr[t[j]]] += 2; for (let z = 0; z < 14; z++) { const E = new Float32Array(D.length); for (let j = 0; j < t.length; j += 3) { const a = sr[t[j]] * 3, b = sr[t[j + 1]] * 3, c = sr[t[j + 2]] * 3; for (let q = 0; q < 3; q++) { const x = D[a + q], y = D[b + q], w = D[c + q]; E[a + q] += y + w; E[b + q] += x + w; E[c + q] += x + y; } } for (let j = 0; j < D.length; j++) { const c = cnt[(j / 3) | 0]; if (c) D[j] = E[j] / c; } } for (let j = 0; j < P.length; j++) P[j] = O[j] + D[j]; });
     for (const [a, b] of [['shirt', 'panche'], ['shirt', 'shorts'], ['kurta', 'panche']]) if (at(a) && at(b)) clear(at(a)!, at(b)!, 0.16);
     for (const k of ['pyjama', 'churidar']) { const P = at(k), O = P && (at(UNDER[k]) || at('frock')); if (!P || !O) continue; const p = ps[names.indexOf(k)], nn = normals(P, p.a.tri, p.a.src); let hem = 1e9; for (let j = 1; j < O.length; j += 3) hem = Math.min(hem, O[j]); for (let j = 0; j < P.length; j += 3) { const w = 0.16 * smooth((P[j + 1] - hem - 0.2) / 0.8); for (let c = 0; c < 3; c++) P[j + c] -= nn[j + c] * w; } }
+    const suitUv: { uv: Float32Array; i: number } = { uv: new Float32Array(0), i: -1 };
     names.forEach((k, i) => {
       const p = ps[i], P = shapes[i], [u0, v0, u1, v1] = p.meta.uv, q = p.a.uv as Uint16Array, uv = new Float32Array(q.length); for (let j = 0; j < q.length; j += 2) { uv[j] = u0 + q[j] / 65535 * (u1 - u0); uv[j + 1] = v0 + q[j + 1] / 65535 * (v1 - v0); }
       let si = p.a.si as Uint8Array, sw = p.a.sw as Uint8Array;
       if (k === 'eyes') { si = new Uint8Array(si.length); sw = new Uint8Array(sw.length); for (let j = 0; j < p.a.src.length; j++) { si[j * 4] = bn.length - (P[p.a.src[j] * 3] > 0 ? 2 : 1); sw[j * 4] = 255; } }
 if (/^(panche|raitha|saree|langa|pallu|dupatta|towel|kurta|kameez|frock|blouse|churidar|pyjama|shorts|turban)$/.test(k)) { const [a, b] = stretch(P, p.a.tri, p.a.src, uv); for (let j = 0; j < uv.length; j += 2) { uv[j] *= a; uv[j + 1] *= b; } }
+      if (comb && k === 'hair-short04') { const c = this.rest.head, e = this.rest.eye_l; for (let j = 0; j < P.length; j += 3) { const x = P[j] / 10, y = P[j + 1] / 10 - c.y - 0.075, z = P[j + 2] / 10 - c.z, l = Math.hypot(x, y, z) || 1, g = 0.12 * smooth((P[j + 1] / 10 - e.y - 0.07) / 0.05); P[j] += x / l * g * 0.5; P[j + 1] += y / l * g; P[j + 2] += z / l * g * 0.6; } } // fuller on top
+      if (k === 'suit' && army) { for (let j = 0; j < P.length; j += 3) { const S = this.tall / 1.75, w = this.rest.upperarm_l, q = Math.hypot(Math.abs(P[j]) / 10 - w.x * 0.94, P[j + 1] / 10 - w.y - 0.03 * S, (P[j + 2] / 10 - w.z) * 0.7) / S, g = smooth(1 - q / 0.13) * 0.21 * S; P[j] += Math.sign(P[j]) * g * 0.95; P[j + 1] += g * 0.55; } /* padded shoulders */ suitUv.uv = uv; suitUv.i = i; const [cl, inn] = this.army(spec); mats[i] = [coat(this.mat, P, p.a.tri, p.a.src, uv, this.rest, cl.color, inn.color, cl.edge || G)]; }
       make(k, P, p.a.tri, p.a.src, uv, si, sw, p.meta.groups.length > 1 ? p.meta.groups : [], p.meta.groups.length > 1 ? mats[i] : [mats[i][0]], ON_FACE.has(k) ? (d) => hang(p, d, false) : undefined, p.meta.groups.length > 1);
       if (/^hair-(?!braid|knot)/.test(k)) { const s = group[group.length - 1], n = s.geometry.attributes.normal as THREE.BufferAttribute, q = s.geometry.attributes.position, c = this.rest.head, d = new THREE.Vector3(), e = new THREE.Vector3(); for (let j = 0; j < n.count; j++) { d.fromBufferAttribute(q, j); d.x -= c.x; d.z -= c.z; d.y = Math.max(0, d.y - c.y - 0.05); d.normalize(); e.fromBufferAttribute(n, j); if (e.dot(d) < 0) e.negate(); e.addScaledVector(d, k === 'hair-long01' ? 2 : 0.7).normalize(); n.setXYZ(j, e.x, e.y, e.z); } } // strands shaded as one round head of hair
     });
+    if (suitUv.i >= 0) { // the parts of the uniform move with the cloth below them
+      const p = ps[suitUv.i], P = shapes[suitUv.i], body = new Skin3(v, all, src), arm = new Set(bn.flatMap(([k], i) => (/arm|hand|thumb|index|middle|ring|pinky/.test(k) ? [i] : []))), n = P.length / 3, own = new Int32Array(n).fill(-1), sr = p.a.src as Uint16Array; for (let j = 0; j < sr.length; j++) own[sr[j]] = j; const far = (q: number) => { let w = 0; for (let k = 0; k < 4; k++) if (arm.has(p.a.si[own[q] * 4 + k])) w += p.a.sw[own[q] * 4 + k]; return w < 120; };
+      const [cl, inn] = this.army(spec), tm = trimmings(this.mat, cl.color, inn.color, cl.edge || G), bits = uniform({ suit: new Skin3(P, p.a.tri, sr), torso: new Skin3(P, p.a.tri, sr, 0.1, far), body, rest: this.rest, tall: this.tall }), used = new Set<string>();
+      for (const b of bits) { if (!b.tri.length) continue; used.add(b.mat); const m = b.pos.length / 3, Q = Float32Array.from(b.pos, (x) => x * 10), si = new Uint8Array(m * 4), sw = new Uint8Array(m * 4), id = Uint16Array.from({ length: m }, (_, i) => i); for (let j = 0; j < m; j++) { if (b.bone) { si[j * 4] = bn.findIndex((q) => q[0] === b.bone); sw[j * 4] = 255; continue; } let at = 0, best = 1e9; for (let q = 0; q < n; q++) { if (own[q] < 0) continue; const d = (P[q * 3] - Q[j * 3]) ** 2 + (P[q * 3 + 1] - Q[j * 3 + 1]) ** 2 + (P[q * 3 + 2] - Q[j * 3 + 2]) ** 2; if (d < best) { best = d; at = own[q]; } } for (let k = 0; k < 4; k++) { si[j * 4 + k] = p.a.si[at * 4 + k]; sw[j * 4 + k] = p.a.sw[at * 4 + k]; } } make('uniform-' + b.mat, Q, Uint16Array.from(b.tri), id, Float32Array.from(b.uv), si, sw, [], [tm[b.mat].clone()]); }
+      for (const m of Object.values(tm)) m.dispose();
+    }
+    if (comb) {
+      const h = swept(new Skin3(v, all, src), this.rest), m = h.pos.length / 3, hb = new Uint8Array(m * 4), hw = new Uint8Array(m * 4); for (let j = 0; j < m; j++) { hb[j * 4] = hi; hw[j * 4] = 255; } const mesh = make('hair-swept', Float32Array.from(h.pos, (x) => x * 10), Uint16Array.from(h.tri), Uint16Array.from({ length: m }, (_, i) => i), Float32Array.from(h.uv), hb, hw, [], [hairMat]); mesh.geometry.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(h.nor), 3));
+    }
+    if (spec.grey) for (const s of group) if (s.name.startsWith('hair-')) { const q = s.geometry.attributes.position, c = new Float32Array(q.count * 3), e = this.rest.eye_l, d = new THREE.Color(spec.hairColor), to = [0.42 / Math.max(0.02, d.r), 0.43 / Math.max(0.02, d.g), 0.45 / Math.max(0.02, d.b)]; for (let j = 0; j < q.count; j++) { const n = Math.abs(Math.sin(j * 12.99) * 437.5) % 1, g = spec.grey * smooth((e.y + 0.052 - q.getY(j)) / 0.035) * smooth((Math.abs(q.getX(j)) - 0.05) / 0.015) * (0.35 + 0.65 * n); for (let k = 0; k < 3; k++) c[j * 3 + k] = 1 + (Math.min(60, to[k]) - 1) * g * 0.8; } s.geometry.setAttribute('color', new THREE.BufferAttribute(c, 3)); for (const m of [s.material].flat()) { (m as THREE.MeshStandardMaterial).vertexColors = true; m.needsUpdate = true; } }
     for (const m of old) { this.root.remove(m); m.geometry.dispose(); for (const x of [m.material].flat() as THREE.MeshStandardMaterial[]) { if (m.name !== 'body') { x.map?.dispose(); x.normalMap?.dispose(); } x.dispose(); } }
     if (this.skin && this.skin !== skin) this.skin.t.dispose(); this.skin = skin; if (this.bones.Root) this.root.remove(this.bones.Root); this.bones = Object.fromEntries(list.map((b) => [b.name, b])); this.root.add(list[0], ...group); this.meshes = group; this.spec = spec; this.eye.copy(this.rest.eye_l).setX(0); return true;
   }
 
+  private mat = (o: THREE.MeshPhysicalMaterialParameters) => lit(new THREE.MeshPhysicalMaterial({ roughness: 0.8, side: THREE.DoubleSide, ...o }), 'cloth');
+  private army(s: Spec): [Paint, Paint] { const o = OUTFITS.officer.slots; return [{ ...o.officer[1], ...s.cloth.officer }, { ...o.inner[1], ...s.cloth.inner }]; }
   private async paint(k: string, s: Spec): Promise<THREE.Material[]> {
     const M = (o: THREE.MeshPhysicalMaterialParameters) => lit(new THREE.MeshPhysicalMaterial({ roughness: 0.8, side: THREE.DoubleSide, ...o }), /^(hair-|tache|beard)/.test(k) ? 'hair' : 'cloth'), T = async (n: string) => texture(flat(await pic(n)));
     const cards = (map: THREE.Texture, o = {}) => M({ map, alphaTest: 0.32, roughness: 0.42, specularIntensity: 0.4, ...o });
+    if (k === 'hair-swept') return [cards(texture(await tinted('strands', s.hairColor, 1.6)), { alphaToCoverage: true, alphaTest: 0.24, roughness: 0.5, sheen: 0.3, sheenRoughness: 0.35, sheenColor: new THREE.Color(s.hairColor).lerp(new THREE.Color('#ffffff'), 0.2) })];
     if (k.startsWith('hair-')) return [cards(texture(await tinted(HAIRPIC[k] || k, s.hairColor, 1.45)), { alphaToCoverage: true, sheen: 0.35, sheenRoughness: 0.35, sheenColor: new THREE.Color(s.hairColor).lerp(new THREE.Color('#ffffff'), 0.25) })];
     if (/^(tache|beard)/.test(k)) return [cards(texture(await tinted('strands', s.hairColor, 1.4)), { alphaToCoverage: true, alphaTest: 0.2, roughness: 0.75 })];
-    if (k.startsWith('brows')) return [cards(texture(await brow(k, s.hairColor)), { transparent: true, alphaTest: 0.02, depthWrite: false, roughness: 0.8 })];
+    if (k.startsWith('brows')) return [cards(texture(await brow(k, s.hairColor, s.sex < 0.5 && !!s.lines)), { transparent: true, alphaTest: 0.02, depthWrite: false, roughness: 0.8 })];
     if (k === 'lashes') return [cards(await T(k), { transparent: true, alphaTest: 0.05, depthWrite: false })];
     if (k === 'eyes') return [M({ map: await T('eye-' + s.eyes), roughness: 0.25, side: THREE.FrontSide }), M({ transparent: true, blending: THREE.AdditiveBlending, opacity: 0.6, roughness: 0.03, color: '#000000', side: THREE.FrontSide, depthWrite: false })];
     if (k === 'teeth' || k === 'tongue') return [M({ map: await T(k), roughness: 0.35, color: '#d6c8b4' })];
@@ -203,6 +221,7 @@ if (/^(panche|raitha|saree|langa|pallu|dupatta|towel|kurta|kameez|frock|blouse|c
     if (k === 'turban') { const q = s.cloth.turban || { color: '#d8602a' }; return [M({ map: texture(print(q.print || 'plain', q.color, q.edge || G), true, 1), bumpMap: texture(weavePic(), false, 0.06), bumpScale: 0.4, roughness: 0.85 })]; }
     const cloth = { sheen: 0.3, sheenRoughness: 0.6, sheenColor: new THREE.Color(c.color).lerp(new THREE.Color('#fff'), 0.4) };
     if (['shirt', 'tee', 'tee-f'].includes(k)) { const st = k === 'shirt' && c.print === 'stripes'; return [M({ map: st ? await T('shirt-stripe') : texture(await soft(k + '-shade')), normalMap: texture(flat(await pic(k + '-bump')), false), color: c.color, roughness: 0.88, ...cloth })]; }
+    if (s.outfit === 'officer') { if (k === 'suit') return []; const w = texture(weavePic(), false, 0.12); return [M({ color: this.army(s)[0].color, bumpMap: w, bumpScale: 0.3, roughness: 0.62 })]; }
     if (k === 'jeans' || k === 'jeans-f' || k.startsWith('suit')) return [M({ map: await T(k.startsWith('suit') ? 'suit' : k), color: c.color, roughness: 0.9 })];
     const silk = /^(saree|pallu|langa|blouse)$/.test(k), w = texture(weavePic(), false, 0.12), main = M({ map: texture(print(c.print || 'plain', c.color, c.edge || G), true, 2), bumpMap: w, bumpScale: 0.35, roughness: silk ? 0.55 : 0.88, ...cloth, sheen: silk ? 0.7 : 0.3 });
     return [main, M({ map: texture(zari(c.edge || c.color), true, 0.7), bumpMap: w, bumpScale: 0.35, roughness: 0.42, metalness: silk || k === 'panche' ? 0.55 : 0.1 })];
@@ -211,10 +230,10 @@ if (/^(panche|raitha|saree|langa|pallu|dupatta|towel|kurta|kameez|frock|blouse|c
   dispose() { this.n++; for (const m of this.meshes) { m.geometry.dispose(); for (const x of [m.material].flat() as THREE.MeshStandardMaterial[]) { x.map?.dispose(); x.dispose(); } } this.root.removeFromParent(); }
 }
 async function soft(n: string) { const c = flat(await pic(n)), x = c.getContext('2d')!; x.globalCompositeOperation = 'lighten'; x.fillStyle = '#b0b0b0'; x.fillRect(0, 0, c.width, c.height); return c; }
-async function brow(k: string, color: string) { const im = await pic(k), c = canvas(im.width, im.height), x = c.getContext('2d')!; x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#' + new THREE.Color(color).multiplyScalar(0.7).getHexString(); x.fillRect(0, 0, c.width, c.height); return c; }
+async function brow(k: string, color: string, full = false) { const im = await pic(k), c = canvas(im.width, im.height), x = c.getContext('2d')!; x.drawImage(im, 0, 0); if (full) { x.drawImage(im, 0, 0); x.drawImage(im, 0, 3); } x.globalCompositeOperation = 'source-in'; x.fillStyle = '#' + new THREE.Color(color).multiplyScalar(0.7).getHexString(); x.fillRect(0, 0, c.width, c.height); return c; }
 
 /* ---------- movement ---------- */
-export const MOVES: Record<string, string> = { stand: 'ನಿಂತಿರು', walk: 'ನಡಿಗೆ', run: 'ಓಟ', talk: 'ಮಾತು', namaste: 'ನಮಸ್ಕಾರ', wave: 'ಕೈ ಬೀಸು', sad: 'ದುಃಖ', sit: 'ಕುಳಿತಿರು', jump: 'ಜಿಗಿತ', dance: 'ಕುಣಿತ', sleep: 'ಮಲಗು' };
+export const MOVES: Record<string, string> = { stand: 'ನಿಂತಿರು', walk: 'ನಡಿಗೆ', run: 'ಓಟ', talk: 'ಮಾತು', namaste: 'ನಮಸ್ಕಾರ', wave: 'ಕೈ ಬೀಸು', sad: 'ದುಃಖ', sit: 'ಕುಳಿತಿರು', jump: 'ಜಿಗಿತ', dance: 'ಕುಣಿತ', sleep: 'ಮಲಗು', lean: 'ಮೇಜಿನ ಮೇಲೆ ಬಾಗು' };
 export const FEEL: Record<string, string> = { none: 'ಸಹಜ', smile: 'ನಗು', sad: 'ದುಃಖ', angry: 'ಕೋಪ', surprise: 'ಆಶ್ಚರ್ಯ', fear: 'ಭಯ', disgust: 'ಅಸಹ್ಯ' };
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4();
 const smooth = (x: number) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
@@ -256,6 +275,7 @@ export function pose(h: Human, move: string, t: number, feel = 'none', talk: num
     both((s, k) => { loose(s, k, 0.06 + 0.01 * br); fingers(s, 0.24); });
   }
   if (move === 'namaste') { const o = 0.012 * S / 1.7, z = sh.z + 0.19 * S; both((s, k) => { reach(s, new THREE.Vector3(k * o * 2.1, chest - 0.02 * S, z), new THREE.Vector3(k, -0.55, -0.1), new THREE.Vector3(0, 1, 0.18), new THREE.Vector3(-k, 0, 0)); fingers(s, -0.46); }); turn('neck_01', X, 0.1 + 0.08 * smooth(Math.sin(t * 1.3))); }
+  if (move === 'lean') { const c = T ? 0.5 : 1; turn('spine_01', X, 0.2 * c); turn('spine_02', X, 0.17 * c + 0.015 * br); turn('spine_03', X, 0.1 * c); turn('neck_01', X, -0.2 * c); turn('head', X, -0.12 * c); both((s, k) => { reach(s, new THREE.Vector3(k * (sh.x + 0.19 * S / 1.7), h.floor + (T ? 0.52 * h.tall : 0.985), sh.z + (T ? 0.34 : 0.4) * S / 1.7), new THREE.Vector3(k, 0.25, -0.5), new THREE.Vector3(-k * 0.25, -0.12, 1), new THREE.Vector3(0, -1, 0)); fingers(s, 0.12); }); }
   if (move === 'wave') { const a = Math.sin(t * 7) * 0.28; reach('r', new THREE.Vector3(-sh.x - (T ? 0.3 : 0.1) * S - a * 0.09 * S, sh.y + (T ? 0.1 : 0.17) * S, sh.z + 0.1 * S), new THREE.Vector3(-0.8, -1, 0), new THREE.Vector3(-a, 1, 0.05), new THREE.Vector3(0, 0, 1)); B.lowerarm_r.updateMatrixWorld(true); for (const f of ['index', 'middle', 'ring', 'pinky']) for (const j of ['01', '02', '03']) B[`${f}_${j}_r`].quaternion.identity(); }
   if (move === 'talk') { const g = 0.5 + 0.5 * Math.sin(t * 1.9), u = 0.5 + 0.5 * Math.sin(t * 1.3 + 1); reach('r', new THREE.Vector3(-sh.x * 0.95 - 0.05 * S * g, chest - 0.13 * S + 0.07 * S * g, sh.z + 0.2 * S), new THREE.Vector3(-0.6, -1, -0.5), new THREE.Vector3(0.35 - 0.3 * g, 0.45, 1), new THREE.Vector3(0.6, 0.5 * g + 0.2, -0.1).normalize()); if (u > 0.02) reach('l', new THREE.Vector3(sh.x * 0.9 + 0.04 * S * u, chest - 0.2 * S + 0.05 * S * u, sh.z + 0.17 * S), new THREE.Vector3(0.6, -1, -0.5), new THREE.Vector3(-0.3, 0.3, 1), new THREE.Vector3(-0.6, 0.4, -0.1).normalize()); turn('head', Y, Math.sin(t * 0.9) * 0.1); turn('head', X, Math.sin(t * 2.3) * 0.04); }
   if (move === 'sit') both((s, k) => { h.root.updateMatrixWorld(true); const kn = h.root.worldToLocal(world('calf_' + s)); reach(s, new THREE.Vector3(kn.x + k * 0.01, kn.y + 0.075 * S / 1.7 + 0.015, kn.z - 0.11 * S / 1.7), new THREE.Vector3(k, -0.3, -0.8), new THREE.Vector3(-k * 0.12, -0.12, 1), new THREE.Vector3(0, -1, 0)); });

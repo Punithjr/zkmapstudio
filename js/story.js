@@ -4,7 +4,7 @@
 export const KINDS = {
   man: { l: 'ಗಂಡಸು', g: 'm' }, woman: { l: 'ಹೆಂಗಸು', g: 'f' }, boy: { l: 'ಹುಡುಗ', g: 'm', age: 'child' }, girl: { l: 'ಹುಡುಗಿ', g: 'f', age: 'child' },
   farmer: { l: 'ರೈತ', g: 'm' }, king: { l: 'ರಾಜ', g: 'm' }, queen: { l: 'ರಾಣಿ', g: 'f' }, prince: { l: 'ರಾಜಕುಮಾರ', g: 'm' }, princess: { l: 'ರಾಜಕುಮಾರಿ', g: 'f' },
-  minister: { l: 'ಮಂತ್ರಿ', g: 'm' }, soldier: { l: 'ಸೈನಿಕ', g: 'm' }, grandpa: { l: 'ಅಜ್ಜ', g: 'm', age: 'old' }, grandma: { l: 'ಅಜ್ಜಿ', g: 'f', age: 'old' },
+  minister: { l: 'ಮಂತ್ರಿ', g: 'm' }, soldier: { l: 'ಸೈನಿಕ', g: 'm' }, officer: { l: 'ಸೇನಾಧಿಕಾರಿ', g: 'm' }, general: { l: 'ಸೇನಾಪತಿ', g: 'm', age: 'old' }, pilot: { l: 'ಪೈಲಟ್', g: 'm' }, grandpa: { l: 'ಅಜ್ಜ', g: 'm', age: 'old' }, grandma: { l: 'ಅಜ್ಜಿ', g: 'f', age: 'old' },
   sage: { l: 'ಗುರು / ಋಷಿ', g: 'm', age: 'old' }, merchant: { l: 'ವ್ಯಾಪಾರಿ', g: 'm' }, teacher: { l: 'ಶಿಕ್ಷಕ', g: 'm' }, teacherF: { l: 'ಶಿಕ್ಷಕಿ', g: 'f' },
   doctor: { l: 'ವೈದ್ಯ', g: 'm' }, police: { l: 'ಪೊಲೀಸ್', g: 'm' }, thief: { l: 'ಕಳ್ಳ', g: 'm' }, demon: { l: 'ರಾಕ್ಷಸ', g: 'm', age: 'giant' },
   lion: { l: 'ಸಿಂಹ', g: 'm', a: 1 }, tiger: { l: 'ಹುಲಿ', g: 'm', a: 1 }, fox: { l: 'ನರಿ', g: 'm', a: 1 }, rabbit: { l: 'ಮೊಲ', g: 'f', a: 1, age: 'child' }, bear: { l: 'ಕರಡಿ', g: 'm', a: 1 },
@@ -19,7 +19,7 @@ export const ACT = { stand: 'ನಿಂತು', walk: 'ನಡಿಗೆ', run: '�
 
 const words = (o) => Object.entries(o).flatMap(([k, v]) => v.split(' ').map((s) => [s, k])).sort((a, b) => b[0].length - a[0].length);
 const ROLE = words({
-  prince: 'ರಾಜಕುಮಾರ ಯುವರಾಜ', princess: 'ರಾಜಕುಮಾರಿ ಯುವರಾಣಿ', king: 'ರಾಜ ಮಹಾರಾಜ ದೊರೆ', queen: 'ರಾಣಿ ಮಹಾರಾಣಿ', minister: 'ಮಂತ್ರಿ', soldier: 'ಸೈನಿಕ ಯೋಧ',
+  prince: 'ರಾಜಕುಮಾರ ಯುವರಾಜ', princess: 'ರಾಜಕುಮಾರಿ ಯುವರಾಣಿ', king: 'ರಾಜ ಮಹಾರಾಜ ದೊರೆ', queen: 'ರಾಣಿ ಮಹಾರಾಣಿ', minister: 'ಮಂತ್ರಿ', soldier: 'ಸೈನಿಕ ಯೋಧ', officer: 'ಸೇನಾಧಿಕಾರಿ ಕಮಾಂಡರ್ ಕರ್ನಲ್ ಮೇಜರ್ ಕ್ಯಾಪ್ಟನ್', general: 'ಸೇನಾಪತಿ ಜನರಲ್', pilot: 'ಪೈಲಟ್',
   farmer: 'ರೈತ ಕೃಷಿಕ', grandpa: 'ಅಜ್ಜ ತಾತ ಮುದುಕ ವೃದ್ಧ', grandma: 'ಅಜ್ಜಿ ಮುದುಕಿ ವೃದ್ಧೆ', sage: 'ಗುರು ಋಷಿ ಮುನಿ ಸನ್ಯಾಸಿ ಸಾಧು ಪೂಜಾರಿ', merchant: 'ವ್ಯಾಪಾರಿ ಶ್ರೀಮಂತ ಅಂಗಡಿಯವ ಮಾಲೀಕ', teacherF: 'ಶಿಕ್ಷಕಿ', teacher: 'ಶಿಕ್ಷಕ ಮೇಷ್ಟ್ರು',
   doctor: 'ವೈದ್ಯ ಡಾಕ್ಟರ್', police: 'ಪೊಲೀಸ್ ಪೋಲೀಸ್', thief: 'ಕಳ್ಳ ದರೋಡೆಕೋರ', demon: 'ರಾಕ್ಷಸ ಭೂತ ದೆವ್ವ', man: 'ತಂದೆ ಅಪ್ಪ ಗಂಡ ಮನುಷ್ಯ ಬೇಟೆಗಾರ ಮರಕಡಿಯುವವ ಅಣ್ಣ ಸೇವಕ', woman: 'ತಾಯಿ ಅಮ್ಮ ಹೆಂಡತಿ ಮಹಿಳೆ ಹೆಂಗಸು ಅಕ್ಕ',
   boy: 'ಹುಡುಗ ಬಾಲಕ ಮಗ ಮಗು ತಮ್ಮ', girl: 'ಹುಡುಗಿ ಬಾಲಕಿ ಮಗಳು ಮಗಳ ತಂಗಿ', lion: 'ಸಿಂಹ', tiger: 'ಹುಲಿ ಚಿರತೆ', fox: 'ನರಿ ತೋಳ', rabbit: 'ಮೊಲ', bear: 'ಕರಡಿ', monkey: 'ಕೋತಿ ಮಂಗ ವಾನರ ಕಪಿ', elephant: 'ಆನೆ', dog: 'ನಾಯಿ', cat: 'ಬೆಕ್ಕು ಬೆಕ್ಕಿ', mouse: 'ಇಲಿ',
@@ -97,6 +97,10 @@ export function parseStory(text) {
         for (const x of nm) { const id = byName(x, r ? r.k : kids ? (FEMALE.test(x) ? 'girl' : 'boy') : null); if (!ids.includes(id)) ids.push(id); if (r && nm.length === 1 && !who(r.s)) link(r.s, chars.find((c) => c.id === id)); }
       }
     }
+    ws.forEach((w, j) => { // "ಕಮಾಂಡರ್ ವಿಕ್ರಮ್": a rank and then the name
+      const r = roleOf(w), n = ws[j + 1]; if (!r || !/^(officer|general|pilot)$/.test(r.k) || !n || roleOf(n) || who(n) || !(n.endsWith(VIRAMA) || names.some(([s]) => starts(n, s)))) return;
+      const c = add(n, r.k), stem = n.replace(/್$/, ''); link(n, c); if (stem !== n) link(stem, c); else link(stem.replace(/[ಾಿೀುೆ]$/, ''), c); if (!who(w)) link(r.s, c);
+    });
     for (const w of ws) {
       let id = who(w);
       if (!id && !NOTROLE.test(w)) { const n = names.find(([s]) => starts(w, s)); if (n) { const c = add(n[1].name, n[1].kind); link(n[0], c); id = c.id; } }
