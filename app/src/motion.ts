@@ -101,10 +101,21 @@ export function perform(b: Body, m: Motion, t: number, talk?: Record<string, num
   // own poses
   bases.set(root, new Map(Object.entries(B).map(([n, x]) => [n, x.quaternion.clone()]))); const turns = turnsAt(m, t), names = Object.keys(turns).filter((n) => B[n]);
   if (names.length) { const legs = b.man && now.move !== 'sit' && names.some((n) => /thigh|calf|foot|pelvis|Root|spine/.test(n)), y = legs ? low(b.man!) : 0; for (const n of names) B[n].quaternion.premultiply(qa.fromArray(turns[n])); if (legs) root.position.y += y - low(b.man!); }
+  if (b.man?.spec.toon) clearHead(b.man);
   // place
   const p = placeAt(m, t), [x, z] = way(m, b, t); root.position.set(p.x + x, root.position.y + p.y, p.z + z); root.rotation.y = p.yaw; if (b.stool?.visible) { b.stool.position.applyAxisAngle(V(0, 1, 0), p.yaw).add(V(root.position.x, 0, root.position.z)); b.stool.rotation.y = p.yaw; }
   if (b.man) { const w: Record<string, number> = {}, at = (time: number) => { const f = [...m.faces].reverse().find((k) => k.t <= time); return f || null; }, f = at(t), g = f ? at(f.t - 0.001) : null, v = f ? ease((t - f.t) / 0.3) : 1, add = (k: FaceKey | null, n: number) => { if (k && k.feel !== 'none') w[k.feel] = (w[k.feel] || 0) + k.k * n; }; add(f, v); add(g, 1 - v); if (!m.faces.length) { const own = feel !== 'none' ? feel : now.move === 'sad' ? 'sad' : ''; if (own) w[own] = 0.9; } const some = Object.values(w).reduce((q, n) => q + n, 0); w.calm = Math.max(0, 1 - some); const bl = t % 3.7; w.blink = now.move === 'sleep' ? 1 : bl < 0.16 ? Math.sin(bl / 0.16 * Math.PI) * (w.surprise || w.fear ? 0.8 : 1) : 0; for (const k in mo) if (LOOKS.includes(k)) w[k] = (w[k] || 0) + mo[k]; b.man.look(w); }
   root.updateMatrixWorld(true);
+}
+
+/** the big head of a cartoon person: a hand that would be inside or behind it goes beside it, or in front when it is in front */
+function clearHead(m: Human) {
+  const H = m.rest.head.y / 0.512, B = m.bones, R = [0.16, 0.156, 0.15].map((r) => (r + 0.05) * H), mid = V(0, 0.137 * H, 0.004 * H); m.root.updateMatrixWorld(true);
+  for (const [s, k] of [['l', 1], ['r', -1]] as [string, number][]) {
+    const wrist = at(B['hand_' + s]), hand = at(B['middle_03_' + s]).add(wrist).multiplyScalar(0.5), p = B.head.worldToLocal(hand.clone()).sub(mid), n = Math.hypot(p.x / R[0], p.y / R[1], p.z / R[2]); if (n >= 1 || n < 1e-3) continue;
+    const side = p.clone(), front = p.clone().multiplyScalar(1 / n); side.x = k * R[0] * Math.sqrt(Math.max(0, 1 - (p.y / R[1]) ** 2 - (p.z / R[2]) ** 2)); const to = B.head.localToWorld(side.lerp(front, ease(p.z / R[2] / 0.5)).add(mid)), q = B['hand_' + s].getWorldQuaternion(new THREE.Quaternion());
+    reach(B['upperarm_' + s], B['lowerarm_' + s], B['hand_' + s], wrist.add(to.sub(hand))); const h = B['hand_' + s]; h.quaternion.copy(h.parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q)); h.updateMatrixWorld(true);
+  }
 }
 
 /* ---------- moving a joint by hand ---------- */

@@ -78,6 +78,7 @@ A story becomes a film: scenes, people, animals, camera, voice and subtitles joi
 - `four.ts`: 4D effects: camera shake, rain drops and frost on the glass, deep sound, vibration on Android (only while watching in the page). Older films open with these off.
 - `five.ts`: 5D: a scene can end with a question, and the viewer's answer decides which scene comes next. The page plays it that way. The MP4 holds one chosen way. The 5D file (HTML) holds all ways in one file with the video and the buttons.
 - Watching: the page can follow behind an actor or look through their eyes. PNG, MP4 and GLB always use the film camera.
+- While a film plays, a device that cannot keep up (under about 22 pictures a second) gets a lighter picture step by step. The MP4 and PNG are not changed.
 - `animal.ts`, `lib/animals/` and `tools/animals/build.py`: the earlier 17 animals. The studio does not use them now.
 - MP4 is made by `js/export.js` (WebCodecs) on the user's own device. It needs a new Chrome or Edge.
 
@@ -87,5 +88,6 @@ The user makes own movements for people and animals on a timeline: ready movemen
 
 - `motion.ts`: what a movement is, how it is played, pulling a hand or foot (two-bone IK), ready poses, saving. Movements are kept in the browser, are part of the backup and appear with ★ in the 3D Film Studio.
 - People (cartoon or lifelike) and animals are the same ones as in the 3D film, so a movement looks the same in both. Animal poses saved with the earlier animals are read with the new bone names.
+- Hands of cartoon people go beside or in front of the big head, never into it.
 - `movestage.ts`: the stage with joints to pull, frames for the MP4, Blender file (GLB) with the movement inside.
 - `capture.ts`: movement from the user's own video (MediaPipe, on the device, first 60 seconds, one person, no fingers or face) or from a BVH file.

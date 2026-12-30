@@ -19,12 +19,12 @@ export interface Watch { id: string; how: 'follow' | 'eyes' }
 /** people who asked their device for less motion get a still camera in the page; the MP4 is not changed */
 export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export class FilmStage {
-  private look: Look; private blur = 0;
+  private look: Look; private blur = 0; private slow = 0; private beat = { t: 0, n: 0, sum: 0 };
   watch: Watch | null = null; private yaw = 0; private pitch = 0; onLook: () => void = () => {};
   r: THREE.WebGLRenderer; scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(34, 16 / 9, 0.08, 900); free = new THREE.PerspectiveCamera(40, 16 / 9, 0.08, 900); orbit: OrbitControls; world: World | null = null; private wkey = ''; players = new Map<string, Player>(); private props = new Map<string, { o: THREE.Object3D; ticks: ((t: number) => void)[]; kind: string }>();
   film: Film | null = null; line: Line | null = null; now: Scene | null = null; useFree = false; picked = ''; ring: THREE.Mesh; mark: THREE.Mesh; detail = matchMedia('(pointer: coarse)').matches ? 0.45 : 1; onPick: (id: string) => void = () => {}; onMove: (id: string, x: number, z: number, done: boolean) => void = () => {}; onGround: ((x: number, z: number) => void) | null = null; private ro: ResizeObserver; private busy: Promise<void> = Promise.resolve(); private out = document.createElement('canvas'); private blocked = new Map<string, number>(); lost = false; aspect = 16 / 9; paused = false; editable = true; private still = false;
   constructor(public box: HTMLElement) {
-    const r = this.r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); r.setPixelRatio(Math.min(devicePixelRatio, this.detail < 1 ? 1.25 : 1.5)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; this.look = new Look(r); box.append(r.domElement); r.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; });
+    const r = this.r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); r.setPixelRatio(this.ratio()); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; this.look = new Look(r); box.append(r.domElement); r.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; });
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffc629', transparent: true, opacity: 0.95, depthTest: false })); this.mark = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.26, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#38bdf8', depthTest: false, transparent: true })); this.ring.renderOrder = this.mark.renderOrder = 20; this.ring.visible = this.mark.visible = false; this.scene.add(this.ring, this.mark);
     this.orbit = new OrbitControls(this.free, r.domElement); Object.assign(this.orbit, { enableDamping: false, minDistance: 0.5, maxDistance: 45, maxPolarAngle: 1.56, enabled: false }); this.hands(); this.ro = new ResizeObserver(() => this.size()); this.ro.observe(box); this.size();
   }
@@ -121,10 +121,10 @@ export class FilmStage {
     const a = this.picked && it.shot.acts[this.picked]; this.mark.visible = !!(this.editable && a && a.x !== undefined); if (a && a.x !== undefined) this.mark.position.set(a.x, this.world!.height(a.x, a.z!) + 0.03, a.z!); const c = this.useFree ? this.free : this.cam; c.updateProjectionMatrix(); this.paint(c);
   }
   /** the picture with its light, depth and colour; the background softens the nearer the camera comes to somebody */
-  private paint(c: THREE.PerspectiveCamera) { c.updateMatrixWorld(); sunOf(this.world!.light, c); const d = Math.max(0.25, c.position.distanceTo(this.aim)); this.look.render(this.scene, c, d, this.useFree ? 0 : this.blur * Math.min(0.011, 0.015 / d), this.world!.mood, this.detail >= 1); }
+  private paint(c: THREE.PerspectiveCamera, whole = false) { c.updateMatrixWorld(); sunOf(this.world!.light, c); const d = Math.max(0.25, c.position.distanceTo(this.aim)); this.look.render(this.scene, c, d, this.useFree ? 0 : this.blur * Math.min(0.011, 0.015 / d), this.world!.mood, this.detail >= 1 && (whole || !this.slow)); }
   /** the finished picture for the video: the 3D view with fades, title and the spoken line */
   async frame(T: number, W: number, H: number, plain = false): Promise<HTMLCanvasElement> {
-    if (this.lost) throw new Error('lost'); const f = this.film!, l = this.line!, it = this.item(T); if (this.now !== it.scene) await this.load(f, l, it.si); this.set(T, W / H, true); this.ring.visible = this.mark.visible = false; const c = this.cam, a0 = c.aspect; c.aspect = W / H; c.updateProjectionMatrix(); this.r.setPixelRatio(1); if (this.r.domElement.width !== W || this.r.domElement.height !== H) this.r.setSize(W, H, false); this.paint(c); c.aspect = a0; c.updateProjectionMatrix();
+    if (this.lost) throw new Error('lost'); const f = this.film!, l = this.line!, it = this.item(T); if (this.now !== it.scene) await this.load(f, l, it.si); this.set(T, W / H, true); this.ring.visible = this.mark.visible = false; const c = this.cam, a0 = c.aspect; c.aspect = W / H; c.updateProjectionMatrix(); this.r.setPixelRatio(1); if (this.r.domElement.width !== W || this.r.domElement.height !== H) this.r.setSize(W, H, false); this.r.shadowMap.autoUpdate = true; this.paint(c, true); c.aspect = a0; c.updateProjectionMatrix();
     const o = this.out; if (o.width !== W || o.height !== H) { o.width = W; o.height = H; } const x = o.getContext('2d', { alpha: false })!; x.drawImage(this.r.domElement, 0, 0, W, H); if (!plain) overlay(x, f, l, it, T, W, H); return o;
   }
   /** the open scene with all its movement, for Blender */
@@ -137,7 +137,13 @@ export class FilmStage {
     try { this.set(sp.a, 16 / 9, true); const out = await new GLTFExporter().parseAsync(this.scene, { binary: true, onlyVisible: true, maxTextureSize: 1024, animations: [new THREE.AnimationClip('film', n / fps, tr)] }) as ArrayBuffer; return new Blob([out], { type: 'model/gltf-binary' }); } finally { kept.forEach(([g, k, a]) => g.setAttribute(k, a)); hid.forEach((o) => { o.visible = true; }); this.scene.remove(this.cam); }
   }
   /** back to the size of the page after making pictures */
-  restore() { this.r.setPixelRatio(Math.min(devicePixelRatio, this.detail < 1 ? 1.25 : 1.5)); this.size(); }
+  restore() { this.r.setPixelRatio(this.ratio()); this.r.shadowMap.autoUpdate = true; this.beat.t = 0; this.size(); }
+  private ratio() { return Math.min(devicePixelRatio, this.detail < 1 ? 1.25 : 1.5) * [1, 0.8, 0.62, 0.5][this.slow]; }
+  /** called for every picture while the film plays: a device that cannot keep up gets a lighter picture; the MP4 and PNG stay whole. False starts the count again */
+  pace(on: boolean) {
+    const b = this.beat, now = performance.now(), d = now - b.t; if (!on || !b.t || d > 3000) { b.t = on ? now : 0; b.n = b.sum = 0; this.r.shadowMap.autoUpdate = true; return; } b.t = now; b.n++; b.sum += d; if (this.slow > 1) this.r.shadowMap.autoUpdate = b.n % 3 === 0;
+    if (b.sum < 1500 || b.n < 8) return; const avg = b.sum / b.n; b.n = b.sum = 0; if (avg > 45 && this.slow < 3) { this.slow++; this.restore(); }
+  }
   dispose() { this.ro.disconnect(); this.orbit.dispose(); for (const id of [...this.players.keys()]) this.drop(id); this.world?.dispose(); this.world = null; this.look.dispose(); this.r.dispose(); this.r.forceContextLoss(); this.r.domElement.remove(); }
 }
 export function overlay(x: CanvasRenderingContext2D, f: Film, l: Line, it: Item, T: number, W: number, H: number, still = false) {
