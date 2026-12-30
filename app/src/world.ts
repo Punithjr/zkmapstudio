@@ -1,15 +1,16 @@
 // Places of the 3D film: ground, sky, light, houses, trees and weather. Everything is shaped here; no picture files are needed.
 import * as THREE from 'three';
+import { MORE, NEW, newRoom } from './house';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { DAY, lampOf, lit, type Mood } from './look';
 import { command, deck, desk } from './space';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 
-export const PLACES: Record<string, string> = { village: 'ಹಳ್ಳಿ', forest: 'ಕಾಡು', home: 'ಮನೆ ಒಳಗೆ', palace: 'ಅರಮನೆ', river: 'ನದಿ ದಡ', field: 'ಹೊಲ', hill: 'ಬೆಟ್ಟ', city: 'ನಗರ', school: 'ಶಾಲೆ', temple: 'ದೇವಸ್ಥಾನ', beach: 'ಸಮುದ್ರ ದಡ', command: 'ಸೇನಾ ನಿಯಂತ್ರಣ ಕೊಠಡಿ', space: 'ಬಾಹ್ಯಾಕಾಶ ವೇದಿಕೆ' };
+export const PLACES: Record<string, string> = { village: 'ಹಳ್ಳಿ', forest: 'ಕಾಡು', home: 'ಮನೆ ಒಳಗೆ', palace: 'ಅರಮನೆ', river: 'ನದಿ ದಡ', field: 'ಹೊಲ', hill: 'ಬೆಟ್ಟ', city: 'ನಗರ', school: 'ಶಾಲೆ', temple: 'ದೇವಸ್ಥಾನ', beach: 'ಸಮುದ್ರ ದಡ', command: 'ಸೇನಾ ನಿಯಂತ್ರಣ ಕೊಠಡಿ', space: 'ಬಾಹ್ಯಾಕಾಶ ವೇದಿಕೆ', hall: 'ಹೊಸ ಮನೆಯ ಹಾಲ್', kitchen: 'ಅಡುಗೆಮನೆ' };
 export const TIMES: Record<string, string> = { morning: 'ಬೆಳಿಗ್ಗೆ', day: 'ಹಗಲು', evening: 'ಸಂಜೆ', night: 'ರಾತ್ರಿ' };
 export const WEATHER: Record<string, string> = { none: 'ಸ್ಪಷ್ಟ', rain: 'ಮಳೆ', storm: 'ಗುಡುಗು ಮಿಂಚು', wind: 'ಗಾಳಿ, ಎಲೆಗಳು', fog: 'ಮಂಜು', snow: 'ಹಿಮ' };
-export const PROPS: Record<string, string> = { house: 'ಹೆಂಚಿನ ಮನೆ', hut: 'ಗುಡಿಸಲು', tree: 'ಮರ', palm: 'ತೆಂಗಿನ ಮರ', banana: 'ಬಾಳೆ ಗಿಡ', bush: 'ಪೊದೆ', rock: 'ಬಂಡೆ', well: 'ಬಾವಿ', cart: 'ಎತ್ತಿನ ಗಾಡಿ', hay: 'ಹುಲ್ಲಿನ ಬಣವೆ', fence: 'ಬೇಲಿ', cot: 'ಮಂಚ', table: 'ಮೇಜು', chair: 'ಕುರ್ಚಿ', bench: 'ಬೆಂಚು', pots: 'ಮಡಕೆಗಳು', lamp: 'ದೀಪ', fire: 'ಬೆಂಕಿ', pillar: 'ಕಂಬ', throne: 'ಸಿಂಹಾಸನ', temple: 'ಗೋಪುರ', building: 'ಕಟ್ಟಡ', boat: 'ದೋಣಿ', flag: 'ಧ್ವಜ', console: 'ನಿಯಂತ್ರಣ ಮೇಜು' };
-export const INSIDE = ['home', 'palace', 'command', 'space'];
+export const PROPS: Record<string, string> = { house: 'ಹೆಂಚಿನ ಮನೆ', hut: 'ಗುಡಿಸಲು', tree: 'ಮರ', palm: 'ತೆಂಗಿನ ಮರ', banana: 'ಬಾಳೆ ಗಿಡ', bush: 'ಪೊದೆ', rock: 'ಬಂಡೆ', well: 'ಬಾವಿ', cart: 'ಎತ್ತಿನ ಗಾಡಿ', hay: 'ಹುಲ್ಲಿನ ಬಣವೆ', fence: 'ಬೇಲಿ', cot: 'ಮಂಚ', table: 'ಮೇಜು', chair: 'ಕುರ್ಚಿ', bench: 'ಬೆಂಚು', pots: 'ಮಡಕೆಗಳು', lamp: 'ದೀಪ', fire: 'ಬೆಂಕಿ', pillar: 'ಕಂಬ', throne: 'ಸಿಂಹಾಸನ', temple: 'ಗೋಪುರ', building: 'ಕಟ್ಟಡ', boat: 'ದೋಣಿ', flag: 'ಧ್ವಜ', console: 'ನಿಯಂತ್ರಣ ಮೇಜು', sofa: 'ಸೋಫಾ', teapoy: 'ಚಿಕ್ಕ ದುಂಡು ಮೇಜು', plant: 'ಕುಂಡದ ಗಿಡ', fridge: 'ಫ್ರಿಜ್', laddus: 'ಚೆಲ್ಲಿದ ಲಡ್ಡುಗಳು', plate: 'ಲಡ್ಡು ತಟ್ಟೆ' };
+export const INSIDE = ['home', 'palace', 'command', 'space', 'hall', 'kitchen'];
 /** places with their own light, whatever the time of day */
 const DARK = ['command', 'space'];
 
@@ -49,7 +50,7 @@ const S: Record<string, () => { map: THREE.Texture; bump: THREE.Texture }> = {
 };
 const mats = new Map<string, THREE.MeshStandardMaterial>();
 /** a standard material from a surface; rep = how many metres one square covers (uv are in metres) */
-function mat(s: string, o: { color?: string; rough?: number; rep?: number; bump?: number; metal?: number; side?: THREE.Side } = {}) {
+export function mat(s: string, o: { color?: string; rough?: number; rep?: number; bump?: number; metal?: number; side?: THREE.Side } = {}) {
   const key = s + JSON.stringify(o); let m = mats.get(key); if (m) return m; const t = S[s]?.(); m = new THREE.MeshStandardMaterial({ color: o.color || '#ffffff', roughness: o.rough ?? 0.88, metalness: o.metal || 0, side: o.side ?? THREE.FrontSide }); m.name = s;
   if (t) { const k = 1 / (o.rep || 2); m.map = t.map.clone(); m.bumpMap = t.bump.clone(); m.map.repeat.set(k, k); m.bumpMap.repeat.set(k, k); m.bumpScale = o.bump ?? 2; } mats.set(key, m); return m;
 }
@@ -168,7 +169,7 @@ function flame(s: number, x: number, y: number, z: number) {
   const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: flamePic, blending: THREE.AdditiveBlending, depthWrite: false, color: '#ffd9a0' })); m.center.set(0.5, 0.05); m.position.set(x, y, z); const p = x * 37 + z * 91; m.userData.tick = (t: number) => { const f = 0.82 + 0.18 * sin(t * 13 + p) + 0.1 * sin(t * 23 + p * 2); m.scale.set(s * 0.62 * (1.1 - 0.15 * f), s * 1.25 * f, 1); }; m.userData.tick(0); return m;
 }
 function glow(color: string, power: number, far: number, x: number, y: number, z: number) { const l = new THREE.PointLight(color, power, far, 1.8); l.position.set(x, y, z); l.userData.tick = (t: number) => { l.intensity = power * (0.88 + 0.08 * sin(t * 11) + 0.06 * sin(t * 17.3)); }; return l; }
-export function thing(kind: string) { return (THING[kind] || THING.rock)(); }
+export function thing(kind: string) { return (THING[kind] || MORE[kind] || THING.rock)(); }
 
 /* ---------- a whole place ---------- */
 const MOOD: Record<string, { el: number; az: number; sun: string; power: number; sky: string; ground: string; hemi: number; fog: string; expo: number; turb: number; ray: number }> = {
@@ -244,6 +245,7 @@ export class World {
   /** a room: three walls, open towards the camera */
   private room(place: string, night: boolean, dir: V3) {
     if (DARK.includes(place)) { const t: ((t: number) => void)[] = []; (place === 'command' ? command : deck)({ group: this.group, own: this.own, ticks: t }); this.ticks.push(...t); this.sun.intensity = 0; this.sun.castShadow = false; this.hemi.color.set('#6f8fd0'); this.hemi.groundColor.set('#20283a'); this.hemi.intensity = 0.55; dir.set(-0.5, 0.6, 0.62).normalize(); this.scene.environmentIntensity = 0.5; return; }
+    if (NEW.includes(place)) { this.group.add(newRoom(place, -3.4, night)); this.indoor(-3.4, false, night, dir); return; }
     const k = new Kit(), g = this.group, pal = place === 'palace', w = pal ? 15 : 8.4, d = pal ? 12 : 6.6, h = pal ? 5.4 : 3.1, z0 = pal ? -7 : -3.4, P = pal ? mat('stone', { color: '#f2dfb8', rep: 2.6, bump: 1 }) : mat('plaster', { color: '#dfe6cf', rep: 3 }), B = mat('plaster', { color: pal ? '#8a2f2a' : '#7c9a8a', rep: 3 }), put = (n: string, x: number, z: number, ry = 0, s = 1) => { const o = thing(n); o.position.set(x, 0, z); o.rotation.y = ry; o.scale.setScalar(s); g.add(o); };
     k.box(pal ? mat('marble', { rep: 3.4, rough: 0.22, bump: 0 }) : mat('floor', { rep: 2.8, rough: 0.42, bump: 1 }), w + 6, 0.2, d + 14, 0, -0.1, z0 + (d + 14) / 2);
     // back wall with openings
@@ -251,7 +253,11 @@ export class World {
     for (const s of [-1, 1]) k.box(P, 0.25, h, d + 3, s * w / 2, h / 2, z0 + (d + 3) / 2).box(B, 0.27, 0.85, d + 3, s * w / 2, 0.42, z0 + (d + 3) / 2 + 0.01); k.box(B, w, 0.85, 0.27, 0, 0.42, z0 + 0.012); const roof = new Kit(); roof.box(pal ? P : mat('plaster', { color: '#e9e2d0' }), w, 0.15, d + 3, 0, h + 0.1, z0 + (d + 3) / 2); for (let i = 0; i < (pal ? 6 : 5); i++) roof.box(dk(), w, 0.2, 0.18, 0, h - 0.08, z0 + 0.8 + i * (d + 1) / (pal ? 5 : 4)); const ro = roof.done(); ro.traverse((o) => { o.castShadow = false; }); g.add(ro);
     if (pal) { for (const s of [-1, 1]) for (let i = 0; i < 3; i++) put('pillar', s * 5.6, z0 + 1.6 + i * 3.4, 0, 1.24); put('throne', 0, z0 + 1.5, 0, 1.15); const red = flat('#8c1a26', 0.95); k.box(red, 2.5, 0.025, d, 0, 0.013, z0 + d / 2 + 0.6); for (const s of [-1, 1]) { k.box(gold(), 0.09, 0.03, d, s * 1.2, 0.015, z0 + d / 2 + 0.6); put('lamp', s * 2.3, z0 + 1.5, 0, 1.5); for (let i = 0; i < 13; i++) k.cyl(red, 0.12, 0.15, 4, s * 1.9 + s * i * 0.12, 3, z0 + 0.3 + (i % 2) * 0.08, 10); k.add(new THREE.CircleGeometry(0.55, 32), gold(), s * 7.35, 3.4, -2.5, -s * PI / 2); } k.box(gold(), w, 0.12, 0.1, 0, h - 0.5, z0 + 0.18); }
     else { door(k, 1.5, z0 + 0.16, 1, 2.05); put('cot', -2.9, z0 + 1.75, 0, 1); put('pots', 3.35, z0 + 0.75, 0, 0.95); put('lamp', 2.7, z0 + 0.6, 0, 0.85); put('table', -0.35, z0 + 0.6, 0, 0.8); k.box(W(), 1.5, 0.05, 0.3, 3.2, 1.65, z0 + 0.28); const r = rng(6); for (let i = 0; i < 6; i++) k.lathe(i % 2 ? flat('#b98236', 0.3, 0.95) : flat('#c9c9c6', 0.3, 0.9), [[0, 0], [0.07, 0], [0.09, 0.08], [0.06, 0.16], [0.075, 0.19]], 2.6 + i * 0.24, 1.68, z0 + 0.28, 16); k.box(dk(), 0.62, 0.8, 0.04, -0.35, 1.75, z0 + 0.15).box(flat('#d9b56a', 0.8), 0.5, 0.68, 0.05, -0.35, 1.75, z0 + 0.155); k.box(flat('#a5653a', 0.95), 2.4, 0.015, 1.5, 0.2, 0.012, 0.2).box(flat('#e0c07a', 0.95), 2.2, 0.018, 1.3, 0.2, 0.012, 0.2).box(flat('#8a2f2a', 0.95), 2.02, 0.021, 1.12, 0.2, 0.012, 0.2); void r; }
-    g.add(k.done()); const fill = new THREE.DirectionalLight(night ? '#ffb978' : '#ffeed6', night ? 1.1 : 1.7); fill.position.set(pal ? 5 : 3, 4.6, 6.5); fill.target.position.set(0, 1, -1); fill.castShadow = true; fill.shadow.mapSize.set(2048, 2048); fill.shadow.bias = -0.0004; fill.shadow.normalBias = 0.04; fill.shadow.radius = 7; Object.assign(fill.shadow.camera, { left: -9, right: 9, top: 8, bottom: -7, near: 0.5, far: 24 }); g.add(fill, fill.target);
+    g.add(k.done()); this.indoor(z0, pal, night, dir);
+  }
+  /** the light inside a house */
+  private indoor(z0: number, pal: boolean, night: boolean, dir: V3) {
+    const g = this.group, fill = new THREE.DirectionalLight(night ? '#ffb978' : '#ffeed6', night ? 1.1 : 1.7); fill.position.set(pal ? 5 : 3, 4.6, 6.5); fill.target.position.set(0, 1, -1); fill.castShadow = true; fill.shadow.mapSize.set(2048, 2048); fill.shadow.bias = -0.0004; fill.shadow.normalBias = 0.04; fill.shadow.radius = 7; Object.assign(fill.shadow.camera, { left: -9, right: 9, top: 8, bottom: -7, near: 0.5, far: 24 }); g.add(fill, fill.target);
     this.hemi.color.set(night ? '#c8a888' : '#f3ead8'); this.hemi.groundColor.set('#8a7060'); this.hemi.intensity = night ? 0.4 : 0.95; this.sun.intensity *= night ? 0.6 : 1.3; dir.set(-0.32, 0.62, -0.72).normalize(); const out = new THREE.Mesh(new THREE.PlaneGeometry(40, 16), new THREE.MeshBasicMaterial({ color: night ? '#101a30' : '#dcebf2' })); out.position.set(0, 2, z0 - 9); g.add(out);
   }
   /** rain, snow and blown leaves, worked out from time alone so that every render is the same */

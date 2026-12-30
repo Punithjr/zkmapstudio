@@ -76,7 +76,10 @@ A story becomes a film: scenes, people, animals, camera, voice and subtitles joi
 
 - `film.ts`: what a film is (scenes, lines, cast), story to film, timing, lip sync, saving. Films are kept in the browser and are part of the backup.
 - `filmstage.ts`: shows one moment of the film: movement, automatic camera, subtitles, frames for the MP4, Blender file (GLB) of a scene.
-- `world.ts`: 11 places, 4 times of day, weather and things, all drawn by code.
+- `reel.ts`: the reel way (`film.reel`): 9:16, many quick shots, near faces, no title and no fades. The ready reel "ಲಡ್ಡು ಕಳ್ಳ ಯಾರು?" is there to watch and change.
+- `house.ts`: new-style hall and kitchen, and the things people hold in the hand (`act.hold`).
+- A baby (`baby` in `film.ts`) sits and crawls where others stand and walk. New movements: point, laugh, eat, sit on the floor, crawl, faint.
+- `world.ts`: 13 places, 4 times of day, weather and things, all drawn by code.
 - `look.ts`: the finished picture for page, PNG and MP4: soft lamp on faces, dark corners (ambient occlusion), soft background in close shots, glow and colour. Phones skip dark corners and blur.
 - `beast.ts`: 19 animals and birds with fur or feathers, faces and speaking mouths, all grown by code in the browser. Only the skin goes into the GLB, not the fur layers.
 - `four.ts`: 4D effects: camera shake, rain drops and frost on the glass, deep sound, vibration on Android (only while watching in the page). Older films open with these off.
