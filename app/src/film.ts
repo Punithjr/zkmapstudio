@@ -2,15 +2,16 @@
 import type { Spec } from './human';
 import { FEEL } from './human';
 import { all, blank, clean as cleanSpec, READY, uid } from './people';
+import { JOLTS, LEVELS } from './four';
 import { PLACES, TIMES, WEATHER } from './world';
 
 export type XZ = [number, number];
 /** spec is null for someone who is only heard, such as an animal of a 2D story */
 export interface Actor { id: string; name: string; spec: Spec | null; voice: string; pitch: number }
 export interface Spot { x: number; z: number; turn: number | null; sit: boolean }
-export interface Line { id: string; who: string; doer: string; text: string; feel: string; act: string; cam: string; secs: number; to: XZ | null; own: { p: number[]; t: number[] } | null }
+export interface Line { id: string; who: string; doer: string; text: string; feel: string; act: string; cam: string; jolt: string; secs: number; to: XZ | null; own: { p: number[]; t: number[] } | null }
 export interface Scene { id: string; place: string; time: string; fx: string; put: Record<string, Spot>; lines: Line[] }
-export interface Film { id: string; title: string; cast: Actor[]; scenes: Scene[]; music: string; musicVol: number; rate: number; narr: string; subs: boolean; card: boolean; sfx: boolean; shape: string; quality: number; at: number }
+export interface Film { id: string; title: string; cast: Actor[]; scenes: Scene[]; music: string; musicVol: number; rate: number; narr: string; subs: boolean; card: boolean; sfx: boolean; four: string; shape: string; quality: number; at: number }
 export interface Clip { data: Float32Array; sr: number }
 
 export const ACTS: Record<string, string> = { auto: 'ಮಾತಿಗೆ ತಕ್ಕಂತೆ', stand: 'ನಿಂತು', walk: 'ನಡಿಗೆ', run: 'ಓಟ', namaste: 'ನಮಸ್ಕಾರ', wave: 'ಕೈ ಬೀಸು', sit: 'ಕುಳಿತು', sad: 'ತಲೆ ತಗ್ಗಿಸಿ' };
@@ -21,14 +22,14 @@ export const MUSIC: Record<string, string> = { auto: 'ದೃಶ್ಯಕ್ಕ�
 export const LIMIT = 5; // people in one scene
 
 /* ---------- making and keeping ---------- */
-export const line = (o: Partial<Line> = {}): Line => ({ id: uid(), who: '', doer: '', text: '', feel: 'none', act: 'auto', cam: 'auto', secs: 3, to: null, own: null, ...o });
+export const line = (o: Partial<Line> = {}): Line => ({ id: uid(), who: '', doer: '', text: '', feel: 'none', act: 'auto', cam: 'auto', jolt: 'none', secs: 3, to: null, own: null, ...o });
 export function voiceFor(s: Spec): [string, number] { const f = s.sex > 0.5; return s.age < 15 ? ['kn+f4', f ? 82 : 70] : s.age > 62 ? [f ? 'kn+f2' : 'kn+m3', f ? 46 : 26] : [f ? 'kn+f2' : 'kn+m3', f ? 58 : 38]; }
 export const actor = (s: Spec): Actor => { const [voice, pitch] = voiceFor(s); return { id: uid(), name: s.name, spec: s, voice, pitch }; };
 /** places people side by side; those who already have a place keep it */
 export function arrange(ids: string[], put: Record<string, Spot> = {}): Record<string, Spot> { const o: Record<string, Spot> = {}, n = ids.length, gap = n < 3 ? 1.25 : 1.05; ids.forEach((id, i) => { o[id] = put[id] || { x: Math.round((i - (n - 1) / 2) * gap * 100) / 100, z: n > 2 && i % 2 ? -0.55 : 0, turn: null, sit: false }; }); return o; }
 /** a free place for one more person */
 export function room(put: Record<string, Spot>): Spot { for (const [x, z] of [[0, 0], [1.2, 0], [-1.2, 0], [2.3, -0.4], [-2.3, -0.4], [0.6, -1.4], [-0.6, -1.4]]) if (Object.values(put).every((p) => Math.hypot(p.x - x, p.z - z) > 0.8)) return { x, z, turn: null, sit: false }; return { x: 0, z: 1.2, turn: null, sit: false }; }
-const base = (title: string): Film => ({ id: uid(), title, cast: [], scenes: [], music: 'auto', musicVol: 50, rate: 135, narr: 'kn+f2', subs: true, card: true, sfx: true, shape: '16:9', quality: 1.5, at: Date.now() });
+const base = (title: string): Film => ({ id: uid(), title, cast: [], scenes: [], music: 'auto', musicVol: 50, rate: 135, narr: 'kn+f2', subs: true, card: true, sfx: true, four: 'soft', shape: '16:9', quality: 1.5, at: Date.now() });
 const K = 'zkmap-film3d-v1';
 export function saveFilms(l: Film[]) { try { localStorage.setItem(K, JSON.stringify(l)); return true; } catch { return false; } }
 export function loadFilms(): Film[] { try { const l = JSON.parse(localStorage.getItem(K) || '[]'); return Array.isArray(l) ? l.map(clean).filter((x): x is Film => !!x) : []; } catch { return []; } }
@@ -40,10 +41,10 @@ function clean(o: any): Film | null {
   const scenes: Scene[] = o.scenes.filter((s: any) => s && Array.isArray(s.lines)).map((s: any) => ({
     id: str(s.id, 40) || uid(), place: one(s.place, PLACES, 'village'), time: one(s.time, TIMES, 'day'), fx: one(s.fx, WEATHER, 'none'),
     put: Object.fromEntries(Object.entries((s.put || {}) as Record<string, any>).filter(([k, p]) => p && cast.find((c) => c.id === k)?.spec).slice(0, LIMIT).map(([k, p]) => [k, { x: num(p.x, -4, 4, 0), z: num(p.z, -3, 3, 0), turn: typeof p.turn === 'number' ? num(p.turn, -180, 180, 0) : null, sit: !!p.sit }])),
-    lines: s.lines.filter(Boolean).map((l: any) => line({ id: str(l.id, 40) || uid(), who: known(l.who), doer: known(l.doer), text: str(l.text, 600), feel: one(l.feel, FEEL, 'none'), act: one(l.act, ACTS, 'auto'), cam: one(l.cam, CAMS, 'auto'), secs: num(l.secs, 1, 30, 3), to: Array.isArray(l.to) ? [num(l.to[0], -4, 4, 0), num(l.to[1], -3, 3, 0)] : null, own: three(l.own?.p) && three(l.own?.t) ? { p: l.own.p, t: l.own.t } : null }))
+    lines: s.lines.filter(Boolean).map((l: any) => line({ id: str(l.id, 40) || uid(), who: known(l.who), doer: known(l.doer), text: str(l.text, 600), feel: one(l.feel, FEEL, 'none'), act: one(l.act, ACTS, 'auto'), cam: one(l.cam, CAMS, 'auto'), jolt: one(l.jolt, JOLTS, 'none'), secs: num(l.secs, 1, 30, 3), to: Array.isArray(l.to) ? [num(l.to[0], -4, 4, 0), num(l.to[1], -3, 3, 0)] : null, own: three(l.own?.p) && three(l.own?.t) ? { p: l.own.p, t: l.own.t } : null }))
   }));
   if (!scenes.length) scenes.push({ id: uid(), place: 'village', time: 'day', fx: 'none', put: {}, lines: [line()] }); for (const s of scenes) if (!s.lines.length) s.lines.push(line());
-  return { id: o.id, title: str(o.title, 80), cast, scenes, music: one(o.music, MUSIC, 'auto'), musicVol: num(o.musicVol, 0, 100, 50), rate: num(o.rate, 80, 200, 135), narr: one(o.narr, { ...VOICES, none: '' }, b.narr), subs: o.subs !== false, card: o.card !== false, sfx: o.sfx !== false, shape: one(o.shape, SHAPES, '16:9'), quality: [1, 1.5, 3].includes(o.quality) ? o.quality : 1.5, at: num(o.at, 0, 1e15, 0) };
+  return { id: o.id, title: str(o.title, 80), cast, scenes, music: one(o.music, MUSIC, 'auto'), musicVol: num(o.musicVol, 0, 100, 50), rate: num(o.rate, 80, 200, 135), narr: one(o.narr, { ...VOICES, none: '' }, b.narr), subs: o.subs !== false, card: o.card !== false, sfx: o.sfx !== false, four: one(o.four, LEVELS, 'none'), shape: one(o.shape, SHAPES, '16:9'), quality: [1, 1.5, 3].includes(o.quality) ? o.quality : 1.5, at: num(o.at, 0, 1e15, 0) };
 }
 /** saved 3D characters that changed since are taken over into the film */
 export const refresh = (f: Film): Film => { const now = all(); return { ...f, cast: f.cast.map((c) => { const p = c.spec && now.find((x) => x.spec.id === c.spec!.id); return p ? { ...c, spec: p.spec } : c; }) }; };

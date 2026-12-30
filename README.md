@@ -66,5 +66,6 @@ npm run build
 - `app/src/film.ts`: the film as data (cast, scenes, lines), kept in `localStorage` under `zkmap-film3d-v1` and part of the project backup. Works out the timing, the mouth shapes from the letters of a line, and turns a story of the 2D studio into a 3D film.
 - `app/src/world.ts`: eleven places, four times of day and the weather, all made in code.
 - `app/src/cinema.ts`: moves the people, picks the camera, writes title and subtitles. Every picture depends on the film time alone, so preview and MP4 are the same.
+- `app/src/four.ts`: 4D effects (thunder, hit, blast, earthquake, heartbeat): camera shake, deep sound, rain and frost on the glass, vibration on Android while watching in the page.
 - Watching as a character (following them, or through their eyes) works in the page only; the MP4 always uses the film camera.
 - Voices, music and MP4 come from `js/audio.js` and `js/export.js`. Animals have no 3D body yet, so they are only heard.

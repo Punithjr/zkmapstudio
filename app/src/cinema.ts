@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Human, pose } from './human';
+import { glass, shake } from './four';
 import { inside, World } from './world';
 import { mouthAt, SHAPES, type Bit, type Film, type Part, type Plan, type Shot } from './film';
 
@@ -15,6 +16,8 @@ export interface Watch { id: string; how: 'follow' | 'eyes' }
 
 export class Cinema {
   r: THREE.WebGLRenderer; cam = new THREE.PerspectiveCamera(35, 16 / 9, 0.08, 400); top = document.createElement('canvas'); world: World; orbit: OrbitControls; plan: Plan | null = null; time = 0; free = false; watch: Watch | null = null; busy = false;
+  /** people who asked their device for less motion get a still camera here; the MP4 is not changed */
+  private calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   private bodies = new Map<string, Body>(); private ro: ResizeObserver; private dirty = true; private raf = 0; private look = V(); private yaw = 0; private pitch = 0; private g: CanvasRenderingContext2D; private drag: [number, number] | null = null;
   onFrame: (() => void) | null = null;
   constructor(public box: HTMLElement) {
@@ -88,12 +91,13 @@ export class Cinema {
     if (!this.plan) return; const { part, shot } = this.at(t); this.world.show(part.scene.place, part.scene.time, part.scene.fx); let n = 0;
     const eyes = !film && !this.free && this.watch?.how === 'eyes' ? this.watch.id : ''; for (const [id, b] of this.bodies) { const on = !!part.tracks[id]; b.h.root.visible = on; b.stool.visible = false; if (on) this.act(b, id, part, shot, t, n++); } this.gaze(part, shot, t); const own = !film && !this.free && this.watch && part.tracks[this.watch.id] ? this.through(this.watch) : null; if (eyes && own) this.bodies.get(eyes)!.h.root.visible = false;
     if (film || !this.free) { const v = own || this.view(part, shot, t); this.cam.fov = v.fov; this.cam.position.copy(v.p); this.cam.lookAt(v.t); this.look.copy(v.t); this.cam.updateProjectionMatrix(); } else this.look.copy(this.orbit.target);
+    if (film || !this.free && !this.calm) { const [x, y, roll] = shake(this.plan, t); if (x || y) { const v = this.watch?.how === 'eyes' && !film ? 0.5 : 1; this.cam.translateX(x * v); this.cam.translateY(y * v); this.cam.rotateZ(roll * v); this.cam.updateMatrixWorld(); } }
     this.world.tick(t, this.cam, this.look, this.r.domElement.height, part.a, part.b); this.r.render(this.world.scene, this.cam);
   }
 
   /* ---------- words on the picture ---------- */
   words(g: CanvasRenderingContext2D, w: number, h: number, t: number, wipe = true) {
-    if (wipe) g.clearRect(0, 0, w, h); const p = this.plan!; if (!p.shots.length) return; const { part, shot } = this.at(t), f = p.film, m = Math.min(w, h * 1.2), black = Math.max(1 - (t - part.a) / 0.35, 1 - (part.b - t) / 0.3, 0); if (!this.free && black > 0.004) { g.fillStyle = `rgba(0,0,0,${Math.min(1, black)})`; g.fillRect(0, 0, w, h); } if (t > part.b) { g.fillStyle = '#000'; if (!this.free) g.fillRect(0, 0, w, h); return; }
+    if (wipe) g.clearRect(0, 0, w, h); const p = this.plan!; if (!p.shots.length) return; const { part, shot } = this.at(t), f = p.film, m = Math.min(w, h * 1.2), film = !wipe, black = Math.max(1 - (t - part.a) / 0.35, 1 - (part.b - t) / 0.3, 0); if (!this.free && t <= part.b) glass(g, w, h, p, t, inside(part.scene.place), this.calm && !film); if (!this.free && black > 0.004) { g.fillStyle = `rgba(0,0,0,${Math.min(1, black)})`; g.fillRect(0, 0, w, h); } if (t > part.b) { g.fillStyle = '#000'; if (!this.free) g.fillRect(0, 0, w, h); return; }
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; if (p.card && t < p.card && f.title.trim()) { const a = ease(t / 0.7) * ease((p.card - t) / 0.6); g.globalAlpha = a; let s = m * 0.105; const fit = () => { g.font = `800 ${s}px ${HEAD}`; return wrap(g, f.title, w * 0.84); }; let l = fit(); while (l.length > 2 && s > 12) { s *= 0.88; l = fit(); } g.shadowColor = 'rgba(0,0,0,.75)'; g.shadowBlur = s * 0.35; g.fillStyle = '#ffdf7a'; l.forEach((x, i) => g.fillText(x, w / 2, h * 0.2 + (i - (l.length - 1) / 2) * s * 1.15)); g.shadowBlur = 0; g.globalAlpha = 1; }
     const u = t - shot.a - shot.lead; if (!f.subs || !shot.say || u < -0.15 || u > shot.say + 0.25) return; const s = m * 0.047; g.font = `700 ${s}px ${BODY}`; const l = wrap(g, shot.line.text.trim(), w * 0.86), two: string[][] = []; for (let i = 0; i < l.length; i += 2) two.push(l.slice(i, i + 2)); const len = two.map((x) => x.join('').length), sum = len.reduce((a, b) => a + b, 0); let k = 0, pos = clamp(u / shot.say, 0, 0.9999) * sum; while (k < two.length - 1 && pos >= len[k]) pos -= len[k++];
     const y = h - s * (h > w ? 5 : 1.4); g.lineWidth = s * 0.24; g.strokeStyle = 'rgba(0,0,0,.85)'; g.fillStyle = '#fff'; two[k].forEach((x, i) => { const Y = y - (two[k].length - 1 - i) * s * 1.42; g.strokeText(x, w / 2, Y); g.fillText(x, w / 2, Y); });
