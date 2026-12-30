@@ -77,7 +77,7 @@ export function parseEnglish(text) {
 const OLDKIND = { tortoise: 'turtle' }, OLDBG = { sea: 'beach', house: 'home', mountain: 'hill' };
 export function fromFilmStudio(d) {
   const film = d.film, ids = new Map(), chars = film.cast.map((a, i) => { const k = OLDKIND[a.kind] || a.kind, c = makeChar(String(a.name || ''), KINDS[k] ? k : 'man', i); if (/^#[0-9a-f]{6}$/i.test(a.color)) c.cloth = a.color; ids.set(a.id, c.id); return c; });
-  const scenes = film.scenes.map((s) => { const state = { recent: (s.chars || []).map((x) => ids.get(x)).filter(Boolean).slice(0, 3), mood: s.mood === 'calm' ? null : s.mood }; return { bg: OLDBG[s.place] || s.place, time: s.time, fx: 'none', beats: beatsOf(String(s.text || ''), chars, state, (s.lines || []).map((l) => ids.get(l.who))) }; }).filter((s) => s.beats.length);
+  const scenes = film.scenes.map((s) => { const state = { recent: (s.chars || []).map((x) => ids.get(x)).filter(Boolean).slice(0, 3), mood: s.mood === 'calm' ? null : s.mood }; return { bg: OLDBG[s.place] || s.place, time: s.time, fx: 'none', dur: Math.max(0, Math.min(60, +s.dur || 0)), beats: beatsOf(String(s.text || ''), chars, state, (s.lines || []).map((l) => ids.get(l.who))) }; }).filter((s) => s.beats.length);
   return { lang: isKannada(film.scenes.map((s) => s.text).join('')) ? 'kn' : 'en', title: String(d.title || 'Film'), chars, scenes: settle(scenes) };
 }
 export const SAMPLE_EN = { 'The Clever Rabbit (English)': `The Clever Rabbit
