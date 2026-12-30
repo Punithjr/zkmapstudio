@@ -51,7 +51,7 @@ npm run build
 - `app/src/gemini.ts`: AI ಕಥೆ, ಬಳಸುವವರ ಸ್ವಂತ Gemini key ಜೊತೆ
 - Backup ನಲ್ಲಿ ಈಗ ಚಿತ್ರ ಮತ್ತು ಧ್ವನಿ ಕೂಡ ಸೇರುತ್ತವೆ. ಹಳೆಯ backup file ಗಳೂ ತೆರೆಯುತ್ತವೆ.
 
-ಹಂತಗಳು: Dashboard, AI Story, 3D Character Studio, 3D Film Studio, Converter, Player ಆಗಿವೆ. Animation, Generator ಮತ್ತು Export ಈಗ 2D engine ಬಳಸುತ್ತವೆ. 3D ಪ್ರಾಣಿಗಳು ಮತ್ತು Blender file ಬಾಕಿ. VR ತೆಗೆಯಲಾಗಿದೆ.
+ಹಂತಗಳು: Dashboard, AI Story, 3D Character Studio, 3D Film Studio, Converter, Player ಆಗಿವೆ. Animation, Generator ಮತ್ತು Export ಈಗ 2D engine ಬಳಸುತ್ತವೆ. Blender file ಬಾಕಿ. VR ತೆಗೆಯಲಾಗಿದೆ.
 
 ## 3D characters (`app/src/human.ts`, `lib/humans/`, `tools/humans/`)
 
@@ -66,6 +66,7 @@ npm run build
 - `app/src/film.ts`: the film as data (cast, scenes, lines), kept in `localStorage` under `zkmap-film3d-v1` and part of the project backup. Works out the timing, the mouth shapes from the letters of a line, and turns a story of the 2D studio into a 3D film.
 - `app/src/world.ts`: eleven places, four times of day and the weather, all made in code.
 - `app/src/cinema.ts`: moves the people, picks the camera, writes title and subtitles. Every picture depends on the film time alone, so preview and MP4 are the same.
+- `app/src/beast.ts`: 16 animals and birds made in code, no model files. `BEASTS` holds the sizes, colours and default voice of each kind; `make()` grows one skin around soft shapes with bones, `coat()` draws the fur in layers, `Beast.pose()` does the moves. Birds fly on `run`. `Actor.beast` in a film holds the kind, size and colour.
 - `app/src/four.ts`: 4D effects (thunder, hit, blast, earthquake, heartbeat): camera shake, deep sound, rain and frost on the glass, vibration on Android while watching in the page.
 - Watching as a character (following them, or through their eyes) works in the page only; the MP4 always uses the film camera.
-- Voices, music and MP4 come from `js/audio.js` and `js/export.js`. Animals have no 3D body yet, so they are only heard.
+- Voices, music and MP4 come from `js/audio.js` and `js/export.js`.

@@ -3,11 +3,12 @@ import type { Spec } from './human';
 import { FEEL } from './human';
 import { all, blank, clean as cleanSpec, READY, uid } from './people';
 import { JOLTS, LEVELS } from './four';
+import { beast, beastPace, BEASTS, girth, isBeast, type BeastSpec } from './beast';
 import { PLACES, TIMES, WEATHER } from './world';
 
 export type XZ = [number, number];
-/** spec is null for someone who is only heard, such as an animal of a 2D story */
-export interface Actor { id: string; name: string; spec: Spec | null; voice: string; pitch: number }
+/** a person has a spec, an animal a beast; with neither they are only heard */
+export interface Actor { id: string; name: string; spec: Spec | null; beast: BeastSpec | null; voice: string; pitch: number }
 export interface Spot { x: number; z: number; turn: number | null; sit: boolean }
 export interface Line { id: string; who: string; doer: string; text: string; feel: string; act: string; cam: string; jolt: string; secs: number; to: XZ | null; own: { p: number[]; t: number[] } | null }
 export interface Scene { id: string; place: string; time: string; fx: string; put: Record<string, Spot>; lines: Line[] }
@@ -19,16 +20,21 @@ export const CAMS: Record<string, string> = { auto: 'ತಾನಾಗಿ', wide: 
 export const VOICES: Record<string, string> = { 'kn+m3': 'ಗಂಡು 1', 'kn+m1': 'ಗಂಡು 2', 'kn+m7': 'ಗಂಡು, ದಪ್ಪ', 'kn+f2': 'ಹೆಣ್ಣು 1', 'kn+f3': 'ಹೆಣ್ಣು 2', 'kn+f4': 'ಮಗು' };
 export const SHAPES: Record<string, [string, number, number]> = { '16:9': ['YouTube (16:9)', 1280, 720], '9:16': ['Shorts, Reels (9:16)', 720, 1280], '1:1': ['ಚೌಕ (1:1)', 960, 960] };
 export const MUSIC: Record<string, string> = { auto: 'ದೃಶ್ಯಕ್ಕೆ ತಕ್ಕಂತೆ', happy: 'ಸಂತೋಷ', calm: 'ಶಾಂತ', sad: 'ದುಃಖ', scared: 'ಭಯ', angry: 'ಕೋಪ', none: 'ಬೇಡ' };
-export const LIMIT = 5; // people in one scene
+/** whether the character has a body */
+export const bodied = (c?: Actor) => !!c && !!(c.spec || c.beast);
+export const LIMIT = 5; // characters in one scene
 
 /* ---------- making and keeping ---------- */
 export const line = (o: Partial<Line> = {}): Line => ({ id: uid(), who: '', doer: '', text: '', feel: 'none', act: 'auto', cam: 'auto', jolt: 'none', secs: 3, to: null, own: null, ...o });
 export function voiceFor(s: Spec): [string, number] { const f = s.sex > 0.5; return s.age < 15 ? ['kn+f4', f ? 82 : 70] : s.age > 62 ? [f ? 'kn+f2' : 'kn+m3', f ? 46 : 26] : [f ? 'kn+f2' : 'kn+m3', f ? 58 : 38]; }
-export const actor = (s: Spec): Actor => { const [voice, pitch] = voiceFor(s); return { id: uid(), name: s.name, spec: s, voice, pitch }; };
-/** places people side by side; those who already have a place keep it */
-export function arrange(ids: string[], put: Record<string, Spot> = {}): Record<string, Spot> { const o: Record<string, Spot> = {}, n = ids.length, gap = n < 3 ? 1.25 : 1.05; ids.forEach((id, i) => { o[id] = put[id] || { x: Math.round((i - (n - 1) / 2) * gap * 100) / 100, z: n > 2 && i % 2 ? -0.55 : 0, turn: null, sit: false }; }); return o; }
-/** a free place for one more person */
-export function room(put: Record<string, Spot>): Spot { for (const [x, z] of [[0, 0], [1.2, 0], [-1.2, 0], [2.3, -0.4], [-2.3, -0.4], [0.6, -1.4], [-0.6, -1.4]]) if (Object.values(put).every((p) => Math.hypot(p.x - x, p.z - z) > 0.8)) return { x, z, turn: null, sit: false }; return { x: 0, z: 1.2, turn: null, sit: false }; }
+export const actor = (s: Spec): Actor => { const [voice, pitch] = voiceFor(s); return { id: uid(), name: s.name, spec: s, beast: null, voice, pitch }; };
+export const animal = (kind: string, name = BEASTS[kind].t): Actor => ({ id: uid(), name, spec: null, beast: beast(kind), voice: BEASTS[kind].voice, pitch: BEASTS[kind].pitch });
+/** half of the floor a character needs */
+const half = (c?: Actor) => (c?.beast ? Math.max(0.2, girth(c.beast)) : 0.6);
+/** places characters side by side; those who already have a place keep it */
+export function arrange(ids: string[], put: Record<string, Spot> = {}, cast: Actor[] = []): Record<string, Spot> { const o: Record<string, Spot> = {}, n = ids.length, k = n < 3 ? 1.04 : 0.88, w = ids.map((id) => half(cast.find((c) => c.id === id)) * k), all = w.reduce((a, b) => a + b, 0) * 2, fit = Math.min(1, 7.6 / all); let x = -all / 2; ids.forEach((id, i) => { x += w[i]; const X = Math.max(-4, Math.min(4, Math.round(x * fit * 100) / 100)); x += w[i]; o[id] = put[id] || { x: X, z: n > 2 && i % 2 ? -0.55 : 0, turn: null, sit: false }; }); return o; }
+/** a free place for one more */
+export function room(put: Record<string, Spot>, who?: Actor, cast: Actor[] = []): Spot { for (const [x, z] of [[0, 0], [1.2, 0], [-1.2, 0], [2.3, -0.4], [-2.3, -0.4], [0.6, -1.4], [-0.6, -1.4], [3.2, 0], [-3.2, 0], [1.8, -2], [-1.8, -2]]) if (Object.entries(put).every(([id, p]) => Math.hypot(p.x - x, p.z - z) > (half(who) + half(cast.find((c) => c.id === id))) * (who?.beast || cast.find((c) => c.id === id)?.beast ? 0.9 : 0.68))) return { x, z, turn: null, sit: false }; return { x: 0, z: 1.2, turn: null, sit: false }; }
 const base = (title: string): Film => ({ id: uid(), title, cast: [], scenes: [], music: 'auto', musicVol: 50, rate: 135, narr: 'kn+f2', subs: true, card: true, sfx: true, four: 'soft', shape: '16:9', quality: 1.5, at: Date.now() });
 const K = 'zkmap-film3d-v1';
 export function saveFilms(l: Film[]) { try { localStorage.setItem(K, JSON.stringify(l)); return true; } catch { return false; } }
@@ -37,10 +43,10 @@ export function loadFilms(): Film[] { try { const l = JSON.parse(localStorage.ge
 function clean(o: any): Film | null {
   if (!o || typeof o.id !== 'string' || !Array.isArray(o.scenes) || !Array.isArray(o.cast)) return null;
   const num = (x: unknown, lo: number, hi: number, d: number) => (typeof x === 'number' && isFinite(x) ? Math.max(lo, Math.min(hi, x)) : d), one = (x: unknown, l: object, d: string) => (typeof x === 'string' && Object.hasOwn(l, x) ? x : d), str = (x: unknown, n: number) => (typeof x === 'string' ? x.slice(0, n) : ''), three = (x: any) => Array.isArray(x) && x.length === 3 && x.every((v) => typeof v === 'number' && isFinite(v)), b = base('');
-  const cast: Actor[] = o.cast.filter((c: any) => c && typeof c.id === 'string').map((c: any) => ({ id: c.id, name: str(c.name, 40), spec: c.spec?.id ? cleanSpec(c.spec) : null, voice: one(c.voice, VOICES, 'kn+m3'), pitch: num(c.pitch, 0, 99, 45) })), known = (x: unknown) => (cast.some((c) => c.id === x) ? (x as string) : '');
+  const cast: Actor[] = o.cast.filter((c: any) => c && typeof c.id === 'string').map((c: any) => ({ id: c.id, name: str(c.name, 40), spec: c.spec?.id ? cleanSpec(c.spec) : null, beast: !c.spec?.id && isBeast(c.beast?.kind) ? { kind: c.beast.kind, size: num(c.beast.size, 0.5, 2, 1), color: /^#[0-9a-f]{6}$/.test(c.beast.color) ? c.beast.color : '' } : null, voice: one(c.voice, VOICES, 'kn+m3'), pitch: num(c.pitch, 0, 99, 45) })), known = (x: unknown) => (cast.some((c) => c.id === x) ? (x as string) : '');
   const scenes: Scene[] = o.scenes.filter((s: any) => s && Array.isArray(s.lines)).map((s: any) => ({
     id: str(s.id, 40) || uid(), place: one(s.place, PLACES, 'village'), time: one(s.time, TIMES, 'day'), fx: one(s.fx, WEATHER, 'none'),
-    put: Object.fromEntries(Object.entries((s.put || {}) as Record<string, any>).filter(([k, p]) => p && cast.find((c) => c.id === k)?.spec).slice(0, LIMIT).map(([k, p]) => [k, { x: num(p.x, -4, 4, 0), z: num(p.z, -3, 3, 0), turn: typeof p.turn === 'number' ? num(p.turn, -180, 180, 0) : null, sit: !!p.sit }])),
+    put: Object.fromEntries(Object.entries((s.put || {}) as Record<string, any>).filter(([k, p]) => p && bodied(cast.find((c) => c.id === k))).slice(0, LIMIT).map(([k, p]) => [k, { x: num(p.x, -4, 4, 0), z: num(p.z, -3, 3, 0), turn: typeof p.turn === 'number' ? num(p.turn, -180, 180, 0) : null, sit: !!p.sit }])),
     lines: s.lines.filter(Boolean).map((l: any) => line({ id: str(l.id, 40) || uid(), who: known(l.who), doer: known(l.doer), text: str(l.text, 600), feel: one(l.feel, FEEL, 'none'), act: one(l.act, ACTS, 'auto'), cam: one(l.cam, CAMS, 'auto'), jolt: one(l.jolt, JOLTS, 'none'), secs: num(l.secs, 1, 30, 3), to: Array.isArray(l.to) ? [num(l.to[0], -4, 4, 0), num(l.to[1], -3, 3, 0)] : null, own: three(l.own?.p) && three(l.own?.t) ? { p: l.own.p, t: l.own.t } : null }))
   }));
   if (!scenes.length) scenes.push({ id: uid(), place: 'village', time: 'day', fx: 'none', put: {}, lines: [line()] }); for (const s of scenes) if (!s.lines.length) s.lines.push(line());
@@ -62,7 +68,6 @@ export function sampleFilm(): Film {
 
 /* ---------- from a story of the 2D studio ---------- */
 const EMO: Record<string, string> = { calm: 'none', happy: 'smile', sad: 'sad', angry: 'angry', scared: 'fear', wow: 'surprise' }, GOLD = '#e0b13a';
-const ANIMALS = new Set(['lion', 'tiger', 'fox', 'rabbit', 'bear', 'monkey', 'elephant', 'dog', 'cat', 'mouse', 'cow', 'turtle', 'crow', 'parrot']);
 const royal = { cloth: { kurta: { color: '#7a1230', edge: GOLD, print: 'butta' }, turban: { color: '#b3121d', edge: GOLD, print: 'butta' } } };
 const AS: Record<string, [number, Partial<Spec>]> = {
   man: [2, { age: 34, outfit: 'panche', feet: 'sandals', beard: 'tache1' }], woman: [1, {}], boy: [6, { outfit: 'tee' }], girl: [7, {}], farmer: [0, {}], grandpa: [4, {}], grandma: [5, {}], merchant: [0, { age: 48, outfit: 'kurta', weight: 0.45, extras: ['tilaka', 'turban'] }], teacher: [2, { age: 40, outfit: 'suit', beard: 'tache1' }], teacherF: [1, { age: 34 }], doctor: [2, { age: 42, outfit: 'suit', beard: 'none' }], police: [2, { age: 36, outfit: 'jeans', beard: 'tache2' }], thief: [2, { age: 32, outfit: 'jeans', beard: 'beard1' }], minister: [4, { age: 58, outfit: 'kurta', extras: ['tilaka', 'turban'], beard: 'beard1' }], soldier: [0, { age: 30, outfit: 'kurta', muscle: 0.45, beard: 'tache2' }], sage: [4, { beard: 'beard2', cloth: { shirt: { color: '#d8762a' }, panche: { color: '#d8762a', edge: '#8c3b12' } } }], demon: [0, { age: 40, height: 1, muscle: 0.8, weight: 0.3, beard: 'beard2', outfit: 'panche', skin: 0.9, extras: ['tilaka'] }],
@@ -71,22 +76,22 @@ const AS: Record<string, [number, Partial<Spec>]> = {
 const DYE = ['#2c5f8a', '#8a2f3c', '#2f7a55', '#6b3f86', '#a8641e', '#37708a'], MAIN: Record<string, string> = { panche: 'shirt', raitha: 'towel', kurta: 'kurta', tee: 'tee', saree: 'saree', kameez: 'kameez', langa: 'langa', frock: 'frock' };
 interface OldLine { text: string; speaker: string | null; focus?: string | null; cast?: string[]; emo?: string; act?: string }
 interface OldStory { title: string; music?: string; chars: { id: string; name: string; kind: string; voice?: string; pitch?: number }[]; scenes: { bg: string; time: string; fx: string; beats: OldLine[] }[] }
-export function fromStory(s: OldStory): { film: Film; unseen: string[] } {
-  const f = base(s.title), saved = all(), used: Record<string, number> = {}, unseen: string[] = [], to: Record<string, Actor> = {};
+export function fromStory(s: OldStory): Film {
+  const f = base(s.title), saved = all(), used: Record<string, number> = {}, to: Record<string, Actor> = {};
   for (const c of s.chars) { // a saved 3D character with the same name plays the part
-    const own = saved.find((p) => p.spec.name.trim() === c.name.trim()), kind = AS[c.kind] ? c.kind : 'man', n = (used[kind] = (used[kind] ?? -1) + 1); let spec: Spec | null = null;
-    if (own) spec = own.spec; else if (ANIMALS.has(c.kind)) unseen.push(c.name); else { const [i, o] = AS[kind]; spec = ready(i, c.name, o); if (n) { const m = MAIN[spec.outfit]; if (m) spec.cloth = { ...spec.cloth, [m]: { edge: GOLD, print: 'plain', ...spec.cloth[m], color: DYE[(n - 1) % DYE.length] } }; spec.face = { ...spec.face, faceWide: n % 2 ? 0.45 : -0.4, noseWidth: n % 3 ? -0.35 : 0.4, jaw: n % 2 ? -0.3 : 0.35 }; spec.skin = Math.max(0.2, Math.min(0.9, spec.skin + (n % 2 ? 0.16 : -0.14))); } }
-    const v = spec ? voiceFor(spec) : ['kn+m3', 40] as [string, number]; to[c.id] = { id: uid(), name: c.name, spec, voice: c.voice && Object.hasOwn(VOICES, c.voice) ? c.voice : v[0], pitch: c.pitch ?? v[1] }; f.cast.push(to[c.id]);
+    const own = saved.find((p) => p.spec.name.trim() === c.name.trim()), kind = isBeast(c.kind) ? (/ಚಿರತೆ/.test(c.name) ? 'leopard' : /ತೋಳ/.test(c.name) ? 'wolf' : c.kind) : AS[c.kind] ? c.kind : 'man', n = (used[kind] = (used[kind] ?? -1) + 1); let spec: Spec | null = null, body: BeastSpec | null = null;
+    if (own) spec = own.spec; else if (isBeast(kind)) body = beast(kind, Math.max(0.7, 1 - n * 0.14)); /* a second lion is a smaller one */ else { const [i, o] = AS[kind]; spec = ready(i, c.name, o); if (n) { const m = MAIN[spec.outfit]; if (m) spec.cloth = { ...spec.cloth, [m]: { edge: GOLD, print: 'plain', ...spec.cloth[m], color: DYE[(n - 1) % DYE.length] } }; spec.face = { ...spec.face, faceWide: n % 2 ? 0.45 : -0.4, noseWidth: n % 3 ? -0.35 : 0.4, jaw: n % 2 ? -0.3 : 0.35 }; spec.skin = Math.max(0.2, Math.min(0.9, spec.skin + (n % 2 ? 0.16 : -0.14))); } }
+    const v = spec ? voiceFor(spec) : [BEASTS[kind].voice, BEASTS[kind].pitch] as [string, number]; to[c.id] = { id: uid(), name: c.name, spec, beast: body, voice: c.voice && Object.hasOwn(VOICES, c.voice) ? c.voice : v[0], pitch: c.pitch ?? v[1] }; f.cast.push(to[c.id]);
   }
   for (const x of s.scenes) {
-    if (!x.beats.length) continue; const seen: string[] = []; for (const b of x.beats) for (const id of [b.speaker, ...(b.cast || [])]) if (id && to[id]?.spec && !seen.includes(id)) seen.push(id); const ids = seen.slice(0, LIMIT).map((k) => to[k].id), put = arrange(ids), at: Record<string, XZ> = Object.fromEntries(ids.map((k) => [k, [put[k].x, put[k].z]]));
+    if (!x.beats.length) continue; const seen: string[] = []; for (const b of x.beats) for (const id of [b.speaker, ...(b.cast || [])]) if (id && bodied(to[id]) && !seen.includes(id)) seen.push(id); const ids = seen.slice(0, LIMIT).map((k) => to[k].id), put = arrange(ids, {}, f.cast), at: Record<string, XZ> = Object.fromEntries(ids.map((k) => [k, [put[k].x, put[k].z]]));
     f.scenes.push({ id: uid(), place: Object.hasOwn(PLACES, x.bg) ? x.bg : 'village', time: Object.hasOwn(TIMES, x.time) ? x.time : 'day', fx: Object.hasOwn(WEATHER, x.fx) ? x.fx : 'none', put, lines: x.beats.map((b, i) => {
       const who = b.speaker ? to[b.speaker]?.id || '' : '', d = b.focus && to[b.focus] ? to[b.focus].id : '', doer = !who && ids.includes(d) ? d : '', feel = EMO[b.emo || 'calm'] || 'none', go = doer && (b.act === 'walk' || b.act === 'run'), act = go ? b.act! : b.emo === 'sad' && doer ? 'sad' : 'auto'; let way: XZ | null = null;
-      if (go) { const me = at[doer]; if (!i) { const side = me[0] < 0 ? -1 : 1, home: XZ = [...me]; put[doer].x = side * 4; way = home; } else { way = [me[0], me[1] > 0.6 ? me[1] - 1.5 : me[1] + 1.5]; at[doer] = way; } }
+      if (go) { const me = at[doer]; if (!i) { const side = me[0] < 0 ? -1 : 1, home: XZ = [...me]; const v = pace(to[b.focus!], b.act === 'run'); put[doer].x = v < 0.9 ? Math.max(-4, Math.min(4, me[0] + side * v * 3.5)) : side * 4; way = home; } else { way = [me[0], me[1] > 0.6 ? me[1] - 1.5 : me[1] + 1.5]; at[doer] = way; } }
       return line({ who, doer, text: b.text, feel, act, to: way });
     }) });
   }
-  if (!f.scenes.length) f.scenes = emptyFilm().scenes.map((q) => ({ ...q, put: {}, lines: [line()] })); if (s.music && Object.hasOwn(MUSIC, s.music)) f.music = s.music; return { film: f, unseen };
+  if (!f.scenes.length) f.scenes = emptyFilm().scenes.map((q) => ({ ...q, put: {}, lines: [line()] })); if (s.music && Object.hasOwn(MUSIC, s.music)) f.music = s.music; return f;
 }
 
 /* ---------- timing ---------- */
@@ -102,16 +107,16 @@ export function voiceOf(f: Film, l: Line): [string, number, number] {
 }
 export const clipKey = (f: Film, l: Line) => [l.text, ...voiceOf(f, l)].join('|');
 /** pace that matches the steps in pose(), so that feet do not slide */
-export function pace(s: Spec, run: boolean) { const wide = /panche|saree|langa|frock|raitha/.test(s.outfit) ? 0.72 : 1, tall = s.age < 15 ? 0.62 + s.age * 0.022 : 1 + s.height * 0.09; return (run ? 3.1 : 1.28) * wide * tall; }
+export function pace(c: Actor, run: boolean) { if (c.beast) return beastPace(c.beast, run); const s = c.spec!, wide = /panche|saree|langa|frock|raitha/.test(s.outfit) ? 0.72 : 1, tall = s.age < 15 ? 0.62 + s.age * 0.022 : 1 + s.height * 0.09; return (run ? 3.1 : 1.28) * wide * tall; }
 export function plan(f: Film, clips: Map<string, Clip>, envelope: (c: Clip) => number[]): Plan {
   let t = 0; const parts: Part[] = [], shots: Shot[] = [], card = f.card ? 3 : 0;
   f.scenes.forEach((scene, si) => {
-    const a = t, seen = f.cast.filter((c) => c.spec && scene.put[c.id]), at: Record<string, XZ> = {}, sit: Record<string, boolean> = {}, feel: Record<string, string> = {}, tracks: Record<string, Bit[]> = {}, mine: Shot[] = []; let last = '', turn = 0;
+    const a = t, seen = f.cast.filter((c) => bodied(c) && scene.put[c.id]), at: Record<string, XZ> = {}, sit: Record<string, boolean> = {}, feel: Record<string, string> = {}, tracks: Record<string, Bit[]> = {}, mine: Shot[] = []; let last = '', turn = 0;
     const yawOf = (id: string) => { const s = scene.put[id]; if (s.turn !== null) return s.turn * Math.PI / 180; const o = seen.filter((c) => c.id !== id); if (!o.length) return 0; const [x, z] = at[id]; let sx = 0, sz = 0; for (const c of o) { const dx = at[c.id][0] - x, dz = at[c.id][1] - z, d = Math.hypot(dx, dz) || 1; sx += dx / d / d; sz += dz / d / d; } return Math.max(-1.9, Math.min(1.9, Math.atan2(sx, sz))) * 0.55; };
     const bit = (id: string, when: number, move: string, go: number, to?: XZ) => { const from: XZ = [...at[id]], l = tracks[id], b: Bit = { a: when, move, feel: feel[id], from, to: to || from, go, yaw: to ? Math.atan2(to[0] - from[0], to[1] - from[1]) : yawOf(id) }; if (l.length && l[l.length - 1].a >= when - 1e-4) l.pop(); l.push(b); if (to) at[id] = [...to]; };
     for (const c of seen) { at[c.id] = [scene.put[c.id].x, scene.put[c.id].z]; sit[c.id] = scene.put[c.id].sit; feel[c.id] = 'none'; tracks[c.id] = []; } for (const c of seen) bit(c.id, a, sit[c.id] ? 'sit' : 'stand', 0);
     scene.lines.forEach((l, k) => {
-      const key = clipKey(f, l), clip = speaks(f, l) ? clips.get(key) || null : null, say = !words(l.text) ? 0 : clip ? clip.data.length / clip.sr : Math.max(1.2, l.text.length / (f.rate / 12)), lead = (k ? 0.25 : 0.7) + (si || k ? 0 : card), id = [l.who, l.doer].find((x) => x && tracks[x]) || '', c = f.cast.find((x) => x.id === id), going = !!c && (l.act === 'walk' || l.act === 'run') && !!l.to && Math.hypot(l.to[0] - at[id][0], l.to[1] - at[id][1]) > 0.15, start = t + (k ? 0.1 : lead - 0.4), go = going ? Math.hypot(l.to![0] - at[id][0], l.to![1] - at[id][1]) / pace(c!.spec!, l.act === 'run') : 0;
+      const key = clipKey(f, l), clip = speaks(f, l) ? clips.get(key) || null : null, say = !words(l.text) ? 0 : clip ? clip.data.length / clip.sr : Math.max(1.2, l.text.length / (f.rate / 12)), lead = (k ? 0.25 : 0.7) + (si || k ? 0 : card), id = [l.who, l.doer].find((x) => x && tracks[x]) || '', c = f.cast.find((x) => x.id === id), going = !!c && (l.act === 'walk' || l.act === 'run') && !!l.to && Math.hypot(l.to[0] - at[id][0], l.to[1] - at[id][1]) > 0.15, start = t + (k ? 0.1 : lead - 0.4), go = going ? Math.hypot(l.to![0] - at[id][0], l.to![1] - at[id][1]) / pace(c!, l.act === 'run') : 0;
       const d = Math.max(say ? lead + say + 0.4 : lead + l.secs, going ? start - t + go + 0.5 : 0), rest = () => (sit[id] ? 'sit' : 'stand');
       if (id) {
         feel[id] = l.feel; const talks = !!l.who && !!say, idle = l.feel === 'sad' ? 'sad' : 'talk';
