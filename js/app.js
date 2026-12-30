@@ -247,10 +247,11 @@ $('keep').onclick = () => { if (!busy) keepNow(); };
 $('shelf').onclick = (e) => { const b = e.target.closest('[data-a]'); if (!b) return; const l = books(), i = +b.closest('[data-i]').dataset.i; if (b.dataset.a === 'open') return openP(l[i]); if (!b.classList.contains('live')) { b.classList.add('live'); b.textContent = 'ಖಚಿತವಾಗಿ ಅಳಿಸಿ'; return; } l.splice(i, 1); keep(l); shelf(); };
 /* backup: the projects together with their pictures and voices */
 const asUrl = (b) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(b); });
+const PEOPLE = 'zkmap-people-v1', people = () => { try { const l = JSON.parse(localStorage.getItem(PEOPLE) || '[]'); return Array.isArray(l) ? l : []; } catch { return []; } }; // the 3D characters, see app/src/people.ts
 const mediaKeys = (x) => { const k = x.P.key, el = (b) => (b.speaker ? x.P.chars.find((c) => c.id === b.speaker)?.el : x.P.el), bs = x.P.scenes.flatMap((s) => s.beats); return [...(k ? [...bs.flatMap((b) => [`${k}:${b.id}`, `${k}:o:${b.id}`]), ...x.P.chars.filter((c) => c.pic).map((c) => `${k}:c:${c.pic}`)] : []), ...bs.filter(el).map((b) => EL.lineKey(b, el(b)))]; };
 $('backup').onclick = async () => {
   const bt = $('backup'); bt.disabled = true; $('pstatus').textContent = 'Backup ತಯಾರಾಗುತ್ತಿದೆ…';
-  try { const l = books(), have = new Set((await allKeys().catch(() => [])).map(String)), keys = [...new Set(l.flatMap(mediaKeys))].filter((k) => have.has(k)), parts = [`{"app":"zkmap-studio","v":2,"projects":${JSON.stringify(l)},"media":{`]; let n = 0; for (const k of keys) { const f = await getPic(k); if (f) parts.push(`${n++ ? ',' : ''}${JSON.stringify(k)}:${JSON.stringify(await asUrl(f))}`); } parts.push('}}'); const b = new Blob(parts, { type: 'application/json' }); await give(b, 'zkmap-projects.json'); $('pstatus').textContent = `Backup ಸಿದ್ಧ: ${l.length} project, ${n} ಚಿತ್ರ ಮತ್ತು ಧ್ವನಿ, ${(b.size / 1e6).toFixed(1)} MB.`; } catch (e) { console.error(e); $('pstatus').textContent = 'Backup ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'; }
+  try { const l = books(), have = new Set((await allKeys().catch(() => [])).map(String)), keys = [...new Set(l.flatMap(mediaKeys))].filter((k) => have.has(k)), parts = [`{"app":"zkmap-studio","v":2,"projects":${JSON.stringify(l)},"people":${JSON.stringify(people())},"media":{`]; let n = 0; for (const k of keys) { const f = await getPic(k); if (f) parts.push(`${n++ ? ',' : ''}${JSON.stringify(k)}:${JSON.stringify(await asUrl(f))}`); } parts.push('}}'); const b = new Blob(parts, { type: 'application/json' }); await give(b, 'zkmap-projects.json'); $('pstatus').textContent = `Backup ಸಿದ್ಧ: ${l.length} project, ${people().length} 3D ಪಾತ್ರ, ${n} ಚಿತ್ರ ಮತ್ತು ಧ್ವನಿ, ${(b.size / 1e6).toFixed(1)} MB.`; } catch (e) { console.error(e); $('pstatus').textContent = 'Backup ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'; }
   bt.disabled = false;
 };
 /* a project from the older Film Studio page: its saved story is copied to the shelf once, and its project files open here */
@@ -262,9 +263,10 @@ $('restore').onchange = async (e) => {
     const got = JSON.parse(await f.text()), all = got.app === 'zkmap-film-studio' ? [fromOld(got)] : Array.isArray(got) ? got : got.projects, add = all.filter((x) => x && x.P && Array.isArray(x.P.scenes) && Array.isArray(x.P.chars)), l = books(); let n = 0, m = 0;
     // nothing already saved here is replaced
     for (const x of add) if (!l.some((y) => (x.P.key && y.P.key ? x.P.key === y.P.key : x.P.title === y.P.title))) { l.push(x); n++; }
+    const mine = people(), more = (Array.isArray(got.people) ? got.people : []).filter((x) => x?.spec?.id && !mine.some((y) => y.spec?.id === x.spec.id)); if (more.length) { localStorage.setItem(PEOPLE, JSON.stringify([...mine, ...more])); dispatchEvent(new Event('zkmap-people')); }
     if (n && !keep(l)) return; const have = new Set((await allKeys().catch(() => [])).map(String));
     for (const [k, u] of Object.entries(got.media || {})) if (!have.has(k) && /^data:(image|audio|video|application\/octet-stream)[^,]*,/.test(u)) { await putPic(k, await (await fetch(u)).blob()); if (k.startsWith('el:')) made.add(k); m++; }
-    shelf(); $('pstatus').textContent = `${n} project ಸೇರಿತು, ${add.length - n} ಈಗಾಗಲೇ ಇತ್ತು. ${m} ಚಿತ್ರ ಮತ್ತು ಧ್ವನಿ ಸೇರಿತು.`;
+    shelf(); $('pstatus').textContent = `${n} project ಸೇರಿತು, ${add.length - n} ಈಗಾಗಲೇ ಇತ್ತು. ${more.length} 3D ಪಾತ್ರ, ${m} ಚಿತ್ರ ಮತ್ತು ಧ್ವನಿ ಸೇರಿತು.`;
   } catch (err) { console.error(err); $('pstatus').textContent = 'ಈ file ಸರಿಯಾದ backup ಅಲ್ಲ.'; }
   e.target.value = '';
 };

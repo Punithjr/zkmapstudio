@@ -51,4 +51,12 @@ npm run build
 - `app/src/gemini.ts`: AI ಕಥೆ, ಬಳಸುವವರ ಸ್ವಂತ Gemini key ಜೊತೆ
 - Backup ನಲ್ಲಿ ಈಗ ಚಿತ್ರ ಮತ್ತು ಧ್ವನಿ ಕೂಡ ಸೇರುತ್ತವೆ. ಹಳೆಯ backup file ಗಳೂ ತೆರೆಯುತ್ತವೆ.
 
-ಹಂತಗಳು: Dashboard, AI Story, Converter, Player ಆಗಿವೆ. Character, Animation, Generator ಮತ್ತು Export ಈಗ 2D engine ಬಳಸುತ್ತವೆ. ನೈಜ 3D ಪಾತ್ರ ಮತ್ತು 3D Film Studio ಬಾಕಿ. VR ತೆಗೆಯಲಾಗಿದೆ.
+ಹಂತಗಳು: Dashboard, AI Story, 3D Character Studio, Converter, Player ಆಗಿವೆ. Animation, Generator ಮತ್ತು Export ಈಗ 2D engine ಬಳಸುತ್ತವೆ. 3D Film Studio ಬಾಕಿ. VR ತೆಗೆಯಲಾಗಿದೆ.
+
+## 3D characters (`app/src/human.ts`, `lib/humans/`, `tools/humans/`)
+
+`lib/humans/` holds one human body with its shape changes, clothes, hair and skin pictures. The browser reads it with `app/src/human.ts` (three.js) and builds the person: age, weight, face, clothes, expressions and movement. Nothing is sent to a server.
+
+- Source: MakeHuman base mesh, targets, rig, skins, hair and modern clothes, all CC0 (github.com/makehumancommunity/mpfb2 and the CC0 release of github.com/Makehuman-2/MH2_Asset_Repository_CCO).
+- Made in this project: saree, panche, kurta, kameez, langa, frock, towel, turban, jewellery, moustache and beard. `tools/humans/tailor.py` sews them with the Blender cloth simulation (`pip install bpy scipy pillow`), `tools/humans/build.py` writes the files.
+- Skin of the chest and hips is never drawn, also not in the GLB export.
