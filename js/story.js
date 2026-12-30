@@ -20,12 +20,13 @@ export const ACT = { stand: 'ನಿಂತು', walk: 'ನಡಿಗೆ', run: '�
 const words = (o) => Object.entries(o).flatMap(([k, v]) => v.split(' ').map((s) => [s, k])).sort((a, b) => b[0].length - a[0].length);
 const ROLE = words({
   prince: 'ರಾಜಕುಮಾರ ಯುವರಾಜ', princess: 'ರಾಜಕುಮಾರಿ ಯುವರಾಣಿ', king: 'ರಾಜ ಮಹಾರಾಜ ದೊರೆ', queen: 'ರಾಣಿ ಮಹಾರಾಣಿ', minister: 'ಮಂತ್ರಿ', soldier: 'ಸೈನಿಕ ಯೋಧ',
-  farmer: 'ರೈತ ಕೃಷಿಕ', grandpa: 'ಅಜ್ಜ ತಾತ ಮುದುಕ ವೃದ್ಧ', grandma: 'ಅಜ್ಜಿ ಮುದುಕಿ ವೃದ್ಧೆ', sage: 'ಗುರು ಋಷಿ ಮುನಿ ಸನ್ಯಾಸಿ ಸಾಧು', merchant: 'ವ್ಯಾಪಾರಿ ಶ್ರೀಮಂತ', teacherF: 'ಶಿಕ್ಷಕಿ', teacher: 'ಶಿಕ್ಷಕ ಮೇಷ್ಟ್ರು',
-  doctor: 'ವೈದ್ಯ ಡಾಕ್ಟರ್', police: 'ಪೊಲೀಸ್ ಪೋಲೀಸ್', thief: 'ಕಳ್ಳ ದರೋಡೆಕೋರ', demon: 'ರಾಕ್ಷಸ ಭೂತ ದೆವ್ವ', man: 'ತಂದೆ ಅಪ್ಪ ಗಂಡ ಮನುಷ್ಯ ಬೇಟೆಗಾರ ಮರಕಡಿಯುವವ ಅಣ್ಣ', woman: 'ತಾಯಿ ಅಮ್ಮ ಹೆಂಡತಿ ಮಹಿಳೆ ಹೆಂಗಸು ಅಕ್ಕ',
-  boy: 'ಹುಡುಗ ಬಾಲಕ ಮಗ ಮಗು ತಮ್ಮ', girl: 'ಹುಡುಗಿ ಬಾಲಕಿ ಮಗಳು ಮಗಳ ತಂಗಿ', lion: 'ಸಿಂಹ', tiger: 'ಹುಲಿ', fox: 'ನರಿ ತೋಳ', rabbit: 'ಮೊಲ', bear: 'ಕರಡಿ', monkey: 'ಕೋತಿ ಮಂಗ ವಾನರ', elephant: 'ಆನೆ', dog: 'ನಾಯಿ', cat: 'ಬೆಕ್ಕು ಬೆಕ್ಕಿ', mouse: 'ಇಲಿ',
-  cow: 'ಹಸು ಆಕಳು ಆಕಳ', turtle: 'ಆಮೆ', crow: 'ಕಾಗೆ', parrot: 'ಗಿಳಿ ಹಕ್ಕಿ ಪಕ್ಷಿ ಗುಬ್ಬ'
+  farmer: 'ರೈತ ಕೃಷಿಕ', grandpa: 'ಅಜ್ಜ ತಾತ ಮುದುಕ ವೃದ್ಧ', grandma: 'ಅಜ್ಜಿ ಮುದುಕಿ ವೃದ್ಧೆ', sage: 'ಗುರು ಋಷಿ ಮುನಿ ಸನ್ಯಾಸಿ ಸಾಧು ಪೂಜಾರಿ', merchant: 'ವ್ಯಾಪಾರಿ ಶ್ರೀಮಂತ ಅಂಗಡಿಯವ ಮಾಲೀಕ', teacherF: 'ಶಿಕ್ಷಕಿ', teacher: 'ಶಿಕ್ಷಕ ಮೇಷ್ಟ್ರು',
+  doctor: 'ವೈದ್ಯ ಡಾಕ್ಟರ್', police: 'ಪೊಲೀಸ್ ಪೋಲೀಸ್', thief: 'ಕಳ್ಳ ದರೋಡೆಕೋರ', demon: 'ರಾಕ್ಷಸ ಭೂತ ದೆವ್ವ', man: 'ತಂದೆ ಅಪ್ಪ ಗಂಡ ಮನುಷ್ಯ ಬೇಟೆಗಾರ ಮರಕಡಿಯುವವ ಅಣ್ಣ ಸೇವಕ', woman: 'ತಾಯಿ ಅಮ್ಮ ಹೆಂಡತಿ ಮಹಿಳೆ ಹೆಂಗಸು ಅಕ್ಕ',
+  boy: 'ಹುಡುಗ ಬಾಲಕ ಮಗ ಮಗು ತಮ್ಮ', girl: 'ಹುಡುಗಿ ಬಾಲಕಿ ಮಗಳು ಮಗಳ ತಂಗಿ', lion: 'ಸಿಂಹ', tiger: 'ಹುಲಿ ಚಿರತೆ', fox: 'ನರಿ ತೋಳ', rabbit: 'ಮೊಲ', bear: 'ಕರಡಿ', monkey: 'ಕೋತಿ ಮಂಗ ವಾನರ ಕಪಿ', elephant: 'ಆನೆ', dog: 'ನಾಯಿ', cat: 'ಬೆಕ್ಕು ಬೆಕ್ಕಿ', mouse: 'ಇಲಿ',
+  cow: 'ಹಸು ಆಕಳು ಆಕಳ ಎತ್ತು', turtle: 'ಆಮೆ', crow: 'ಕಾಗೆ', parrot: 'ಗಿಳಿ ಹಕ್ಕಿ ಪಕ್ಷಿ ಗುಬ್ಬ'
 });
-const NOTROLE = /^(ಸಿಂಹಾಸನ|ಮಂಗಳ|ಗುರುತ|ಗುರುವಾರ|ಕಳ್ಳತನ|ರಾಜಧಾನಿ|ರಾಜಕೀಯ|ರಾಜಕಾರಣ|ಅಪ್ಪಣೆ|ಅಪ್ಪಿ|ಗಂಡಾಂತರ|ಅಮ್ಮನವರ|ತಮ್ಮನ್ನು|ತಮ್ಮದ|ತಮ್ಮೊ|ತಾತ್ಕ|ಮಗ್ಗ|ಅಕ್ಕಪಕ್ಕ|ಅಕ್ಕಿ|ಭೂತಕಾಲ)|^(ತಮ್ಮ|ಗುಬ್ಬ)$/;
+const FULL = ['ಚಿರತೆ', 'ತೋಳ', 'ಎತ್ತು']; // animals drawn as a close relative but called by their own name
+const NOTROLE = /^(ಎತ್ತುತ್ತ|ಸಿಂಹಾಸನ|ಮಂಗಳ|ಗುರುತ|ಗುರುವಾರ|ಕಳ್ಳತನ|ರಾಜಧಾನಿ|ರಾಜಕೀಯ|ರಾಜಕಾರಣ|ಅಪ್ಪಣೆ|ಅಪ್ಪಿ|ಗಂಡಾಂತರ|ಅಮ್ಮನವರ|ತಮ್ಮನ್ನು|ತಮ್ಮದ|ತಮ್ಮೊ|ತಾತ್ಕ|ಮಗ್ಗ|ಅಕ್ಕಪಕ್ಕ|ಅಕ್ಕಿ|ಭೂತಕಾಲ)|^(ತಮ್ಮ|ಗುಬ್ಬ)$/;
 const PLACE = words({
   forest: 'ಕಾಡು ಕಾಡಿ ಕಾಡಲ್ಲಿ ಕಾನನ ಅರಣ್ಯ', village: 'ಹಳ್ಳಿ ಊರು ಊರಿ ಊರಲ್ಲಿ ಗ್ರಾಮ', home: 'ಮನೆ ಗುಡಿಸಲು ಗುಡಿಸಲಿ', palace: 'ಅರಮನೆ ಆಸ್ಥಾನ', river: 'ನದಿ ಕೆರೆ ಹೊಳೆ ಬಾವಿ ಸರೋವರ', field: 'ಹೊಲ ಗದ್ದೆ ತೋಟ ಜಮೀನು ಜಮೀನಿ',
   hill: 'ಬೆಟ್ಟ ಗುಡ್ಡ ಪರ್ವತ ಗುಹೆ', city: 'ನಗರ ಪಟ್ಟಣ ಪೇಟೆ ಬೆಂಗಳೂರು ಬೆಂಗಳೂರಿ ರಸ್ತೆ ಮಾರುಕಟ್ಟೆ', school: 'ಶಾಲೆ ತರಗತಿ', temple: 'ದೇವಸ್ಥಾನ ದೇವಾಲಯ ಗುಡಿಗೆ ಗುಡಿಯ', beach: 'ಸಮುದ್ರ ಕಡಲ'
@@ -45,6 +46,28 @@ const find = (ws, table) => { for (const w of ws) if (!/^(ಹೊಳೆಯಿ|ಹ
 const NAME = /^(ರಾಜು|ರಾಜೇ|ರಾಜಣ್ಣ|ರಾಜಮ್ಮ|ರಾಜೀವ|ರಾಜಶೇ|ರಾಜಪ್ಪ|ಮಂಗಮ್ಮ|ಗುರುರಾಜ|ಗುರುಪ್ರ|ಅಣ್ಣಪ್ಪ|ಅಕ್ಕಮ್ಮ|ಸಿಂಹಾದ್ರಿ)/; // people's names that begin like a role
 const roleOf = (w) => { if (NOTROLE.test(w) || NAME.test(w)) return null; for (const [s, k] of ROLE) if (starts(w, s)) return { k, s }; return null; };
 
+/* names used without "ಎಂಬ": common ones, ones ending in -ಅಪ್ಪ -ಅಮ್ಮ -ಅಣ್ಣ -ಅಯ್ಯ, and any word that opens a sentence about one person and comes back later */
+const MALE = 'ರಾಮು ರಾಮ ಕಿರಣ್ ರವಿ ರಾಜು ಸೋಮು ಸೋಮ ಗೋಪಾಲ ಗೋಪಿ ಕೃಷ್ಣ ಅರ್ಜುನ ಮಂಜುನಾಥ ಮಂಜು ಸುರೇಶ ರಮೇಶ ಮಹೇಶ ಗಣೇಶ ದಿನೇಶ ಮೋಹನ ಸಚಿನ್ ಬಸವ ಶಿವು ಚಂದ್ರು ನಾಗರಾಜ ಅಜಯ ವಿನಯ ಭೀಮ ತಿಮ್ಮ ಚಿಂಟು ಪುಟ್ಟಣ್ಣ'.split(' '), GIRLS = 'ಸೀತ ಗೀತಾ ಲಕ್ಷ್ಮಿ ರಾಧ ಗೌರಿ ಲತಾ ಸರಸ್ವತಿ ಪಾರ್ವತಿ ಮೀರಾ ಪೂಜಾ ಕವಿತಾ ಸುಮಾ ಚೈತ್ರಾ ದಿವ್ಯಾ ಅನಿತಾ ಸುನಿತಾ ಮಮತಾ ರಮ್ಯಾ ನಂದಿನಿ ಭಾಗ್ಯಾ ಮಾಲಾ'.split(' ');
+const KIN = /^((?:[ಅ-ಔ]|[ಕ-ಹ](?:್[ಕ-ಹ])*[ಾ-ೌ]?ಂ?){2,}?(ಮ್ಮ|ಣ್ಣ|ಪ್ಪ|ಯ್ಯ))(?!್)/, CHILD = /(ಶಾಲೆ|ತರಗತಿ|ಆಟವಾಡ|ಆಟ ಆಡ|ಆಟಿಕೆ)/;
+const COMMON = /^(ಅವ|ಇವ|ಆತ|ಆಕೆ|ಈತ|ಈಕೆ|ನಾನು|ನೀನು|ನಮ್ಮ|ನಿಮ್ಮ|ತನ್ನ|ನನ್ನ|ನಿನ್ನ|ಆಗ|ಈಗ|ಒಂದು|ಒಬ್ಬ|ಒಮ್ಮೆ|ಇನ್ನ|ಮತ್ತ|ನಂತರ|ಬಳಿಕ|ಆದರೆ|ಕೊನೆ|ತಕ್ಷಣ|ಹೀಗೆ|ಅಂದು|ಇಂದು|ಅಲ್ಲಿ|ಇಲ್ಲಿ|ಯಾರ|ಎಲ್ಲ|ಬಡ|ದೊಡ್ಡ|ಚಿಕ್ಕ|ಪುಟ್ಟ|ಸಣ್ಣ|ಒಳ್ಳೆ|ಕೆಟ್ಟ|ಸುಂದರ|ಸೂರ್ಯ|ಚಂದ್ರ|ದೇವ|ಜೋರ|ಬೇಗ|ತುಂಬ|ಪ್ರತಿ|ಕೂಡಲೇ|ಏಕೆ|ಏನು|ಹಾಗ|ಸ್ನೇಹಿತ|ಗೆಳ)/;
+function findNames(text) {
+  const names = new Map(), all = split(text), said = new Set(all.filter((_, i) => /^(ಎಂಬ|ಹೆಸರಿನ)/.test(all[i + 1] || '')));
+  const add = (stem, name, f, s) => { if ([...said].some((x) => starts(x, stem)) || names.has(stem)) return; names.set(stem, { name, kind: CHILD.test(s) ? (f ? 'girl' : 'boy') : f ? 'woman' : 'man' }); };
+  for (const s of text.replace(/["“][^"”]*["”]/g, ' ').match(/[^.!?।\n]+/g) || []) {
+    const ws = split(s), verb = ws.at(-1) || '';
+    ws.forEach((w, i) => {
+      if (roleOf(w)) return;
+      const m = MALE.find((x) => starts(w, x)), f = GIRLS.find((x) => starts(w, x)), k = w.match(KIN);
+      if (m) return add(m, m, false, s); if (f) return add(f, f === 'ಸೀತ' || f === 'ರಾಧ' ? f + 'ಾ' : f, true, s);
+      if (k && !COMMON.test(w) && !NOTROLE.test(w)) return add(k[1], k[1], k[2] === 'ಮ್ಮ', s);
+      if (i || ws.length < 2 || COMMON.test(w) || NOTROLE.test(w) || /(ಲ್ಲಿ|ಗೆ|ಕ್ಕೆ|ಿಂದ|ನ್ನು|ದ|ಂತೆ|ಾಗ|ಾಗಿ|ರು|ವು|ೂ|ೇ|ುತ್ತ)$/.test(w) || !/(ನು|ಳು|ತ್ತಾನೆ|ತ್ತಾಳೆ)$/.test(verb) || /ಗಳು$/.test(verb)) return;
+      if ([PLACE, TIME, FXW, EMOW, ACTW].some((t) => find([w], t))) return;
+      const stem = w.replace(/[ಾಿೀುೆ]$/, ''); if (stem.length > 1 && all.filter((x) => starts(x, stem)).length > 1) add(stem, w, /(ಳು|ತ್ತಾಳೆ)$/.test(verb), s);
+    });
+  }
+  return [...names].sort((a, b) => b[0].length - a[0].length);
+}
+
 const SKIN = ['#f2c49b', '#e3a878', '#c98a5c', '#f6d2ae'], CLOTH = ['#e23b3b', '#2f7fd1', '#f29b1d', '#1f9d74', '#8a46c4', '#d63384', '#0d9aa8', '#c65a1e'];
 const VOICE = { m: ['kn+m3', 38], f: ['kn+f2', 58] };
 
@@ -58,7 +81,7 @@ export function makeChar(name, kind, n) {
 }
 
 export function parseStory(text) {
-  const chars = [], alias = [], add = (name, kind) => { const c = makeChar(name, kind, chars.length); chars.push(c); return c; };
+  const names = findNames(text), chars = [], alias = [], add = (name, kind) => { const c = makeChar(name, kind, chars.length); chars.push(c); return c; };
   const link = (stem, c) => { alias.push([stem, c.id]); alias.sort((a, b) => b[0].length - a[0].length); };
   const who = (w) => { for (const [s, id] of alias) if (starts(w, s) && !NOTROLE.test(w) && (!NAME.test(w) || NAME.test(s))) return id; return null; };
   const byName = (nm, kind) => { const got = who(nm); if (got) return got; const c = add(nm, kind || (FEMALE.test(nm) ? 'woman' : 'man')); link(nm.replace(/ಾ$/, ''), c); return c.id; };
@@ -76,7 +99,8 @@ export function parseStory(text) {
     }
     for (const w of ws) {
       let id = who(w);
-      if (!id) { const r = roleOf(w); if (r) { const same = chars.find((c) => c.kind === r.k && c.name === KINDS[r.k].l); const c = same || add(KINDS[r.k].l === r.s || KINDS[r.k].a ? KINDS[r.k].l : r.s, r.k); link(r.s, c); id = c.id; } }
+      if (!id && !NOTROLE.test(w)) { const n = names.find(([s]) => starts(w, s)); if (n) { const c = add(n[1].name, n[1].kind); link(n[0], c); id = c.id; } }
+      if (!id) { const r = roleOf(w); if (r) { const same = chars.find((c) => c.kind === r.k && c.name === KINDS[r.k].l); const c = (!FULL.includes(r.s) && same) || add(FULL.includes(r.s) ? r.s : KINDS[r.k].l === r.s || KINDS[r.k].a ? KINDS[r.k].l : r.s, r.k); link(r.s, c); id = c.id; } }
       if (id && !ids.includes(id)) ids.push(id);
     }
     return ids;
@@ -97,7 +121,7 @@ export function parseStory(text) {
     if (m && split(m[1]).length <= 3) {
       const nm = m[1].replace(/\(.*?\)/g, '').trim();
       if (NARR.test(nm)) { for (const s of sentences(m[2])) { scan(s); push(s, null); } continue; }
-      const w0 = split(nm)[0], r = roleOf(w0), id = who(w0) || (r ? scan(nm)[0] : byName(nm, null));
+      const w0 = split(nm)[0], r = roleOf(w0), id = who(w0) || (r || names.some(([s]) => starts(w0, s)) ? scan(nm)[0] : byName(nm, null));
       speak([id]); push(m[2].replace(/["“”]/g, ''), id); continue;
     }
     const parts = line.split(/["“”]/);
@@ -157,6 +181,15 @@ export const SAMPLES = {
 ರಾಜ: ನಿನ್ನ ಪ್ರಾಮಾಣಿಕತೆ ನೋಡಿ ನನಗೆ ಸಂತೋಷವಾಯಿತು!
 ರಾಜ: ಈ ಚಿನ್ನವನ್ನು ನಿನಗೇ ಬಹುಮಾನವಾಗಿ ಕೊಡುತ್ತೇನೆ.
 ಸಂಜೆ ಹಳ್ಳಿಯಲ್ಲಿ ದೊಡ್ಡ ಹಬ್ಬ ನಡೆಯಿತು. ರಾಮಣ್ಣ ಸಂತೋಷದಿಂದ ಕುಣಿದನು.`,
+  'ನರಿ ಮತ್ತು ಕಾಗೆ': `ನರಿ ಮತ್ತು ಕಾಗೆ
+ಒಂದು ಕಾಡಿನಲ್ಲಿ ಕಾಳು ಎಂಬ ಕಾಗೆ ಇತ್ತು.
+ಒಂದು ಬೆಳಿಗ್ಗೆ ಅದಕ್ಕೆ ಒಂದು ತುಂಡು ಬೆಣ್ಣೆ ಸಿಕ್ಕಿತು. ಕಾಗೆ ಮರದ ಕೊಂಬೆಯ ಮೇಲೆ ಖುಷಿಯಿಂದ ಕುಳಿತಿತು.
+ಅಲ್ಲಿಗೆ ಚಾಣ ಎಂಬ ನರಿ ಬಂತು.
+ನರಿ: ಕಾಗೆಯಣ್ಣ, ನಿನ್ನ ಧ್ವನಿ ತುಂಬಾ ಸುಂದರ. ಒಂದು ಹಾಡು ಹಾಡು!
+ಕಾಗೆ: ಕಾ ಕಾ!
+ಬೆಣ್ಣೆ ಕೆಳಗೆ ಬಿತ್ತು. ನರಿ ಅದನ್ನು ತಿಂದು ನಕ್ಕಿತು.
+ಸಂಜೆ ಕಾಗೆ ಬೇಸರದಿಂದ ಕುಳಿತಿತ್ತು.
+ಕಾಗೆ: ಇನ್ನು ಮುಂದೆ ಹೊಗಳಿಕೆಗೆ ಮರುಳಾಗುವುದಿಲ್ಲ.`,
   'ಮಾಯಾ ಮರ': `ಮಾಯಾ ಮರ
 ಒಂದು ಊರಿನಲ್ಲಿ ಗೀತಾ ಎಂಬ ಹುಡುಗಿ ಮತ್ತು ಅವಳ ಅಜ್ಜಿ ಇದ್ದರು.
 ಅಜ್ಜಿ "ಕಾಡಿನ ಮಾಯಾ ಮರ ಒಳ್ಳೆಯವರಿಗೆ ಮಾತ್ರ ಕಾಣುತ್ತದೆ" ಎಂದು ಹೇಳಿದಳು.

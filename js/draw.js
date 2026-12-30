@@ -227,7 +227,7 @@ export function drawFrame(c, film, KINDS, T, opt = {}) {
   });
   if (sc.time === 'night') { c.globalCompositeOperation = 'soft-light'; rect(c, 0, 0, W, H, 'rgba(30,50,140,.35)'); c.globalCompositeOperation = 'source-over'; } } c.restore();
   if (it.kind !== 'title') effects(c, sc.fx, W, H, T);
-  if (it.kind === 'title') card(c, film.title, film.sub, W, H, t, it.d); else if (it.kind === 'end') card(c, 'ಶುಭಂ', film.title, W, H, t, 99);
+  if (it.kind === 'title') card(c, film.title, film.sub, W, H, t, it.d); else if (it.kind === 'end') card(c, film.lang === 'en' ? 'The End' : 'ಶುಭಂ', film.title, W, H, t, 99);
   else { if (film.subs !== false) subtitle(c, b, b.speaker ? (chars.find((x) => x.id === b.speaker) || {}).name : '', W, H, max(0, min(0.999, (t - it.lead) / it.say))); const fade = it.first ? max(0, 1 - t / 0.35) : 0; if (fade) rect(c, 0, 0, W, H, `rgba(20,6,14,${fade})`); }
   if (it.kind === 'end' && t > it.d - 0.6) rect(c, 0, 0, W, H, `rgba(20,6,14,${(t - it.d + 0.6) / 0.6})`);
 }

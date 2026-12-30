@@ -1,6 +1,6 @@
 # ZKMAP Studio
 
-ಕನ್ನಡ ಕಥೆ ಬರೆದರೆ cartoon video ಮಾಡುವ website. ಪಾತ್ರ, ಹಿನ್ನೆಲೆ, ಧ್ವನಿ, ಸಂಗೀತ, effects, subtitle ಎಲ್ಲವೂ browser ಒಳಗೇ ತಯಾರಾಗುತ್ತವೆ. Server, API key ಅಥವಾ ಪಾವತಿ ಬೇಕಿಲ್ಲ.
+ಕನ್ನಡ ಅಥವಾ English ಕಥೆ ಬರೆದರೆ cartoon video ಮಾಡುವ website. ಪಾತ್ರ, ಹಿನ್ನೆಲೆ, ಧ್ವನಿ, ಸಂಗೀತ, effects, subtitle ಎಲ್ಲವೂ browser ಒಳಗೇ ತಯಾರಾಗುತ್ತವೆ. Server, API key ಅಥವಾ ಪಾವತಿ ಬೇಕಿಲ್ಲ.
 
 ## ನಡೆಸುವುದು
 `python3 -m http.server 8000` ನಡೆಸಿ, Chrome ಅಥವಾ Edge ನಲ್ಲಿ `http://localhost:8000` ತೆರೆಯಿರಿ.
@@ -10,6 +10,7 @@ New → Static Site → ಈ repo ಆಯ್ಕೆಮಾಡಿ. Build Command ಖ�
 
 ## Files
 - `js/story.js`: ಕಥೆಯನ್ನು ಪಾತ್ರ ಮತ್ತು ದೃಶ್ಯಗಳಾಗಿ ವಿಂಗಡಿಸುತ್ತದೆ. ಹೊಸ ಪದಗಳನ್ನು ಇಲ್ಲಿ ಸೇರಿಸಿ.
+- `js/english.js`: English ಕಥೆಗಳು, ಮತ್ತು ಹಳೆಯ Film Studio project ಗಳನ್ನು ತೆರೆಯುವುದು
 - `js/draw.js`: ಪಾತ್ರ, ಹಿನ್ನೆಲೆ, effects ಚಿತ್ರಗಳು
 - `js/audio.js`: ಧ್ವನಿ, ಸಂಗೀತ, ಶಬ್ದಗಳು
 - `js/export.js`: MP4
@@ -24,3 +25,8 @@ New → Static Site → ಈ repo ಆಯ್ಕೆಮಾಡಿ. Build Command ಖ�
 
 ## 3D / realistic look (`js/look.js`)
 ಪ್ರತಿ ಪಾತ್ರ ಮತ್ತು ಸಾಲಿಗೆ AI ಚಿತ್ರದ prompt ಬರೆಯುತ್ತದೆ. ಹಾಕಿದ ಚಿತ್ರಗಳು camera ಚಲನೆಯೊಂದಿಗೆ video ಆಗುತ್ತವೆ. ಚಿತ್ರಗಳು browser ನ IndexedDB ನಲ್ಲಿ ಉಳಿಯುತ್ತವೆ.
+
+AI video ಮಾಡಲು (GPU ಬೇಕು: Colab, Kaggle ಅಥವಾ ಸ್ವಂತ PC) ಪ್ರತಿ ದೃಶ್ಯಕ್ಕೆ ಒಂದು video prompt ಮತ್ತು `prompt-pack.json` ಸಿಗುತ್ತದೆ.
+
+## Film Studio
+ಮೊದಲು `film-studio/` ನಲ್ಲಿ ಬೇರೆ page ಆಗಿತ್ತು. ಈಗ ಈ studio ಜೊತೆ ಸೇರಿದೆ. ಹಳೆಯ link ಇಲ್ಲಿಗೆ ಬರುತ್ತದೆ, ಹಳೆಯ ಕಥೆ Projects ನಲ್ಲಿ ಸಿಗುತ್ತದೆ.

@@ -38,38 +38,53 @@ function renderer(canvas) {
 }
 
 export function initVr({ $, say, clock, opts, give, fname, storyFilm }) {
-  const cv = $('vcanvas'); let R = null, yaw = 0, pitch = 0, zoom = 1.65, S = null, playing = null, pos = 0, busy = false, stop = false, out = null, xr = null, tick = 0;
+  const cv = $('vcanvas'); let R = null, yaw = 0, pitch = 0, zoom = 1.65, S = null, playing = null, pos = 0, busy = false, stop = false, out = null, xr = null, tick = 0, draft = null, gen = 0, opening = null, pending = false, key = null;
+  // VR choices are kept in this browser; the chosen character belongs to one story, so its key is kept too
+  const VK = 'zkmap-vr-v1', KEPT = { fmt: 'vfmt', size: 'vsize', q: 'vq' }, old = (() => { try { return JSON.parse(localStorage.getItem(VK)) || {}; } catch { return {}; } })();
+  for (const [k, id] of Object.entries(KEPT)) if (old[k] && (id === 'vsize' || [...$(id).options].some((o) => o.value === old[k]))) $(id).value = old[k];
+  const keep = () => { try { localStorage.setItem(VK, JSON.stringify({ ...Object.fromEntries(Object.entries(KEPT).map(([k, id]) => [k, $(id).value])), key, char: $('vchar').value, pov: $('vpov').checked })); } catch {} };
   const kind = () => $('vsrc').value, fmt = () => (kind() === 'story' || kind() === 'flat' ? $('vfmt').value : kind()), arc = () => $('vsize').value / 180 * Math.PI;
   try { R = renderer(cv); } catch (e) { console.error(e); } if (!R) say('ಈ browser ನಲ್ಲಿ WebGL ಇಲ್ಲ. Chrome ಬಳಸಿ.', 1);
 
   // S: {total, W, H, stereo, audio, video, at(t) -> [left, right]}
   function fromFilm({ film, audio }, scale) { const mk = () => { const c = document.createElement('canvas'); c.width = film.W * scale; c.height = film.H * scale; return [c, c.getContext('2d', { alpha: false })]; }, [a, ax] = mk(), [b, bx] = mk(); const kinds = window.__studio.KINDS; return { total: film.total, W: film.W, H: film.H, film, audio, at(t, two) { drawFrame(ax, film, kinds, t, { scale, eye: two ? -1 : 0 }); if (two) drawFrame(bx, film, kinds, t, { scale, eye: 1 }); return [a, two ? b : a]; } }; }
+  // one load at a time: preview and play share it, and a load made for older choices is dropped
   async function open() {
-    if (S) return S;
-    if (kind() === 'story') { say('ಕಥೆ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…'); const r = await storyFilm($('vchar').value, $('vpov').checked && !!$('vchar').value); if (!r) throw new Error('none'); S = fromFilm(r, 1); S.raw = r; say($('vchar').value ? 'ಆಯ್ದ ಪಾತ್ರದ ದೃಶ್ಯಗಳು ಮಾತ್ರ' : 'ಪರದೆಯನ್ನು ಎಳೆದು ಸುತ್ತ ನೋಡಿ.'); return S; }
+    while (!S) {
+      if (opening && opening.gen !== gen) { await opening.job.catch(() => {}); continue; }
+      const g = gen, o = (opening ||= { gen, job: load().finally(() => (opening = null)) });
+      let s; try { s = await o.job; } catch (e) { if (g !== gen) continue; throw e; }
+      if (g === gen) S = s;
+    }
+    draft = null; return S;
+  }
+  // the story's picture can be shown at once; the voices take a few seconds
+  function sketch() { const film = window.__studio?.film, ch = $('vchar').value, it = film?.items.find((x) => x.beat && (!ch || x.beat.cast.includes(ch))); if (!it) return; draft = fromFilm({ film: ch && $('vpov').checked ? { ...film, pov: ch } : film }, 1); draft.pos = it.t + it.d * 0.4; paint(); }
+  async function load() {
+    if (kind() === 'story') { say('ಕಥೆ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…'); const r = await storyFilm($('vchar').value, $('vpov').checked && !!$('vchar').value); if (!r) throw new Error('none'); const s = fromFilm(r, 1); s.raw = r; say($('vchar').value ? 'ಆಯ್ದ ಪಾತ್ರದ ದೃಶ್ಯಗಳು ಮಾತ್ರ' : 'ಪರದೆಯನ್ನು ಎಳೆದು ಸುತ್ತ ನೋಡಿ.'); return s; }
     const f = $('vfile').files[0]; if (!f) throw new Error('file');
     const v = document.createElement('video'); v.playsInline = true; v.preload = 'auto'; v.src = URL.createObjectURL(f); await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(new Error('type')); });
     if (!isFinite(v.duration)) { v.currentTime = 1e7; await new Promise((ok) => (v.onseeked = ok)); v.currentTime = 0; await new Promise((ok) => (v.onseeked = ok)); }
-    S = { total: v.duration, W: v.videoWidth, H: v.videoHeight, video: v, blob: f, at: () => [v, v] }; say('ಪರದೆಯನ್ನು ಎಳೆದು ಸುತ್ತ ನೋಡಿ.'); return S;
+    const s = { total: v.duration, W: v.videoWidth, H: v.videoHeight, video: v, blob: f, at: () => [v, v] }; say('ಪರದೆಯನ್ನು ಎಳೆದು ಸುತ್ತ ನೋಡಿ.'); return s;
   }
-  const reset = () => { halt(); if (S?.video) URL.revokeObjectURL(S.video.src); S = null; pos = 0; out = null; $('vresult').hidden = true; };
-  const setup = (r) => r.set({ src: kind() === 'eq360' ? 1 : kind() === 'sbs180' ? 2 : 0, arc: arc(), asp: S.W / S.H, hemi: fmt() === '180' });
+  const reset = () => { halt(); if (S?.video) URL.revokeObjectURL(S.video.src); S = draft = null; gen++; pos = 0; out = null; $('vresult').hidden = true; };
+  const setup = (r, V = S || draft) => r.set({ src: kind() === 'eq360' ? 1 : kind() === 'sbs180' ? 2 : 0, arc: arc(), asp: V.W / V.H, hemi: fmt() === '180' });
   const rot = () => { const a = Math.cos(yaw), b = Math.sin(yaw), c = Math.cos(pitch), d = Math.sin(pitch); return new Float32Array([a, 0, -b, b * d, c, a * d, b * c, -d, a * c]); };
   function paint(feed = true) {
-    if (!R || !S || busy || xr) return; const w = Math.round(cv.clientWidth * Math.min(2, devicePixelRatio)) || 960, h = Math.round(w * 9 / 16); if (cv.width !== w) { cv.width = w; cv.height = h; }
-    if (feed) R.feed(...S.at(pos, false)); setup(R); const t = 0.75 * zoom, plain = fmt() === 'normal';
-    if (plain) { R.set({ src: 0, arc: 0.1, asp: S.W / S.H, hemi: false }); const y = Math.max(1 / (S.W / S.H) / 2, 9 / 16 / 2) * 0.1; R.view([0, 0, w, h], new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]), [-y * 16 / 9, y * 16 / 9, -y, y], -1); }
+    const V = S || draft; if (!R || !V || busy || xr) return; const w = Math.round(cv.clientWidth * Math.min(2, devicePixelRatio)) || 960, h = Math.round(w * 9 / 16); if (cv.width !== w) { cv.width = w; cv.height = h; }
+    if (feed) R.feed(...V.at(S ? pos : V.pos, false)); setup(R); const t = 0.75 * zoom, plain = fmt() === 'normal';
+    if (plain) { R.set({ src: 0, arc: 0.1, asp: V.W / V.H, hemi: false }); const y = Math.max(1 / (V.W / V.H) / 2, 9 / 16 / 2) * 0.1; R.view([0, 0, w, h], new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]), [-y * 16 / 9, y * 16 / 9, -y, y], -1); }
     else R.view([0, 0, w, h], rot(), [-t, t, -t * 9 / 16, t * 9 / 16], -1);
-    $('vseek').value = pos / S.total * 1000; $('vtime').textContent = `${clock(pos)} / ${clock(S.total)}`;
+    if (S) $('vseek').value = pos / S.total * 1000; $('vtime').textContent = `${clock(S ? pos : 0)} / ${clock(V.total)}`;
   }
-  function halt() { if (!playing) return; cancelAnimationFrame(playing.raf); if (playing.src) { playing.src.onended = null; try { playing.src.stop(); } catch {} playing.ctx.close(); } else S?.video?.pause(); playing = null; $('vplay').textContent = 'ನೋಡಿ'; }
+  function halt() { pending = false; if (!playing) return; cancelAnimationFrame(playing.raf); if (playing.src) { playing.src.onended = null; try { playing.src.stop(); } catch {} playing.ctx.close(); } else S?.video?.pause(); playing = null; $('vplay').textContent = 'ನೋಡಿ'; }
   const now = () => (playing ? (playing.src ? playing.ctx.currentTime - playing.t0 : S.video.currentTime) : pos);
   const fail = (e) => { console.error(e); say({ file: 'ಮೊದಲು video file ಆಯ್ಕೆಮಾಡಿ.', type: 'ಈ video ತೆರೆಯಲಾಗಲಿಲ್ಲ. MP4 (H.264) ಅಥವಾ WebM ಬಳಸಿ.', none: 'ಈ ಪಾತ್ರಕ್ಕೆ ದೃಶ್ಯಗಳಿಲ್ಲ.', busy: 'ಇನ್ನೊಂದು ಕೆಲಸ ನಡೆಯುತ್ತಿದೆ, ಸ್ವಲ್ಪ ಕಾಯಿರಿ.', 'no-codec': 'ಈ ಗುಣಮಟ್ಟ ಈ computer ನಲ್ಲಿ ಆಗುವುದಿಲ್ಲ. 2K ಆಯ್ಕೆಮಾಡಿ.', 'no-webcodecs': 'ಹೊಸ Chrome ಅಥವಾ Edge ಬಳಸಿ.' }[e.message] || 'ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.', 1); };
   async function play() {
-    if (busy) return; if (playing) { halt(); return; } const ctx = kind() === 'story' ? new AudioContext() : null;
-    try { await open(); if (pos >= S.total - 0.1) pos = 0; if (S.video) { S.video.currentTime = pos; await S.video.play(); playing = {}; ctx?.close(); } else { const src = ctx.createBufferSource(); src.buffer = S.audio; src.connect(ctx.destination); await ctx.resume(); src.start(0, pos); playing = { src, ctx, t0: ctx.currentTime - pos }; } }
-    catch (e) { ctx?.close(); return fail(e); }
-    $('vplay').textContent = 'ನಿಲ್ಲಿಸಿ'; const step = () => { if (!playing) return; pos = now(); if (pos >= S.total - 0.03 || S.video?.ended) { halt(); pos = 0; return; } paint(); playing.raf = requestAnimationFrame(step); }; step();
+    if (busy || pending) return; if (playing) { halt(); return; } pending = true; const ctx = kind() === 'story' ? new AudioContext() : null;
+    try { await open(); if (!pending) { ctx?.close(); return; } if (pos >= S.total - 0.1) pos = 0; if (S.video) { S.video.currentTime = pos; await S.video.play(); playing = {}; ctx?.close(); } else { const src = ctx.createBufferSource(); src.buffer = S.audio; src.connect(ctx.destination); await ctx.resume(); src.start(0, pos); playing = { src, ctx, t0: ctx.currentTime - pos }; } }
+    catch (e) { pending = false; ctx?.close(); return fail(e); }
+    pending = false; $('vplay').textContent = 'ನಿಲ್ಲಿಸಿ'; const step = () => { if (!playing) return; pos = now(); if (pos >= S.total - 0.03 || S.video?.ended) { halt(); pos = 0; return; } paint(); playing.raf = requestAnimationFrame(step); }; step();
   }
   async function make() {
     if (busy) { stop = true; return; } if (kind() !== 'story' && kind() !== 'flat') return; halt(); stop = false;
@@ -98,8 +113,8 @@ export function initVr({ $, say, clock, opts, give, fname, storyFilm }) {
   }
   const ui = () => { const st = kind() === 'story', conv = st || kind() === 'flat'; $('vfileL').hidden = st; $('vstory').style.display = st ? 'grid' : 'none'; for (const id of ['vfmtL', 'vsizeL', 'vqL', 'vmake']) $(id).hidden = !conv; $('vsizeL').hidden = !conv || fmt() === 'normal'; $('vpov').disabled = !$('vchar').value; };
   $('vsrc').onchange = () => { if (busy) return; reset(); $('vfile').value = ''; ui(); if (kind() === 'story') preview(); else say('Video file ಆಯ್ಕೆಮಾಡಿ.'); };
-  const preview = async () => { reset(); try { await open(); pos = Math.min(3.8, S.total / 2); if (S.video) { S.video.currentTime = pos; await new Promise((r) => (S.video.onseeked = r)); } paint(); } catch (e) { fail(e); } };
-  $('vfile').onchange = () => { if (!busy) preview(); }; for (const id of ['vchar', 'vpov']) $(id).onchange = () => { if (!busy) { ui(); preview(); } }; $('vfmt').onchange = () => { ui(); yaw = pitch = 0; paint(); }; $('vsize').oninput = () => paint(false);
+  const preview = async () => { reset(); if (kind() === 'story') sketch(); try { await open(); if (pending || playing) return; pos = Math.min(3.8, S.total / 2); if (S.video) { S.video.currentTime = pos; await new Promise((r) => (S.video.onseeked = r)); } paint(); } catch (e) { fail(e); } };
+  $('vfile').onchange = () => { if (!busy) preview(); }; for (const id of ['vchar', 'vpov']) $(id).onchange = () => { if (!busy) { ui(); keep(); preview(); } }; $('vq').onchange = keep; $('vsize').onchange = keep; $('vfmt').onchange = () => { ui(); keep(); yaw = pitch = 0; paint(); }; $('vsize').oninput = () => paint(false);
   $('vplay').onclick = play; $('vmake').onclick = make; $('vxr').onclick = headset; $('vsave').onclick = () => out && give(out.blob, fname(out.f === 'normal' ? '-video.mp4' : `-VR${out.f}.mp4`));
   $('vseek').oninput = (e) => { if (!S || busy) return; halt(); pos = e.target.value / 1000 * S.total; if (S.video) { S.video.onseeked = () => paint(); S.video.currentTime = pos; } else paint(); };
   const turn = (x, y) => { yaw += x; pitch = Math.max(-1.45, Math.min(1.45, pitch + y)); if (!playing) paint(false); }; let drag = null;
@@ -107,5 +122,5 @@ export function initVr({ $, say, clock, opts, give, fname, storyFilm }) {
   cv.addEventListener('wheel', (e) => { e.preventDefault(); zoom = Math.max(0.4, Math.min(2.2, zoom * (1 + e.deltaY * 0.001))); if (!playing) paint(false); }, { passive: false });
   cv.onkeydown = (e) => { const k = { ArrowLeft: [0.1, 0], ArrowRight: [-0.1, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1] }[e.key]; if (k) { e.preventDefault(); turn(...k); } };
   addEventListener('hashchange', () => { if (location.hash === '#vr' && !S && kind() === 'story') preview(); }); if (location.hash === '#vr') tick = setTimeout(preview, 50); void tick; ui();
-  return { halt, story(P) { const v = $('vchar').value; $('vchar').innerHTML = opts({ '': 'ಎಲ್ಲಾ ಪಾತ್ರಗಳು (ಪೂರ್ತಿ ಕಥೆ)', ...Object.fromEntries(P.chars.map((c) => [c.id, `${c.name} ಮಾತ್ರ`])) }, v); if (kind() === 'story' && !busy) reset(); ui(); } };
+  return { halt, story(P) { const again = key === null && old.key === P.key, v = again ? old.char : $('vchar').value; key = P.key; if (again) $('vpov').checked = !!old.pov; $('vchar').innerHTML = opts({ '': 'ಎಲ್ಲಾ ಪಾತ್ರಗಳು (ಪೂರ್ತಿ ಕಥೆ)', ...Object.fromEntries(P.chars.map((c) => [c.id, `${c.name} ಮಾತ್ರ`])) }, v); ui(); if (kind() === 'story' && !busy) { if (location.hash === '#vr') preview(); else reset(); } } };
 }
