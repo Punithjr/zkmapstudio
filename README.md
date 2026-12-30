@@ -19,6 +19,7 @@ New → Static Site → ಈ repo ಆಯ್ಕೆಮಾಡಿ. Build Command ಖ�
 ## Licences
 - `lib/espeak-ng.js`, `lib/voice-data.js`: eSpeak NG, GPL-3.0 (`lib/espeak-ng-COPYING.txt`). Source: https://github.com/espeak-ng/espeak-ng, build: npm `@echogarden/espeak-ng-emscripten` 0.3.5, ಕನ್ನಡ ಮತ್ತು English data ಮಾತ್ರ ಉಳಿಸಲಾಗಿದೆ.
 - `lib/mp4-muxer.js`: MIT (`lib/mp4-muxer-LICENSE.txt`)
+- `lib/mediapipe/`: MediaPipe Tasks Vision and the pose landmarker model, Apache-2.0 (`lib/mediapipe/LICENSE.txt`, `NOTICE.txt`)
 
 ## 3D / realistic look (`js/look.js`)
 ಪ್ರತಿ ಪಾತ್ರ ಮತ್ತು ಸಾಲಿಗೆ AI ಚಿತ್ರದ prompt ಬರೆಯುತ್ತದೆ. ಹಾಕಿದ ಚಿತ್ರಗಳು camera ಚಲನೆಯೊಂದಿಗೆ video ಆಗುತ್ತವೆ. ಚಿತ್ರಗಳು browser ನ IndexedDB ನಲ್ಲಿ ಉಳಿಯುತ್ತವೆ.
@@ -51,7 +52,7 @@ npm run build
 - `app/src/gemini.ts`: AI ಕಥೆ, ಬಳಸುವವರ ಸ್ವಂತ Gemini key ಜೊತೆ
 - Backup ನಲ್ಲಿ ಈಗ ಚಿತ್ರ ಮತ್ತು ಧ್ವನಿ ಕೂಡ ಸೇರುತ್ತವೆ. ಹಳೆಯ backup file ಗಳೂ ತೆರೆಯುತ್ತವೆ.
 
-ಹಂತಗಳು: Dashboard, AI Story, 3D Character Studio, 3D Film Studio, Converter, Player ಆಗಿವೆ. Animation, Generator ಮತ್ತು Export ಈಗ 2D engine ಬಳಸುತ್ತವೆ. VR ತೆಗೆಯಲಾಗಿದೆ.
+ಹಂತಗಳು: Dashboard, AI Story, 3D Character Studio, 3D Film Studio, 3D Animation Studio, Converter, Player ಆಗಿವೆ. 2D animation, Generator ಮತ್ತು Export ಈಗ 2D engine ಬಳಸುತ್ತವೆ. VR ತೆಗೆಯಲಾಗಿದೆ.
 
 ## 3D characters (`app/src/human.ts`, `lib/humans/`, `tools/humans/`)
 
@@ -79,3 +80,12 @@ A story becomes a film: scenes, people, animals, camera, voice and subtitles joi
 - Watching: the page can follow behind an actor or look through their eyes. PNG, MP4 and GLB always use the film camera.
 - `animal.ts`, `lib/animals/` and `tools/animals/build.py`: the earlier 17 animals. The studio does not use them now.
 - MP4 is made by `js/export.js` (WebCodecs) on the user's own device. It needs a new Chrome or Edge.
+
+## 3D animation (`app/src/motion.ts`, `app/src/movestage.ts`, `app/src/capture.ts`)
+
+The user makes own movements for people and animals on a timeline: ready movements with soft changes between them, own poses, faces, speech and places. Everything runs in the browser.
+
+- `motion.ts`: what a movement is, how it is played, pulling a hand or foot (two-bone IK), ready poses, saving. Movements are kept in the browser, are part of the backup and appear with ★ in the 3D Film Studio.
+- People (cartoon or lifelike) and animals are the same ones as in the 3D film, so a movement looks the same in both. Animal poses saved with the earlier animals are read with the new bone names.
+- `movestage.ts`: the stage with joints to pull, frames for the MP4, Blender file (GLB) with the movement inside.
+- `capture.ts`: movement from the user's own video (MediaPipe, on the device, first 60 seconds, one person, no fingers or face) or from a BVH file.
