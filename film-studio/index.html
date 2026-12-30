@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="kn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZKMAP Film Studio</title>
+<meta name="claude:search" content="A browser film studio that turns a typed story in Kannada or English into an animated cartoon film. You type a story, it splits it into scenes, finds the characters and places, draws and animates them with subtitles and music, and records the film as a video file. A second tab prepares shot prompts and a character sheet for running realistic open-source video models on your own GPU. Story-to-video, storyboard, cartoon maker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Tamma+2:wght@500;700&family=Noto+Sans+Kannada:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1>ZKMAP Film Studio</h1>
+    <p>ಕಥೆ ಬರೆಯಿರಿ, ಚಿತ್ರ ಸಿದ್ಧ · Write a story, get a film</p>
+  </div>
+  <div class="seg" role="tablist" aria-label="Studio mode">
+    <button id="tabAnim" role="tab" aria-selected="true">Animation</button>
+    <button id="tabReal" role="tab" aria-selected="false">Realistic</button>
+  </div>
+</header>
+
+<main>
+  <section class="stage">
+    <div class="player">
+      <canvas id="screen" width="1280" height="720" aria-label="Film preview"></canvas>
+      <div class="bar"><div id="prog"></div></div>
+      <div class="controls">
+        <button id="btnPlay" class="primary">▶ Play film</button>
+        <button id="btnStop">■ Stop</button>
+        <button id="btnRec">● Record video</button>
+        <label class="chk"><input type="checkbox" id="optMusic" checked> Music</label>
+        <label class="chk"><input type="checkbox" id="optVoice" checked> Narration voice</label>
+        <span id="clock" class="muted">0:00 / 0:00</span>
+      </div>
+      <p id="note" class="note" role="status"></p>
+      <video id="outVideo" controls hidden></video>
+    </div>
+
+    <div class="write">
+      <label for="title">Film title · ಶೀರ್ಷಿಕೆ</label>
+      <input id="title" type="text" value="ನರಿ ಮತ್ತು ಕಾಗೆ">
+      <label for="story">Story · ಕಥೆ</label>
+      <textarea id="story" rows="11"></textarea>
+      <div class="row">
+        <button id="btnMake" class="primary">✦ Make scenes</button>
+        <button id="btnSampleKn">Kannada sample</button>
+        <button id="btnSampleEn">English sample</button>
+      </div>
+      <p class="muted small">Tip: put each scene in its own paragraph. Write dialogue in quotes, “like this”. Name a character with ಎಂಬ (ರಾಮು ಎಂಬ ಹುಡುಗ) or “a boy named Ramu”.</p>
+    </div>
+  </section>
+
+  <section id="animPanel">
+    <h2>Cast · ಪಾತ್ರಗಳು</h2>
+    <p class="muted small">Found in your story. Change a name, type or colour and the film updates.</p>
+    <div id="cast" class="cast"></div>
+
+    <h2>Scenes · ದೃಶ್ಯಗಳು</h2>
+    <div id="scenes" class="scenes"></div>
+
+    <div class="row">
+      <button id="btnSave">Save project file</button>
+      <label class="filebtn">Open project file<input type="file" id="fileOpen" accept=".json,application/json"></label>
+    </div>
+  </section>
+
+  <section id="realPanel" hidden>
+    <h2>Realistic, actor-like video</h2>
+    <p class="lead">This part can't run inside a web page. Realistic video comes from open-source video models that run on a graphics card (GPU). The studio prepares everything those models need from your story: one shot prompt per scene and a fixed look for every character, so the same “actor” appears in every shot.</p>
+
+    <div class="routes" id="routes"></div>
+
+    <h3>Character sheet</h3>
+    <div id="sheet" class="sheet"></div>
+
+    <h3>Shot prompts</h3>
+    <div id="shots" class="shots"></div>
+    <div class="row">
+      <button id="btnCopyPrompts" class="primary">Copy all prompts</button>
+      <button id="btnSavePack">Save prompt pack</button>
+    </div>
+    <p class="muted small">Make fictional actors only. Using a real person's face or voice without their consent can be illegal.</p>
+  </section>
+</main>
+
+<footer class="foot">Runs fully in your browser. No paid AI service, no API key. Your story stays on this device.</footer>
+
+<script src="js/lexicon.js"></script>
+<script src="js/parser.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/characters.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/realistic.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
