@@ -1,10 +1,11 @@
 // A 3D person built in the browser from the CC0 MakeHuman data in lib/humans (see tools/humans).
 // Every body shape is one mesh plus small stored changes, so face, age and clothes always fit together.
+import { lit } from './look';
 import * as THREE from 'three';
 
 export interface Spec {
   id: string; name: string; sex: number; age: number; height: number; weight: number; muscle: number; race: [number, number, number]; face: Record<string, number>;
-  skin: number; eyes: string; brows: number; lips: number; hair: string; hairColor: string; beard: string; outfit: string; cloth: Record<string, Paint>; extras: string[]; feet: string;
+  skin: number; eyes: string; brows: number; lips: number; hair: string; hairColor: string; beard: string; outfit: string; cloth: Record<string, Paint>; extras: string[]; feet: string; /** a cartoon figure instead of a lifelike one */ toon?: boolean;
 }
 export interface Paint { color: string; edge?: string; print?: string }
 interface Pack { meta: Record<string, any>; a: Record<string, any> }
@@ -61,7 +62,7 @@ const canvas = (w: number, h = w) => { const c = document.createElement('canvas'
 const lin = (x: number) => (x /= 255, x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
 const TONES = ['#f0cfb4', '#ddb08c', '#c8946c', '#ab7650', '#8d5a3a', '#6b4129', '#4a2c1d'];
 export const toneOf = (x: number) => { const p = Math.max(0, Math.min(1, x)) * (TONES.length - 1), i = Math.min(TONES.length - 2, Math.floor(p)); return new THREE.Color(TONES[i]).lerp(new THREE.Color(TONES[i + 1]), p - i); };
-function texture(c: HTMLCanvasElement | ImageBitmap, srgb = true, tile = 0) {
+export function texture(c: HTMLCanvasElement | ImageBitmap, srgb = true, tile = 0) {
   const t = new THREE.Texture(c as never); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = tile ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; if (tile) t.repeat.set(1 / tile, 1 / tile); if (c instanceof ImageBitmap) t.flipY = false; t.needsUpdate = true; return t;
 }
 // image bitmaps cannot be flipped by WebGL, a canvas can
@@ -85,7 +86,7 @@ async function tinted(n: string, color: string, gain = 1) { // light and shade f
 let weave: HTMLCanvasElement | null = null;
 function weavePic() { if (weave) return weave; const c = canvas(128), x = c.getContext('2d')!, d = x.createImageData(128, 128); for (let i = 0; i < 128 * 128; i++) { const a = i % 128, b = i >> 7, q = 128 + 60 * Math.sin(a * Math.PI / 4) * (((b >> 3) + (a >> 3)) % 2 ? 1 : 0.2) + 60 * Math.sin(b * Math.PI / 4) * (((b >> 3) + (a >> 3)) % 2 ? 0.2 : 1) + (Math.random() - 0.5) * 40; d.data.set([q, q, q, 255], i * 4); } x.putImageData(d, 0, 0); return (weave = c); }
 export const PRINTS: Record<string, string> = { plain: 'ಸರಳ', stripes: 'ಗೆರೆ', checks: 'ಚೌಕಳಿ', butta: 'ಬುಟ್ಟಾ', flowers: 'ಹೂವು', dots: 'ಚುಕ್ಕೆ' };
-function print(kind: string, color: string, edge: string) { // one tile is 2 dm wide
+export function print(kind: string, color: string, edge: string) { // one tile is 2 dm wide
   const N = 512, c = canvas(N), x = c.getContext('2d')!; x.fillStyle = color; x.fillRect(0, 0, N, N); x.fillStyle = edge; x.strokeStyle = edge;
   const at = (f: (a: number, b: number) => void, n: number) => { for (let i = -1; i <= n; i++) for (let j = -1; j <= n; j++) f((i + (j & 1 ? 0.5 : 0)) * N / n, (j + 0.5) * N / n); };
   if (kind === 'stripes') for (let i = 0; i < 8; i++) { x.globalAlpha = 0.75; x.fillRect(i * 64 + 26, 0, 9, N); }
@@ -168,7 +169,7 @@ export class Human {
     const src = base.a.src as Uint16Array, all = base.a.tri as Uint16Array, keep: number[] = []; for (let i = 0; i < all.length; i += 3) if (!(gone[src[all[i]]] && gone[src[all[i + 1]]] && gone[src[all[i + 2]]])) keep.push(all[i], all[i + 1], all[i + 2]);
     const buv = Float32Array.from(base.a.uv as Uint16Array, (x) => x / 65535), bsi = new Uint8Array(src.length * 4), bsw = new Uint8Array(src.length * 4); for (let i = 0; i < src.length; i++) for (let k = 0; k < 4; k++) { bsi[i * 4 + k] = base.a.si[src[i] * 4 + k]; bsw[i * 4 + k] = base.a.sw[src[i] * 4 + k]; }
     const sm = new THREE.MeshPhysicalMaterial({ map: skin.t, roughness: 0.52, bumpMap: skin.t, bumpScale: 0.6, specularIntensity: 0.45, sheen: 0.25, sheenRoughness: 0.5, sheenColor: new THREE.Color('#ff9a7a').multiply(toneOf(spec.skin)) });
-    make('body', v, new Uint16Array(keep), src, buv, bsi, bsw, [], [sm], (d) => d);
+    lit(sm, 'skin'); make('body', v, new Uint16Array(keep), src, buv, bsi, bsw, [], [sm], (d) => d);
     const shapes = ps.map((p) => hang(p, v)), at = (k: string) => (names.includes(k) ? shapes[names.indexOf(k)] : null);
     // sewn clothes: spread the change from the body they were sewn on, so that no edge shows where they hang on different parts
     ps.forEach((p, i) => { const g = p.meta.sewn; if (g === undefined) return; const P = shapes[i], O = hang(p, plain(base, g)), n = P.length / 3, cnt = new Float32Array(n), t = p.a.tri as Uint16Array, sr = p.a.src as Uint16Array; let D = new Float32Array(P.length); for (let j = 0; j < D.length; j++) D[j] = P[j] - O[j]; for (let j = 0; j < t.length; j++) cnt[sr[t[j]]] += 2; for (let z = 0; z < 14; z++) { const E = new Float32Array(D.length); for (let j = 0; j < t.length; j += 3) { const a = sr[t[j]] * 3, b = sr[t[j + 1]] * 3, c = sr[t[j + 2]] * 3; for (let q = 0; q < 3; q++) { const x = D[a + q], y = D[b + q], w = D[c + q]; E[a + q] += y + w; E[b + q] += x + w; E[c + q] += x + y; } } for (let j = 0; j < D.length; j++) { const c = cnt[(j / 3) | 0]; if (c) D[j] = E[j] / c; } } for (let j = 0; j < P.length; j++) P[j] = O[j] + D[j]; });
@@ -187,7 +188,7 @@ if (/^(panche|raitha|saree|langa|pallu|dupatta|towel|kurta|kameez|frock|blouse|c
   }
 
   private async paint(k: string, s: Spec): Promise<THREE.Material[]> {
-    const M = (o: THREE.MeshPhysicalMaterialParameters) => new THREE.MeshPhysicalMaterial({ roughness: 0.8, side: THREE.DoubleSide, ...o }), T = async (n: string) => texture(flat(await pic(n)));
+    const M = (o: THREE.MeshPhysicalMaterialParameters) => lit(new THREE.MeshPhysicalMaterial({ roughness: 0.8, side: THREE.DoubleSide, ...o }), /^(hair-|tache|beard)/.test(k) ? 'hair' : 'cloth'), T = async (n: string) => texture(flat(await pic(n)));
     const cards = (map: THREE.Texture, o = {}) => M({ map, alphaTest: 0.32, roughness: 0.42, specularIntensity: 0.4, ...o });
     if (k.startsWith('hair-')) return [cards(texture(await tinted(HAIRPIC[k] || k, s.hairColor, 1.45)), { alphaToCoverage: true, sheen: 0.35, sheenRoughness: 0.35, sheenColor: new THREE.Color(s.hairColor).lerp(new THREE.Color('#ffffff'), 0.25) })];
     if (/^(tache|beard)/.test(k)) return [cards(texture(await tinted('strands', s.hairColor, 1.4)), { alphaToCoverage: true, alphaTest: 0.2, roughness: 0.75 })];
@@ -218,6 +219,8 @@ export const FEEL: Record<string, string> = { none: 'ಸಹಜ', smile: 'ನಗ�
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4();
 const smooth = (x: number) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 
+/** steps in radians a second */
+export const PACE = (toon: boolean, run: boolean) => (toon ? (run ? 11.5 : 7.6) : run ? 9.5 : 5.4);
 export function pose(h: Human, move: string, t: number, feel = 'none', talk: number | Record<string, number> = 0) {
   const B = h.bones, R = h.rest; if (!B.Root) return; for (const b of Object.values(B)) b.quaternion.identity(); B.Root.position.copy(R.Root); h.root.position.y = 0;
   const turn = (b: string, ax: V3, a: number) => B[b].quaternion.premultiply(q1.setFromAxisAngle(ax, a)), dir = (a: string, b: string) => R[b].clone().sub(R[a]).normalize(), wide = /panche|saree|langa|frock|raitha/.test(h.spec.outfit), br = Math.sin(t * 1.7);
@@ -239,26 +242,26 @@ export function pose(h: Human, move: string, t: number, feel = 'none', talk: num
     turnW('upperarm_' + s, aim('upperarm_' + s, 'lowerarm_' + s, el.clone().sub(a))); B['upperarm_' + s].updateMatrixWorld(true); turnW('lowerarm_' + s, aim('lowerarm_' + s, 'hand_' + s, end.sub(el))); B['lowerarm_' + s].updateMatrixWorld(true);
     if (fing && palmTo) { const f0 = dir('hand_' + s, 'middle_01_' + s), p0 = f0.clone().cross(R['index_01_' + s].clone().sub(R['pinky_01_' + s])).multiplyScalar(s === 'l' ? 1 : -1).normalize(), basis = (m: THREE.Matrix4, f: V3, p: V3) => { const c2 = f.clone().cross(p).normalize(); return m.makeBasis(f, c2.clone().cross(f), c2); }; basis(m1, f0, p0); basis(m2, fing.clone().normalize(), palmTo.clone()); turnW('hand_' + s, rq.clone().multiply(new THREE.Quaternion().setFromRotationMatrix(m2.multiply(m1.transpose())))); }
   };
-  const S = h.tall, sh = R.upperarm_l, chest = R.spine_03.y + 0.02 * S, long = R.lowerarm_l.distanceTo(R.upperarm_l) + R.hand_l.distanceTo(R.lowerarm_l);
+  const T = !!h.spec.toon, S = T ? h.tall * 0.62 : h.tall, sh = R.upperarm_l, chest = R.spine_03.y + 0.02 * S, long = R.lowerarm_l.distanceTo(R.upperarm_l) + R.hand_l.distanceTo(R.lowerarm_l);
   both((s, k) => turn('clavicle_' + s, Z, -k * 0.1)); /* shoulders down, so that the upper arm turns less */
   /** an arm hanging from the shoulder, swung forward by an angle */
   const loose = (s: string, k: number, a: number, len = 0.985) => { h.root.updateMatrixWorld(true); const p = h.root.worldToLocal(world('upperarm_' + s)), L = long * len; reach(s, new THREE.Vector3(p.x + k * L * (wide ? 0.21 : 0.19), p.y - L * Math.cos(a) * 0.99, p.z + L * Math.sin(a)), new THREE.Vector3(k * 0.45, 0, -1), new THREE.Vector3(-k * 0.02, -Math.cos(a + 0.12), Math.sin(a + 0.12)), new THREE.Vector3(-k, 0, -0.25).normalize()); };
   both((s, k) => { turn('thigh_' + s, Z, -k * 0.055); turn('foot_' + s, Z, k * 0.055); }); turn('spine_02', X, 0.012 * br); turn('spine_03', X, 0.018 * br); const out = wide ? 0.2 : 0.15;
   const run0 = move === 'run', legs = (l: number, w: number, lift: number) => both((s, k) => { const p = t * w + (k > 0 ? 0 : Math.PI), a = Math.sin(p) * l; turn('thigh_' + s, X, -a - lift * 0.3); turn('calf_' + s, X, lift * (0.1 + 0.9 * smooth(0.15 + 0.85 * Math.cos(p + (run0 ? 0.1 : 0.4))))); turn('foot_' + s, X, -0.15 * Math.sin(p + 0.6)); });
   if (move === 'walk' || move === 'run') {
-    const run = move === 'run', w = run ? 9.5 : 5.4, l = (run ? 0.66 : 0.42) * (wide ? 0.72 : 1); legs(l, w, run ? 1.5 : 0.75); turn('spine_01', X, run ? 0.2 : 0.04); turn('spine_02', Y, Math.sin(t * w) * 0.09); turn('pelvis', Y, -Math.sin(t * w) * 0.07); turn('pelvis', Z, Math.cos(t * w) * 0.03); turn('neck_01', X, run ? -0.12 : -0.02);
+    const run = move === 'run', w = PACE(T, run), l = (run ? 0.66 : 0.42) * (wide ? 0.72 : 1); legs(l, w, run ? 1.5 : 0.75); turn('spine_01', X, run ? 0.2 : 0.04); turn('spine_02', Y, Math.sin(t * w) * 0.09); turn('pelvis', Y, -Math.sin(t * w) * 0.07); turn('pelvis', Z, Math.cos(t * w) * 0.03); turn('neck_01', X, run ? -0.12 : -0.02);
     both((s, k) => { const a = -Math.sin(t * w + (k > 0 ? 0 : Math.PI)); if (run) arm(s, k, -a * 0.8, 1.45, out); else loose(s, k, 0.08 + a * 0.4, 0.975 - 0.03 * Math.max(0, a)); fingers(s, run ? 0.75 : 0.25); });
   } else if (move === 'sit') { both((s, k) => { turn('thigh_' + s, X, -1.5); turn('thigh_' + s, Y, k * 0.05); turn('calf_' + s, X, 1.5); fingers(s, 0.2); }); turn('spine_01', X, -0.03); } else {
     const sw = Math.sin(t * 0.8) * 0.02; turn('pelvis', Z, sw); both((s) => turn('thigh_' + s, Z, -sw)); turn('spine_02', Z, -sw); if (move === 'sad') { turn('spine_02', X, 0.1); turn('spine_03', X, 0.16); turn('neck_01', X, 0.24); turn('head', X, 0.18 + 0.02 * br); }
     both((s, k) => { loose(s, k, 0.06 + 0.01 * br); fingers(s, 0.24); });
   }
   if (move === 'namaste') { const o = 0.012 * S / 1.7, z = sh.z + 0.19 * S; both((s, k) => { reach(s, new THREE.Vector3(k * o * 2.1, chest - 0.02 * S, z), new THREE.Vector3(k, -0.55, -0.1), new THREE.Vector3(0, 1, 0.18), new THREE.Vector3(-k, 0, 0)); fingers(s, -0.46); }); turn('neck_01', X, 0.1 + 0.08 * smooth(Math.sin(t * 1.3))); }
-  if (move === 'wave') { const a = Math.sin(t * 7) * 0.28; reach('r', new THREE.Vector3(-sh.x - 0.1 * S - a * 0.09 * S, sh.y + 0.17 * S, sh.z + 0.1 * S), new THREE.Vector3(-0.8, -1, 0), new THREE.Vector3(-a, 1, 0.05), new THREE.Vector3(0, 0, 1)); B.lowerarm_r.updateMatrixWorld(true); for (const f of ['index', 'middle', 'ring', 'pinky']) for (const j of ['01', '02', '03']) B[`${f}_${j}_r`].quaternion.identity(); }
+  if (move === 'wave') { const a = Math.sin(t * 7) * 0.28; reach('r', new THREE.Vector3(-sh.x - (T ? 0.3 : 0.1) * S - a * 0.09 * S, sh.y + (T ? 0.1 : 0.17) * S, sh.z + 0.1 * S), new THREE.Vector3(-0.8, -1, 0), new THREE.Vector3(-a, 1, 0.05), new THREE.Vector3(0, 0, 1)); B.lowerarm_r.updateMatrixWorld(true); for (const f of ['index', 'middle', 'ring', 'pinky']) for (const j of ['01', '02', '03']) B[`${f}_${j}_r`].quaternion.identity(); }
   if (move === 'talk') { const g = 0.5 + 0.5 * Math.sin(t * 1.9), u = 0.5 + 0.5 * Math.sin(t * 1.3 + 1); reach('r', new THREE.Vector3(-sh.x * 0.95 - 0.05 * S * g, chest - 0.13 * S + 0.07 * S * g, sh.z + 0.2 * S), new THREE.Vector3(-0.6, -1, -0.5), new THREE.Vector3(0.35 - 0.3 * g, 0.45, 1), new THREE.Vector3(0.6, 0.5 * g + 0.2, -0.1).normalize()); if (u > 0.02) reach('l', new THREE.Vector3(sh.x * 0.9 + 0.04 * S * u, chest - 0.2 * S + 0.05 * S * u, sh.z + 0.17 * S), new THREE.Vector3(0.6, -1, -0.5), new THREE.Vector3(-0.3, 0.3, 1), new THREE.Vector3(-0.6, 0.4, -0.1).normalize()); turn('head', Y, Math.sin(t * 0.9) * 0.1); turn('head', X, Math.sin(t * 2.3) * 0.04); }
   if (move === 'sit') both((s, k) => { h.root.updateMatrixWorld(true); const kn = h.root.worldToLocal(world('calf_' + s)); reach(s, new THREE.Vector3(kn.x + k * 0.01, kn.y + 0.075 * S / 1.7 + 0.015, kn.z - 0.11 * S / 1.7), new THREE.Vector3(k, -0.3, -0.8), new THREE.Vector3(-k * 0.12, -0.12, 1), new THREE.Vector3(0, -1, 0)); });
-  if (move === 'jump') { const p = (t * 0.95) % 1, c = p < 0.3 ? smooth(p / 0.3) : p < 0.4 ? 1 - (p - 0.3) / 0.1 : p < 0.72 ? 0 : Math.sin((p - 0.72) / 0.28 * Math.PI) * 0.7; both((s, k) => { turn('thigh_' + s, X, -0.85 * c); turn('calf_' + s, X, 1.5 * c); turn('foot_' + s, X, p > 0.36 && p < 0.7 ? 0.5 : -0.65 * c); const a = p > 0.3 && p < 0.75 ? 1 : 0; if (a) reach(s, new THREE.Vector3(k * (sh.x + 0.13 * S), sh.y + 0.2 * S, sh.z + 0.1 * S), new THREE.Vector3(k, -0.4, -0.5), new THREE.Vector3(0, 1, 0.1), new THREE.Vector3(-k, 0, 0.2).normalize()); }); turn('spine_02', X, 0.35 * c); }
-  if (move === 'dance') { const w = t * 5.2, a = Math.sin(w), b = Math.sin(w / 2); turn('pelvis', Z, 0.09 * a); turn('pelvis', Y, 0.16 * b); turn('spine_02', Z, -0.13 * a); turn('spine_03', Y, -0.2 * b); turn('head', Z, 0.1 * a); both((s, k) => { const u = Math.max(0, k * a); turn('thigh_' + s, X, -0.5 * u); turn('thigh_' + s, Z, k * 0.1); turn('calf_' + s, X, 0.95 * u); const q = 0.5 + 0.5 * Math.sin(w / 2 + (k > 0 ? 0 : Math.PI)); reach(s, new THREE.Vector3(k * (sh.x + (0.2 - 0.06 * q) * S), sh.y - 0.1 * S + 0.3 * S * q, sh.z + 0.14 * S), new THREE.Vector3(k, -0.7, -0.3), new THREE.Vector3(-k * 0.4 * q, 1, 0.2), new THREE.Vector3(-k * 0.2, 0.1, 1).normalize()); }); }
-  if (move === 'sleep') { turn('Root', X, -Math.PI / 2); turn('head', Y, 0.25); both((s, k) => { turn('thigh_' + s, Z, k * 0.05); turn('foot_' + s, X, 0.5); }); h.root.updateMatrixWorld(true); const y0 = h.root.getWorldPosition(new THREE.Vector3()).y; h.root.position.y = y0 + 0.068 * S - world('pelvis').y; h.look({ blink: 1 }); return; }
+  if (move === 'jump') { const p = (t * 0.95) % 1, c = p < 0.3 ? smooth(p / 0.3) : p < 0.4 ? 1 - (p - 0.3) / 0.1 : p < 0.72 ? 0 : Math.sin((p - 0.72) / 0.28 * Math.PI) * 0.7; both((s, k) => { turn('thigh_' + s, X, -0.85 * c); turn('calf_' + s, X, 1.5 * c); turn('foot_' + s, X, p > 0.36 && p < 0.7 ? 0.5 : -0.65 * c); const a = p > 0.3 && p < 0.75 ? 1 : 0; if (a) reach(s, new THREE.Vector3(k * (sh.x + (T ? 0.32 : 0.13) * S), sh.y + (T ? 0.1 : 0.2) * S, sh.z + 0.1 * S), new THREE.Vector3(k, -0.4, -0.5), new THREE.Vector3(0, 1, 0.1), new THREE.Vector3(-k, 0, 0.2).normalize()); }); turn('spine_02', X, 0.35 * c); }
+  if (move === 'dance') { const w = t * 5.2, a = Math.sin(w), b = Math.sin(w / 2); turn('pelvis', Z, 0.09 * a); turn('pelvis', Y, 0.16 * b); turn('spine_02', Z, -0.13 * a); turn('spine_03', Y, -0.2 * b); turn('head', Z, 0.1 * a); both((s, k) => { const u = Math.max(0, k * a); turn('thigh_' + s, X, -0.5 * u); turn('thigh_' + s, Z, k * 0.1); turn('calf_' + s, X, 0.95 * u); const q = 0.5 + 0.5 * Math.sin(w / 2 + (k > 0 ? 0 : Math.PI)); reach(s, new THREE.Vector3(k * (sh.x + (T ? 0.3 : 0.2 - 0.06 * q) * S), sh.y - 0.1 * S + (T ? 0.18 : 0.3) * S * q, sh.z + 0.14 * S), new THREE.Vector3(k, -0.7, -0.3), new THREE.Vector3(-k * 0.4 * q, 1, 0.2), new THREE.Vector3(-k * 0.2, 0.1, 1).normalize()); }); }
+  if (move === 'sleep') { turn('Root', X, -Math.PI / 2); turn('head', Y, 0.25); both((s, k) => { turn('thigh_' + s, Z, k * 0.05); turn('foot_' + s, X, 0.5); }); h.root.updateMatrixWorld(true); const y0 = h.root.getWorldPosition(new THREE.Vector3()).y; h.root.position.y = y0 + (T ? 0.125 : 0.068) * S - world('pelvis').y; if (T) { turn('neck_01', X, 0.42); turn('head', X, 0.1); } h.look({ blink: 1 }); return; }
   // stand on the floor
   h.root.updateMatrixWorld(true); const ground = h.root.getWorldPosition(new THREE.Vector3()).y; let low = 1e9; both((s) => { const f = world('foot_' + s).y - (R['foot_' + s].y - h.floor), b = world('ball_' + s).y - (R['ball_' + s].y - h.floor); low = Math.min(low, f, b); }); if (move !== 'sit') low = Math.min(low, ground + h.floor + (move === 'run' ? 0.085 : 0.045) * S / 1.7); h.root.position.y = ground - low; if (move === 'jump') { const p = (t * 0.95) % 1; if (p > 0.36 && p < 0.72) h.root.position.y += 0.4 * S / 1.7 * Math.sin((p - 0.36) / 0.36 * Math.PI); }
   // face

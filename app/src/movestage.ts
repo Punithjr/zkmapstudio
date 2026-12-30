@@ -2,12 +2,13 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { Animal } from './animal';
+import { Beast } from './beast';
 import type { Actor } from './film';
 import { hat } from './filmstage';
-import { Human, stool, type Spec } from './human';
+import { stool, type Spec } from './human';
 import { bonesOf, handlesOf, loadCaps, perform, pull, turnsNow, total, type Body, type Handle, type Motion } from './motion';
 import { all } from './people';
+import { person } from './toon';
 
 export const BACKS: Record<string, [string, string]> = { studio: ['Studio', '#2b3558'], white: ['ಬಿಳಿ', '#f2f3f5'], green: ['ಹಸಿರು (green screen)', '#00b140'], black: ['ಕಪ್ಪು', '#08090d'] };
 type Clips = Map<string, { env: number[] }>;
@@ -23,11 +24,11 @@ export class MoveStage {
   }
   setBack(k: string) { this.back = k; this.scene.background = new THREE.Color(BACKS[k][1]); this.grid.visible = k === 'studio'; }
   size() { const w = this.box.clientWidth, h = this.box.clientHeight; if (!w || !h) return; this.r.setSize(w, h); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
-  view(k: string) { const x = this.was.x, z = this.was.z, H = this.h, span = k === 'face' ? H * 0.24 : H * (this.body?.beast ? 1.9 : 1.32), y = k === 'face' ? H * 0.91 : H * 0.5, d = Math.max(span, span * (this.body?.beast ? 1 : 0.8) / this.cam.aspect) / 2 / Math.tan(this.cam.fov * Math.PI / 360) + 0.2, a = k === 'side' ? Math.PI / 2 : k === 'back' ? Math.PI : 0.22; this.orbit.target.set(x, y, z); this.cam.position.set(x + Math.sin(a) * d, y + d * 0.08, z + Math.cos(a) * d); this.orbit.update(); this.onView(); }
+  view(k: string) { const x = this.was.x, z = this.was.z, H = this.h, toon = !!this.body?.man?.spec.toon, span = k === 'face' ? H * (toon ? 0.62 : 0.24) : H * (this.body?.beast ? 1.9 : 1.32), y = k === 'face' ? H * (toon ? 0.75 : 0.91) : H * 0.5, d = Math.max(span, span * (this.body?.beast ? 1 : 0.8) / this.cam.aspect) / 2 / Math.tan(this.cam.fov * Math.PI / 360) + 0.2, a = k === 'side' ? Math.PI / 2 : k === 'back' ? Math.PI : 0.22; this.orbit.target.set(x, y, z); this.cam.position.set(x + Math.sin(a) * d, y + d * 0.08, z + Math.cos(a) * d); this.orbit.update(); this.onView(); }
   /** brings the person or animal in; the last call wins */
   async show(a: Actor): Promise<boolean> {
-    const spec: Spec | undefined = a.kind === 'man' ? all().find((p) => p.spec.id === a.ref)?.spec || a.spec : undefined, key = spec ? JSON.stringify([spec, a.hat]) : a.ref, me = ++this.n; if (key === this.key && this.body) return true;
-    const go = async () => { if (me !== this.n) return false; let b: Body, h: number; if (spec) { const m = new Human(spec); await m.build(spec); hat(m, a.hat || 'none'); b = { man: m, stool: stool() }; h = m.tall; } else { const x = await new Animal(a.ref).build(); b = { beast: x }; h = Math.max(x.h, x.rest.head.y); } if (me !== this.n) { b.man?.dispose(); b.beast?.dispose(); return false; } const first = !this.body || Math.abs(this.h - h) > 0.25; this.drop(); this.body = b; this.h = h; this.key = key; this.hold.add((b.man || b.beast!).root); if (b.stool) this.hold.add(b.stool); this.list = handlesOf(b); this.dots.clear(); for (const q of this.list) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot(), depthTest: false, sizeAttenuation: false, transparent: true, toneMapped: false })); s.userData.h = q; this.dots.add(s); } this.was.set(0, 0, 0); if (first) this.view('full'); return true; };
+    const spec: Spec | undefined = a.kind === 'man' ? all().find((p) => p.spec.id === a.ref)?.spec || a.spec : undefined, key = spec ? JSON.stringify([spec, a.hat]) : a.ref + (a.coat || ''), me = ++this.n; if (key === this.key && this.body) return true;
+    const go = async () => { if (me !== this.n) return false; let b: Body, h: number; if (spec) { const m = person(spec); await m.build(spec); hat(m, a.hat || 'none'); b = { man: m, stool: stool() }; h = m.tall; } else { const s = { kind: a.ref, size: 1, color: a.coat || '' }, x = new Beast(s); await x.build(s); b = { beast: x }; h = x.h; } if (me !== this.n) { b.man?.dispose(); b.beast?.dispose(); return false; } const first = !this.body || Math.abs(this.h - h) > 0.25; this.drop(); this.body = b; this.h = h; this.key = key; this.hold.add((b.man || b.beast!).root); if (b.stool) this.hold.add(b.stool); this.list = handlesOf(b); this.dots.clear(); for (const q of this.list) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot(), depthTest: false, sizeAttenuation: false, transparent: true, toneMapped: false })); s.userData.h = q; this.dots.add(s); } this.was.set(0, 0, 0); if (first) this.view('full'); return true; };
     const p = this.busy.then(go, go); this.busy = p.catch(() => {}); return p;
   }
   private drop() { const b = this.body; if (!b) return; b.man?.dispose(); b.beast?.dispose(); (b.man || b.beast!).root.removeFromParent(); b.stool?.removeFromParent(); this.body = null; }

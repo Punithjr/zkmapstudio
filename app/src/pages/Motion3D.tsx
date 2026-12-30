@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as RPE } from 'react';
 import * as THREE from 'three';
-import { ANIMALS } from '../animal';
 import { fromBvh, fromVideo, LONGEST } from '../capture';
-import { actorOf, movesOf, PARTS, VOICES, type Clip } from '../film';
+import { actorOf, ANIMALS, movesOf, PARTS, VOICES, type Clip } from '../film';
 import { FEEL } from '../human';
 import * as M from '../motion';
 import type { Motion } from '../motion';

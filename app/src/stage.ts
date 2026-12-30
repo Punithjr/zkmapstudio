@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { clip, Human, pose, seat, stool, type Spec } from './human';
+import { clip, PACE, type Human, pose, seat, stool, type Spec } from './human';
+import { person } from './toon';
 
 export class Stage {
   r: THREE.WebGLRenderer; scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(28, 1, 0.05, 40); orbit: OrbitControls; man: Human | null = null; move = 'stand'; feel = 'none'; view = 'full'; paused = false;
@@ -19,9 +20,9 @@ export class Stage {
   }
   size() { const w = this.box.clientWidth, h = this.box.clientHeight; if (!w || !h) return; this.r.setSize(w, h); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.frame(this.view, true); }
   async show(s: Spec) {
-    const first = !this.man, m = this.man || new Human(s), tall = m.tall; if (!(await m.build(s))) return false; if (first) { this.man = m; this.scene.add(m.root); } this.tick(performance.now()); if (first || Math.abs(tall - m.tall) > 0.004) this.frame(this.view, first); return true;
+    const was = this.man, same = was && !!was.spec.toon === !!s.toon, first = !same, m = same ? was : person(s), tall = m.tall; if (!(await m.build(s))) return false; if (first) { this.man = m; this.scene.add(m.root); was?.dispose(); } this.tick(performance.now()); if (first || Math.abs(tall - m.tall) > 0.004) this.frame(this.view, first); return true;
   }
-  where(v: string) { const m = this.man; if (!m) return null; const H = m.tall, eye = m.eye.y - m.floor, face = v === 'face', half = v === 'half', c = face ? eye - 0.012 * H : half ? H * 0.74 : H * 0.5, span = face ? 0.36 : half ? H * 0.62 : H * 1.16, need = Math.max(span, (face ? 0.3 : half ? 0.75 : 0.95) / this.cam.aspect), d = need / 2 / Math.tan(this.cam.fov * Math.PI / 360) + (face ? 0.1 : 0.15); return { t: new THREE.Vector3(0, c, face ? 0.05 : 0), p: new THREE.Vector3(d * 0.24, c + d * 0.03, d * 0.97) }; }
+  where(v: string) { const m = this.man; if (!m) return null; const H = m.tall, eye = m.eye.y - m.floor, toon = !!m.spec.toon, face = v === 'face', half = v === 'half', c = toon && (face || half) ? H * (face ? 0.75 : 0.66) : face ? eye - 0.012 * H : half ? H * 0.74 : H * 0.5, span = toon && face ? H * 0.62 : face ? 0.36 : half ? H * (toon ? 0.82 : 0.62) : H * 1.16, need = Math.max(span, (toon && face ? H * 0.5 : face ? 0.3 : half ? 0.75 : 0.95) / this.cam.aspect), d = need / 2 / Math.tan(this.cam.fov * Math.PI / 360) + (face ? 0.1 : 0.15); return { t: new THREE.Vector3(0, c, face ? 0.05 : 0), p: new THREE.Vector3(d * 0.24, c + d * 0.03, d * 0.97) }; }
   frame(v: string, now = false) { this.view = v; const g = this.where(v); if (!g) return; if (now) { this.cam.position.copy(g.p); this.orbit.target.copy(g.t); this.goal = null; this.orbit.update(); } else this.goal = g; }
   private tick(n: number) { if (this.man) { pose(this.man, this.move, (n - this.t0) / 1000, this.feel); this.seat(); } }
   seat() { seat(this.man!, this.stool, this.move); }
@@ -39,7 +40,7 @@ export class Stage {
   async glb(name: string): Promise<Blob> {
     const { GLTFExporter } = await import('three/examples/jsm/exporters/GLTFExporter.js'); if (!this.man) throw new Error('ಪಾತ್ರ ಇನ್ನೂ ತೆರೆದಿಲ್ಲ.'); this.paused = true; const y = this.man.root.position.y;
     try {
-      const clips = [clip(this.man, 'stand', 4), clip(this.man, 'walk', Math.PI * 2 / 5.4), clip(this.man, 'run', Math.PI * 2 / 9.5), clip(this.man, 'talk', 4), clip(this.man, 'namaste', 3), clip(this.man, 'wave', 2.7), clip(this.man, 'sit', 4)]; for (const b of Object.values(this.man.bones)) b.quaternion.identity(); this.man.bones.Root.position.copy(this.man.rest.Root); this.man.look({}); this.man.root.position.y = 0; this.man.root.name = name; this.man.root.updateMatrixWorld(true);
+      const clips = [clip(this.man, 'stand', 4), clip(this.man, 'walk', Math.PI * 2 / PACE(!!this.man.spec.toon, false)), clip(this.man, 'run', Math.PI * 2 / PACE(!!this.man.spec.toon, true)), clip(this.man, 'talk', 4), clip(this.man, 'namaste', 3), clip(this.man, 'wave', 2.7), clip(this.man, 'sit', 4)]; for (const b of Object.values(this.man.bones)) b.quaternion.identity(); this.man.bones.Root.position.copy(this.man.rest.Root); this.man.look({}); this.man.root.position.y = 0; this.man.root.name = name; this.man.root.updateMatrixWorld(true);
       const out = await new GLTFExporter().parseAsync(this.man.root, { binary: true, animations: clips, maxTextureSize: 2048 }) as ArrayBuffer; return new Blob([out], { type: 'model/gltf-binary' });
     } finally { this.man.root.position.y = y; this.paused = false; }
   }
