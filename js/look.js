@@ -33,5 +33,5 @@ export const videoShots = (P, K) => P.scenes.map((s, i) => {
 /* pictures live in IndexedDB: key = project key + beat id */
 let db = null; const open = () => (db ||= new Promise((ok, no) => { const r = indexedDB.open('zkmap-pictures', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
 const run = async (mode, f) => { const d = await open(); return new Promise((ok, no) => { const r = f(d.transaction('p', mode).objectStore('p')); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); };
-export const putPic = (k, blob) => run('readwrite', (s) => s.put(blob, k)), delPic = (k) => run('readwrite', (s) => s.delete(k)), getPic = (k) => run('readonly', (s) => s.get(k));
+export const putPic = (k, blob) => run('readwrite', (s) => s.put(blob, k)), delPic = (k) => run('readwrite', (s) => s.delete(k)), getPic = (k) => run('readonly', (s) => s.get(k)), allKeys = () => run('readonly', (s) => s.getAllKeys());
 export async function shrink(file) { const b = await createImageBitmap(file), k = Math.min(1, 2560 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); return new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.92)); }
