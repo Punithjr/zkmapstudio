@@ -153,7 +153,7 @@ export function parseStory(text) {
     else if (!ids.length && own.some((w) => /^(ಅವನ|ಅವಳ|ಅವರ|ಅದು|ಅದಕ್ಕೆ|ಎಲ್ಲರ)/.test(w))) ids = own.some((w) => /^(ಅವರ|ಎಲ್ಲರ)/.test(w)) ? [...before] : before.slice(-1);
     for (const id of ids) { recent = recent.filter((x) => x !== id); recent.push(id); }
     recent = recent.slice(-3); if (recent.length) before = [...recent];
-    const mood = find(own, EMOW) || (/!/.test(b.text) && b.speaker ? 'wow' : 'calm');
+    const mood = find(own.replace(/ಅಯ್ಯೋ|ಅರೆ(?![\p{L}\p{M}])/gu, ' '), EMOW) || find(own, EMOW) || (/!/.test(b.text) && b.speaker ? 'wow' : 'calm');
     cur.beats.push({ text: b.text, speaker: b.speaker, focus: ids[0] || null, cast: [...recent], emo: mood, act: narr && ids.length ? find(own, ACTW) || 'stand' : 'stand' });
   }
   // stable left-to-right order inside a scene
