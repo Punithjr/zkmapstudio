@@ -51,7 +51,7 @@ npm run build
 - `app/src/gemini.ts`: AI ಕಥೆ, ಬಳಸುವವರ ಸ್ವಂತ Gemini key ಜೊತೆ
 - Backup ನಲ್ಲಿ ಈಗ ಚಿತ್ರ ಮತ್ತು ಧ್ವನಿ ಕೂಡ ಸೇರುತ್ತವೆ. ಹಳೆಯ backup file ಗಳೂ ತೆರೆಯುತ್ತವೆ.
 
-ಹಂತಗಳು: Dashboard, AI Story, 3D Character Studio, Converter, Player ಆಗಿವೆ. Animation, Generator ಮತ್ತು Export ಈಗ 2D engine ಬಳಸುತ್ತವೆ. 3D Film Studio ಬಾಕಿ. VR ತೆಗೆಯಲಾಗಿದೆ.
+ಹಂತಗಳು: Dashboard, AI Story, 3D Character Studio, 3D Film Studio, Converter, Player ಆಗಿವೆ. Animation, Generator ಮತ್ತು Export ಈಗ 2D engine ಬಳಸುತ್ತವೆ. VR ತೆಗೆಯಲಾಗಿದೆ.
 
 ## 3D characters (`app/src/human.ts`, `lib/humans/`, `tools/humans/`)
 
@@ -60,3 +60,13 @@ npm run build
 - Source: MakeHuman base mesh, targets, rig, skins, hair and modern clothes, all CC0 (github.com/makehumancommunity/mpfb2 and the CC0 release of github.com/Makehuman-2/MH2_Asset_Repository_CCO).
 - Made in this project: saree, panche, kurta, kameez, langa, frock, towel, turban, jewellery, moustache and beard. `tools/humans/tailor.py` sews them with the Blender cloth simulation (`pip install bpy scipy pillow`), `tools/humans/build.py` writes the files.
 - Skin of the chest and hips is never drawn, also not in the GLB export.
+
+## 3D film (`app/src/film.ts`, `app/src/filmstage.ts`, `app/src/world.ts`, `app/src/animal.ts`)
+
+A story becomes a film: scenes, people, animals, camera, voice and subtitles join by themselves, and all of it can be changed. Everything runs in the browser.
+
+- `film.ts`: what a film is (scenes, lines, cast), story to film, timing, lip sync, saving. Films are kept in the browser and are part of the backup.
+- `filmstage.ts`: shows one moment of the film: movement, automatic camera, subtitles, frames for the MP4, Blender file (GLB) of a scene.
+- `world.ts`: 11 places, 4 times of day, weather and things, all drawn by code.
+- `animal.ts` and `lib/animals/`: 17 animals and birds, made in this project by `tools/animals/build.py` (`pip install bpy scikit-image`).
+- MP4 is made by `js/export.js` (WebCodecs) on the user's own device. It needs a new Chrome or Edge.

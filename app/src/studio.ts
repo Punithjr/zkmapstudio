@@ -1,8 +1,16 @@
 // Bridge to the story engine in /js. Its markup is created once and never re-made, so no work is lost when pages change.
+import type { Clip } from './film';
 import markup from './studio.html?raw';
 
 export interface Project { P: { title: string; key?: string; about?: string; scenes: unknown[]; chars: unknown[] }; story: string; day?: string; pic?: string }
+export interface Tools {
+  story(): any; read(text: string): any; isKannada(t: string): boolean; loadVoice(): Promise<unknown>; speak(text: string, voice: string, pitch: number, rate: number): Promise<Clip>; envelope(c: Clip): number[];
+  mixFilm(film: unknown, opt: { music: string; musicVol: number; sfx: boolean }): Promise<AudioBuffer>; exportMp4(src: { W: number; H: number; fps: number; total: number; frame(t: number): Promise<HTMLCanvasElement> }, audio: AudioBuffer | null, onProgress: (p: number) => void, cancelled: () => boolean): Promise<Blob | null>;
+  EL: { getKey(): string; voiceList(): { id: string; name: string; g: string }[]; lineKey(b: { text: string; emo: string }, voice: string): string; make(b: { text: string; emo: string }, voice: string): Promise<Blob>; toClip(b: Blob): Promise<Clip> };
+  getPic(k: string): Promise<Blob | undefined>; putPic(k: string, b: Blob): Promise<unknown>; delPic(k: string): Promise<unknown>;
+}
 export interface Engine {
+  readonly tools: Tools;
   readonly video: { blob: Blob; name: string } | null; readonly busy: boolean; readonly title: string;
   list(): Project[]; keep(): boolean; open(i: number): boolean; blank(): boolean; use(text: string): boolean;
   give(blob: Blob, name: string): Promise<void>; onPage(studio: boolean, page: string): void;
