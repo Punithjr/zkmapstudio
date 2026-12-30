@@ -3,7 +3,7 @@ import markup from './studio.html?raw';
 
 export interface Project { P: { title: string; key?: string; about?: string; scenes: unknown[]; chars: unknown[] }; story: string; day?: string; pic?: string }
 export interface Engine {
-  readonly video: { blob: Blob; name: string } | null; readonly busy: boolean; readonly title: string;
+  readonly video: { blob: Blob; name: string } | null; readonly busy: boolean; readonly title: string; readonly story: Project['P'];
   list(): Project[]; keep(): boolean; open(i: number): boolean; blank(): boolean; use(text: string): boolean;
   give(blob: Blob, name: string): Promise<void>; onPage(studio: boolean, page: string): void;
 }

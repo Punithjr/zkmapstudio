@@ -218,7 +218,7 @@ export const FEEL: Record<string, string> = { none: 'ಸಹಜ', smile: 'ನಗ�
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4();
 const smooth = (x: number) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 
-export function pose(h: Human, move: string, t: number, feel = 'none', talk = 0) {
+export function pose(h: Human, move: string, t: number, feel = 'none', talk = 0, mouth?: Record<string, number>) {
   const B = h.bones, R = h.rest; if (!B.Root) return; for (const b of Object.values(B)) b.quaternion.identity(); B.Root.position.copy(R.Root); h.root.position.y = 0;
   const turn = (b: string, ax: V3, a: number) => B[b].quaternion.premultiply(q1.setFromAxisAngle(ax, a)), dir = (a: string, b: string) => R[b].clone().sub(R[a]).normalize(), wide = /panche|saree|langa|frock|raitha/.test(h.spec.outfit), br = Math.sin(t * 1.7);
   const both = (f: (s: string, k: number) => void) => { f('l', 1); f('r', -1); };
@@ -260,7 +260,7 @@ export function pose(h: Human, move: string, t: number, feel = 'none', talk = 0)
   h.root.updateMatrixWorld(true); const ground = h.root.getWorldPosition(new THREE.Vector3()).y; let low = 1e9; both((s) => { const f = world('foot_' + s).y - (R['foot_' + s].y - h.floor), b = world('ball_' + s).y - (R['ball_' + s].y - h.floor); low = Math.min(low, f, b); }); if (move !== 'sit') low = Math.min(low, ground + h.floor + (move === 'run' ? 0.085 : 0.045) * S / 1.7); h.root.position.y = ground - low;
   // face
   const w: Record<string, number> = {}, bl = t % 3.7; w.blink = bl < 0.16 ? Math.sin(bl / 0.16 * Math.PI) : 0; const fe = move === 'sad' && feel === 'none' ? 'sad' : feel; if (fe !== 'none') w[fe] = 0.9; if (fe === 'surprise' || fe === 'fear') w.blink *= 0.8; if (fe === 'none') w.calm = 1; // a calm face, not a stern one
-  if (move === 'talk' || talk) { const V = ['aa', 'mm', 'ee', 'oh', 'aa', 'ff', 'oo', 'ee', 'mm', 'oh'], p = t * 7.5, i = Math.floor(p), f = smooth(p - i), on = 0.45 + 0.4 * Math.sin(t * 2.1) ** 2; w[V[i % 10]] = (w[V[i % 10]] || 0) + (1 - f) * on; w[V[(i + 1) % 10]] = (w[V[(i + 1) % 10]] || 0) + f * on; }
+  if (mouth) { let open = 0; for (const k in mouth) open += mouth[k]; if (w[fe]) w[fe] *= 1 - 0.55 * Math.min(1, open * 1.4); /* a smile must not bare the teeth of a speaking mouth */ for (const k in mouth) w[k] = (w[k] || 0) + mouth[k]; } else if (move === 'talk' || talk) { const V = ['aa', 'mm', 'ee', 'oh', 'aa', 'ff', 'oo', 'ee', 'mm', 'oh'], p = t * 7.5, i = Math.floor(p), f = smooth(p - i), on = 0.45 + 0.4 * Math.sin(t * 2.1) ** 2; w[V[i % 10]] = (w[V[i % 10]] || 0) + (1 - f) * on; w[V[(i + 1) % 10]] = (w[V[(i + 1) % 10]] || 0) + f * on; }
   h.look(w); const ex = Math.sin(Math.floor(t * 0.7) * 12.9) * 0.09, ey = Math.sin(Math.floor(t * 0.7) * 7.1) * 0.03; for (const e of ['eye_l', 'eye_r']) { turn(e, Y, ex); turn(e, X, ey); }
 }
 
