@@ -62,6 +62,10 @@ npm run build
 - Made in this project: saree, panche, kurta, kameez, langa, frock, towel, turban, jewellery, moustache and beard. `tools/humans/tailor.py` sews them with the Blender cloth simulation (`pip install bpy scipy pillow`), `tools/humans/build.py` writes the files.
 - Skin of the chest and hips is never drawn, also not in the GLB export.
 
+### Anime people (`app/src/anime.ts`)
+
+`spec.anime` gives a drawn figure: the lifelike body and clothes in flat colours with an ink outline, and a head, face and hair grown by code. The face is drawn on a canvas, again for every look, blink and lip shape. The bones are the lifelike ones, so every movement works. GLB files leave out the ink outline, and the drawn face stays still in them.
+
 ### Cartoon people (`app/src/toon.ts`)
 
 Every person can be a cartoon figure (big head, big eyes, short soft body) or a lifelike one: `spec.toon`. The cartoon is grown by code from the same choices (age, clothes, hair, jewellery) and needs no files. Its bones have the names of the lifelike body, so `pose()`, looks and speech work for both. New people and new films start as cartoon; people and films saved earlier stay lifelike until the user changes them.
