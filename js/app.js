@@ -9,7 +9,7 @@ import { STYLES, sheetPrompt, shotPrompt, putPic, delPic, getPic, shrink } from 
 const $ = (id) => document.getElementById(id), KEY = 'zkmap-studio-v1', esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const opts = (o, v) => Object.entries(o).map(([k, l]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(l.l || l)}</option>`).join('');
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-let voices = new Map(), P = null, film = null, audio = null, dirty = true, busy = false, stop = false, play = null, pos = 0, uid = 1, undo = [], video = null, dl = null;
+let voices = new Map(), P = null, film = null, audio = null, dirty = true, busy = false, stop = false, play = null, pos = 0, undo = [], video = null, dl = null;
 const pics = new Map(), pkey = (id) => `${P.key}:${id}`; // beat id -> picture (AI image)
 const own = new Map(); // beat id -> recorded clip
 const stage = $('stage'), g = stage.getContext('2d', { alpha: false });
@@ -17,7 +17,9 @@ const say = (m, bad) => { $('status').textContent = m; $('status').classList.tog
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ story: $('story').value, P })); } catch {} };
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
 const snap = () => { undo.push(JSON.stringify(P)); if (undo.length > 40) undo.shift(); $('undo').disabled = false; };
-const stamp = () => P.scenes.forEach((s) => s.beats.forEach((b) => { if (!b.id) b.id = uid++; else uid = Math.max(uid, b.id + 1); }));
+// ids are random, never reused: a deleted line's picture stays stored (for undo) and must not reach a new line
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+const stamp = () => P.scenes.forEach((s) => s.beats.forEach((b) => { b.id ||= newId(); }));
 
 /* timeline: guessed durations until the voices are made */
 function timeline(clips, only) {
