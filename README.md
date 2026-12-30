@@ -70,6 +70,7 @@ A story becomes a film: scenes, people, animals, camera, voice and subtitles joi
 - `world.ts`: 11 places, 4 times of day, weather and things, all drawn by code.
 - `beast.ts`: 19 animals and birds with fur or feathers, faces and speaking mouths, all grown by code in the browser. Only the skin goes into the GLB, not the fur layers.
 - `four.ts`: 4D effects: camera shake, rain drops and frost on the glass, deep sound, vibration on Android (only while watching in the page). Older films open with these off.
+- `five.ts`: 5D: a scene can end with a question, and the viewer's answer decides which scene comes next. The page plays it that way. The MP4 holds one chosen way. The 5D file (HTML) holds all ways in one file with the video and the buttons.
 - Watching: the page can follow behind an actor or look through their eyes. PNG, MP4 and GLB always use the film camera.
 - `animal.ts`, `lib/animals/` and `tools/animals/build.py`: the earlier 17 animals. The studio does not use them now.
 - MP4 is made by `js/export.js` (WebCodecs) on the user's own device. It needs a new Chrome or Edge.
