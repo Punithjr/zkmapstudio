@@ -248,10 +248,12 @@ $('shelf').onclick = (e) => { const b = e.target.closest('[data-a]'); if (!b) re
 /* backup: the projects together with their pictures and voices */
 const asUrl = (b) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(b); });
 const PEOPLE = 'zkmap-people-v1', people = () => { try { const l = JSON.parse(localStorage.getItem(PEOPLE) || '[]'); return Array.isArray(l) ? l : []; } catch { return []; } }; // the 3D characters, see app/src/people.ts
+const FILMS = 'zkmap-film3d-v1', films3d = () => { try { const l = JSON.parse(localStorage.getItem(FILMS) || '[]'); return Array.isArray(l) ? l.filter((x) => x?.film?.id && Array.isArray(x.film.scenes)) : []; } catch { return []; } }; // the 3D films, see app/src/film.ts
+const filmKeys = ({ film: f }) => f.scenes.flatMap((s) => s.shots || []).flatMap((q) => { const v = q.who ? (f.cast || []).find((c) => c.id === q.who)?.el : f.narrEl; return [`f3:${f.id}:${q.id}`, ...(q.src ? [q.src] : []), ...(v ? [EL.lineKey(q, v)] : [])]; });
 const mediaKeys = (x) => { const k = x.P.key, el = (b) => (b.speaker ? x.P.chars.find((c) => c.id === b.speaker)?.el : x.P.el), bs = x.P.scenes.flatMap((s) => s.beats); return [...(k ? [...bs.flatMap((b) => [`${k}:${b.id}`, `${k}:o:${b.id}`]), ...x.P.chars.filter((c) => c.pic).map((c) => `${k}:c:${c.pic}`)] : []), ...bs.filter(el).map((b) => EL.lineKey(b, el(b)))]; };
 $('backup').onclick = async () => {
   const bt = $('backup'); bt.disabled = true; $('pstatus').textContent = 'Backup ತಯಾರಾಗುತ್ತಿದೆ…';
-  try { const l = books(), have = new Set((await allKeys().catch(() => [])).map(String)), keys = [...new Set(l.flatMap(mediaKeys))].filter((k) => have.has(k)), parts = [`{"app":"zkmap-studio","v":2,"projects":${JSON.stringify(l)},"people":${JSON.stringify(people())},"media":{`]; let n = 0; for (const k of keys) { const f = await getPic(k); if (f) parts.push(`${n++ ? ',' : ''}${JSON.stringify(k)}:${JSON.stringify(await asUrl(f))}`); } parts.push('}}'); const b = new Blob(parts, { type: 'application/json' }); await give(b, 'zkmap-projects.json'); $('pstatus').textContent = `Backup ಸಿದ್ಧ: ${l.length} project, ${people().length} 3D ಪಾತ್ರ, ${n} ಚಿತ್ರ ಮತ್ತು ಧ್ವನಿ, ${(b.size / 1e6).toFixed(1)} MB.`; } catch (e) { console.error(e); $('pstatus').textContent = 'Backup ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'; }
+  try { const l = books(), have = new Set((await allKeys().catch(() => [])).map(String)), keys = [...new Set([...l.flatMap(mediaKeys), ...films3d().flatMap(filmKeys)])].filter((k) => have.has(k)), parts = [`{"app":"zkmap-studio","v":2,"projects":${JSON.stringify(l)},"people":${JSON.stringify(people())},"films3d":${JSON.stringify(films3d())},"media":{`]; let n = 0; for (const k of keys) { const f = await getPic(k); if (f) parts.push(`${n++ ? ',' : ''}${JSON.stringify(k)}:${JSON.stringify(await asUrl(f))}`); } parts.push('}}'); const b = new Blob(parts, { type: 'application/json' }); await give(b, 'zkmap-projects.json'); $('pstatus').textContent = `Backup ಸಿದ್ಧ: ${l.length} project, ${people().length} 3D ಪಾತ್ರ, ${films3d().length} 3D film, ${n} ಚಿತ್ರ ಮತ್ತು ಧ್ವನಿ, ${(b.size / 1e6).toFixed(1)} MB.`; } catch (e) { console.error(e); $('pstatus').textContent = 'Backup ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'; }
   bt.disabled = false;
 };
 /* a project from the older Film Studio page: its saved story is copied to the shelf once, and its project files open here */
@@ -264,15 +266,18 @@ $('restore').onchange = async (e) => {
     // nothing already saved here is replaced
     for (const x of add) if (!l.some((y) => (x.P.key && y.P.key ? x.P.key === y.P.key : x.P.title === y.P.title))) { l.push(x); n++; }
     const mine = people(), more = (Array.isArray(got.people) ? got.people : []).filter((x) => x?.spec?.id && !mine.some((y) => y.spec?.id === x.spec.id)); if (more.length) { localStorage.setItem(PEOPLE, JSON.stringify([...mine, ...more])); dispatchEvent(new Event('zkmap-people')); }
+    const mineF = films3d(), moreF = (Array.isArray(got.films3d) ? got.films3d : []).filter((x) => x?.film?.id && Array.isArray(x.film.scenes) && !mineF.some((y) => y.film.id === x.film.id)); if (moreF.length) { localStorage.setItem(FILMS, JSON.stringify([...mineF, ...moreF])); dispatchEvent(new Event('zkmap-films')); }
     if (n && !keep(l)) return; const have = new Set((await allKeys().catch(() => [])).map(String));
     for (const [k, u] of Object.entries(got.media || {})) if (!have.has(k) && /^data:(image|audio|video|application\/octet-stream)[^,]*,/.test(u)) { await putPic(k, await (await fetch(u)).blob()); if (k.startsWith('el:')) made.add(k); m++; }
-    shelf(); $('pstatus').textContent = `${n} project ಸೇರಿತು, ${add.length - n} ಈಗಾಗಲೇ ಇತ್ತು. ${more.length} 3D ಪಾತ್ರ, ${m} ಚಿತ್ರ ಮತ್ತು ಧ್ವನಿ ಸೇರಿತು.`;
+    shelf(); $('pstatus').textContent = `${n} project ಸೇರಿತು, ${add.length - n} ಈಗಾಗಲೇ ಇತ್ತು. ${more.length} 3D ಪಾತ್ರ, ${moreF.length} 3D film, ${m} ಚಿತ್ರ ಮತ್ತು ಧ್ವನಿ ಸೇರಿತು.`;
   } catch (err) { console.error(err); $('pstatus').textContent = 'ಈ file ಸರಿಯಾದ backup ಅಲ್ಲ.'; }
   e.target.value = '';
 };
 /* what the React shell uses */
 window.__studio = {
   get film() { return film; }, get audio() { return audio; }, get video() { return video && { blob: video.blob, name: fname('.mp4') }; }, get busy() { return busy; }, get title() { return P.title; },
+  // for the 3D film: the open story, the story reader, voices, music and the MP4 maker
+  tools: { story: () => P && { ...P, title: P.title }, read: (text) => (isKannada(text) ? { lang: 'kn', ...parseStory(text) } : parseEnglish(text)), isKannada, speak, loadVoice, envelope, mixFilm, exportMp4, EL, getPic, putPic, delPic },
   prepare, KINDS, onPage, list: books, keep: keepNow, open: (i) => { const x = books()[i]; return !!x && openP(x); }, give,
   // a new project starts from an empty page; the story on screen stays until a new one is made
   blank() { if (!mayLeave()) return false; $('story').value = ''; $('story').focus(); return true; },
