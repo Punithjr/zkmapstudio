@@ -199,10 +199,16 @@ function card(c, big, small, W, H, t, dur) {
   let fs = W > H ? 104 : 86; c.font = `800 ${fs}px ${FONT}`; const ls = wrap(c, big, W * 0.86); ls.forEach((l, i) => outlined(c, l, 0, (i - (ls.length - 1) / 2) * fs * 1.12 - 18, '#ffc629', 18)); c.font = `600 34px ${FONT}`; if (small) outlined(c, small, 0, ls.length * fs * 0.56 + 34, '#fff', 8); c.restore();
 }
 
+/* a picture shot: slow camera moves, light and dust, so a still feels alive */
+function picture(c, pic, it, t, T, W, H, eye) {
+  const p = min(1, t / it.d), e = p * p * (3 - 2 * p), m = it.i % 4, r = max(W / pic.width, H / pic.height), z = [1.04 + 0.13 * e, 1.17 - 0.12 * e, 1.13, 1.06 + 0.1 * e][m] + (it.beat && it.beat.speaker ? 0.03 * sin(T * 1.1) * 0.3 : 0), w = pic.width * r * z, h = pic.height * r * z, fx = m === 2 ? 0.15 + 0.7 * e : 0.5 + 0.12 * sin(T * 0.23), fy = 0.32 + 0.05 * sin(T * 0.31), sh = it.scene.fx === 'storm' && T % 3.2 < 0.3 ? sin(T * 90) * 5 : 0;
+  c.drawImage(pic, -(w - W) * fx + eye * 4 + sh, -(h - H) * fy, w, h); const r2 = rng(5); for (let i = 0; i < 26; i++) { const x = (r2() * W + T * (8 + r2() * 16)) % W, y = (r2() * H + sin(T * 0.6 + i) * 24 + H) % H, s = 1 + r2() * 2.6; c.globalAlpha = 0.16 + 0.22 * abs(sin(T * 0.8 + i)); el(c, x, y, s, s, '#fff2cc'); } c.globalAlpha = 1;
+  const g = c.createRadialGradient(W / 2, H / 2, min(W, H) * 0.45, W / 2, H / 2, max(W, H) * 0.68); g.addColorStop(0, 'rgba(10,4,8,0)'); g.addColorStop(1, 'rgba(10,4,8,.5)'); rect(c, 0, 0, W, H, g); const b = c.createLinearGradient(0, H * 0.72, 0, H); b.addColorStop(0, 'rgba(10,4,8,0)'); b.addColorStop(1, 'rgba(10,4,8,.55)'); rect(c, 0, H * 0.72, W, H * 0.28, b);
+}
 /* ---------- one frame of the film ---------- */
 export function drawFrame(c, film, KINDS, T, opt = {}) {
-  const { W, H, items, chars } = film; let it = items.find((x) => T < x.t + x.d) || items[items.length - 1]; const t = T - it.t, b = it.beat, sc = it.scene, q = opt.scale || 1, eye = opt.eye || 0, B = backdrop(sc, W, H, q), G = H * 0.7;
-  c.setTransform(q, 0, 0, q, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, W, H); c.save();
+  const { W, H, items, chars } = film; let it = items.find((x) => T < x.t + x.d) || items[items.length - 1]; const t = T - it.t, b = it.beat, sc = it.scene, q = opt.scale || 1, eye = opt.eye || 0, pic = film.pic && film.pic(it), B = pic ? null : backdrop(sc, W, H, q), G = H * 0.7;
+  c.setTransform(q, 0, 0, q, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, W, H); c.save(); if (pic) picture(c, pic, it, t, T, W, H, eye); else {
   const cast = (b ? b.cast : it.cast || []).filter((id) => id !== film.pov).map((id) => chars.find((x) => x.id === id)).filter(Boolean), n = cast.length, land = W > H, foot = G + (H - G) * (land ? 0.52 : 0.3), base = land ? 1.12 : n > 2 ? 0.8 : 1.02;
   const slot = (i) => (n === 1 ? 0.5 : n === 2 ? (land ? [0.32, 0.68] : [0.27, 0.73])[i] : (land ? [0.2, 0.5, 0.8] : [0.2, 0.5, 0.8])[i]) * W, fi = b && b.focus ? cast.findIndex((x) => x.id === b.focus) : -1, p = min(1, t / it.d), ease = p * p * (3 - 2 * p);
   // camera: speaking = closer, narration = slow push
@@ -219,7 +225,7 @@ export function drawFrame(c, film, KINDS, T, opt = {}) {
     const talk = b && b.speaker === ch.id && it.env ? it.env[min(it.env.length - 1, Math.floor((t - it.lead) * 24))] || 0 : 0;
     c.save(); c.translate(x, foot + (i % 2 && n > 2 ? 16 : 0)); c.scale(s, s); drawChar(c, ch, { t: T + i * 0.7, talk, dir, emo: b ? (me || !b.focus ? b.emo : b.emo === 'angry' && b.speaker ? 'scared' : b.emo === 'happy' ? 'happy' : 'calm') : 'happy', act: ent < 1 && act === 'stand' ? 'walk' : act }); c.restore();
   });
-  if (sc.time === 'night') { c.globalCompositeOperation = 'soft-light'; rect(c, 0, 0, W, H, 'rgba(30,50,140,.35)'); c.globalCompositeOperation = 'source-over'; } c.restore();
+  if (sc.time === 'night') { c.globalCompositeOperation = 'soft-light'; rect(c, 0, 0, W, H, 'rgba(30,50,140,.35)'); c.globalCompositeOperation = 'source-over'; } } c.restore();
   if (it.kind !== 'title') effects(c, sc.fx, W, H, T);
   if (it.kind === 'title') card(c, film.title, film.sub, W, H, t, it.d); else if (it.kind === 'end') card(c, 'ಶುಭಂ', film.title, W, H, t, 99);
   else { if (film.subs !== false) subtitle(c, b, b.speaker ? (chars.find((x) => x.id === b.speaker) || {}).name : '', W, H, max(0, min(0.999, (t - it.lead) / it.say))); const fade = it.first ? max(0, 1 - t / 0.35) : 0; if (fade) rect(c, 0, 0, W, H, `rgba(20,6,14,${fade})`); }

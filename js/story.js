@@ -42,7 +42,8 @@ const VIRAMA = '\u0CCD';
 const starts = (w, s) => w.startsWith(s) && w[s.length] !== VIRAMA;
 const split = (t) => t.split(/[\s,;:"“”'‘’()\-–.!?।]+/).filter(Boolean);
 const find = (ws, table) => { for (const w of ws) if (!/^(ಹೊಳೆಯಿ|ಹೊಳೆಯು|ಹೆದರಬೇಡ|ಭಯಪಡಬೇಡ|ಅಳಬೇಡ|ಕಾಡುವ|ಕಾಡುತ್ತ)/.test(w)) for (const [s, k] of table) if (starts(w, s)) return k; return null; };
-const roleOf = (w) => { if (NOTROLE.test(w)) return null; for (const [s, k] of ROLE) if (starts(w, s)) return { k, s }; return null; };
+const NAME = /^(ರಾಜು|ರಾಜೇ|ರಾಜಣ್ಣ|ರಾಜಮ್ಮ|ರಾಜೀವ|ರಾಜಶೇ|ರಾಜಪ್ಪ|ಮಂಗಮ್ಮ|ಗುರುರಾಜ|ಗುರುಪ್ರ|ಅಣ್ಣಪ್ಪ|ಅಕ್ಕಮ್ಮ|ಸಿಂಹಾದ್ರಿ)/; // people's names that begin like a role
+const roleOf = (w) => { if (NOTROLE.test(w) || NAME.test(w)) return null; for (const [s, k] of ROLE) if (starts(w, s)) return { k, s }; return null; };
 
 const SKIN = ['#f2c49b', '#e3a878', '#c98a5c', '#f6d2ae'], CLOTH = ['#e23b3b', '#2f7fd1', '#f29b1d', '#1f9d74', '#8a46c4', '#d63384', '#0d9aa8', '#c65a1e'];
 const VOICE = { m: ['kn+m3', 38], f: ['kn+f2', 58] };
@@ -59,7 +60,7 @@ export function makeChar(name, kind, n) {
 export function parseStory(text) {
   const chars = [], alias = [], add = (name, kind) => { const c = makeChar(name, kind, chars.length); chars.push(c); return c; };
   const link = (stem, c) => { alias.push([stem, c.id]); alias.sort((a, b) => b[0].length - a[0].length); };
-  const who = (w) => { for (const [s, id] of alias) if (starts(w, s) && !NOTROLE.test(w)) return id; return null; };
+  const who = (w) => { for (const [s, id] of alias) if (starts(w, s) && !NOTROLE.test(w) && (!NAME.test(w) || NAME.test(s))) return id; return null; };
   const byName = (nm, kind) => { const got = who(nm); if (got) return got; const c = add(nm, kind || (FEMALE.test(nm) ? 'woman' : 'man')); link(nm.replace(/ಾ$/, ''), c); return c.id; };
 
   // register "X ಎಂಬ ರೈತ", then plain roles, and return the ids mentioned in order

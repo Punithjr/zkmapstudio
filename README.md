@@ -21,3 +21,6 @@ New → Static Site → ಈ repo ಆಯ್ಕೆಮಾಡಿ. Build Command ಖ�
 
 ## VR Studio (`js/vr.js`)
 ಕಥೆ ಅಥವಾ upload ಮಾಡಿದ video ವನ್ನು VR 180° (ಎಡ/ಬಲ) ಅಥವಾ 360° ಗೆ ಪರಿವರ್ತಿಸುತ್ತದೆ, Spherical Video V2 ಗುರುತು ಸೇರಿಸುತ್ತದೆ. Headset ಗೆ WebXR (https ಬೇಕು).
+
+## 3D / realistic look (`js/look.js`)
+ಪ್ರತಿ ಪಾತ್ರ ಮತ್ತು ಸಾಲಿಗೆ AI ಚಿತ್ರದ prompt ಬರೆಯುತ್ತದೆ. ಹಾಕಿದ ಚಿತ್ರಗಳು camera ಚಲನೆಯೊಂದಿಗೆ video ಆಗುತ್ತವೆ. ಚಿತ್ರಗಳು browser ನ IndexedDB ನಲ್ಲಿ ಉಳಿಯುತ್ತವೆ.
