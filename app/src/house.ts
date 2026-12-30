@@ -50,7 +50,7 @@ export function newRoom(place: string, z0: number, night: boolean): THREE.Group 
     put('sofa', 0.9, z0 + 0.95); put('teapoy', 2.75, z0 + 1.2); put('plate', 2.75, z0 + 1.2, 0, 1, 0.425); put('plant', 3.6, z0 + 0.65, 0.4, 1.25); put('plant', -3.75, z0 + 3.1, 1.4, 1.05);
     // the television on a wooden panel, left
     for (let i = 0; i < 16; i++) k.box(oak(), 0.09, 2.5, 0.05, -3.85 + i * 0.15, 1.35, zb + 0.03); soft(k, flat('#0c0e12', 0.18, 0.4), 1.5, 0.86, 0.05, -2.7, 1.45, zb + 0.1, 0.02); soft(k, cream(), 2.3, 0.34, 0.42, -2.7, 0.35, zb + 0.24, 0.03); k.box(oak(), 2.34, 0.03, 0.44, -2.7, 0.535, zb + 0.24); for (let i = 0; i < 5; i++) k.box(flat(['#b5463a', '#31606e', '#d9a441', '#5d7a4a', '#7a4b68'][i], 0.8), 0.04, 0.2 + (i % 3) * 0.03, 0.15, -3.62 + i * 0.05, 0.65 + (i % 3) * 0.015, zb + 0.24);
-    k.cyl(cloth('#cfae8f'), 1.5, 1.5, 0.014, 0, 0.007, 0.05, 56).cyl(cloth('#efe2cd'), 1.42, 1.42, 0.018, 0, 0.009, 0.05, 56).cyl(cloth('#c98f6b'), 1.05, 1.05, 0.021, 0, 0.0105, 0.05, 56).cyl(cloth('#efe2cd'), 0.99, 0.99, 0.024, 0, 0.012, 0.05, 56);
+    k.cyl(cloth('#cfae8f'), 1.5, 1.5, 0.004, 0, 0.002, 0.05, 56).cyl(cloth('#efe2cd'), 1.42, 1.42, 0.006, 0, 0.003, 0.05, 56).cyl(cloth('#c98f6b'), 1.05, 1.05, 0.008, 0, 0.004, 0.05, 56).cyl(cloth('#efe2cd'), 0.99, 0.99, 0.01, 0, 0.005, 0.05, 56);
     for (const [x, y, a, b, q] of [[-4.05, 1.7, 0.7, 0.9, '#d98a5a'], [-4.05, 1.7, 0.7, 0.9, '#6f9a94']] as [number, number, number, number, string][]) { const z = q === '#d98a5a' ? -1.6 : -0.6; k.box(oak(), 0.04, b, a, x, y, z).box(cream(), 0.045, b - 0.08, a - 0.08, x, y, z); k.add(new THREE.CircleGeometry(0.2, 30), flat(q, 0.9), x + 0.026, y + 0.08, z, PI / 2); k.box(flat(q, 0.9), 0.05, 0.1, a - 0.2, x, y - 0.28, z); }
     k.cyl(oak(), 0.15, 0.15, 0.03, -1.05, 0.015, z0 + 0.6, 24).cyl(oak(), 0.015, 0.015, 1.5, -1.05, 0.77, z0 + 0.6, 10).cyl(flat('#ffe9c4', 0.9, 0, night ? 1.2 : 0.35), 0.13, 0.2, 0.28, -1.05, 1.6, z0 + 0.6, 28);
   } else {
@@ -62,7 +62,7 @@ export function newRoom(place: string, z0: number, night: boolean): THREE.Group 
     k.box(steel(), 0.6, 0.012, 0.4, -0.2, 0.904, zb + 0.32).box(flat('#7d8386', 0.35, 0.7), 0.5, 0.014, 0.3, -0.2, 0.906, zb + 0.33).cyl(steel(), 0.013, 0.013, 0.3, -0.2, 1.05, zb + 0.1, 12).cyl(steel(), 0.012, 0.012, 0.18, -0.2, 1.2, zb + 0.18, 12, PI / 2);
     for (let i = 0; i < 5; i++) k.cyl(flat(['#c2412f', '#d9a02c', '#7a4a2a', '#e4d6b4', '#5d7a3a'][i], 0.5), 0.05, 0.05, 0.14, -1.55 + i * 0.13, 0.975, zb + 0.18, 20).cyl(oak(), 0.052, 0.052, 0.025, -1.55 + i * 0.13, 1.06, zb + 0.18, 20); k.lathe(oak(), [[0, 0], [0.09, 0], [0.18, 0.08], [0.17, 0.08], [0.08, 0.015], [0, 0.015]], 1.0, 0.905, zb + 0.32, 30); for (let i = 0; i < 6; i++) k.ball(flat(['#d8402f', '#e8912a', '#e6c433'][i % 3], 0.5), 0.05, 1.0 + cos(i * 1.05) * 0.08, 0.975, zb + 0.32 + sin(i * 1.05) * 0.08, 0.95, 16);
     put('plate', 1.75, zb + 0.32, 0, 0.9, 0.905); put('fridge', 3.3, z0 + 0.52, 0, 1.06); put('plant', -3.7, z0 + 2.4, 0.4, 1);
-    soft(k, cloth('#d9a87c'), 2.2, 0.014, 1.2, 0, 0.007, 0.1, 0.006); soft(k, cloth('#f1e4cf'), 2.04, 0.018, 1.04, 0, 0.009, 0.1, 0.006);
+    soft(k, cloth('#d9a87c'), 2.2, 0.006, 1.2, 0, 0.003, 0.1, 0.006); soft(k, cloth('#f1e4cf'), 2.04, 0.01, 1.04, 0, 0.005, 0.1, 0.006);
   }
   const roof = up.done(false); roof.traverse((o) => { o.castShadow = false; }); g.add(roof, k.done()); return g;
 }
