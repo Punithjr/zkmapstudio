@@ -6,8 +6,7 @@ import StoryAI from './pages/StoryAI';
 import Converter from './pages/Converter';
 import Player from './pages/Player';
 import Settings from './pages/Settings';
-const People3D = lazy(() => import('./pages/People3D')); // three.js only when it is needed
-const Film3D = lazy(() => import('./pages/Film3D'));
+const People3D = lazy(() => import('./pages/People3D')), Film3D = lazy(() => import('./pages/Film3D')); // three.js only when it is needed
 
 export const NAV = [
   ['home', 'Dashboard'], ['story', 'AI Story Studio'], ['characters', 'Character Studio'], ['film3d', '3D Film Studio'], ['animation', 'Animation Studio'], ['generate', 'Video Generator'],
@@ -16,8 +15,8 @@ export const NAV = [
 const read = () => { const h = location.hash.slice(1); return NAV.some(([k]) => k === h) ? h : 'home'; };
 
 export default function App() {
-  const [page, setPage] = useState(read), [engine, setEngine] = useState<Engine | null>(null), [failed, setFailed] = useState(false), [open, setOpen] = useState(false), [seen, setSeen] = useState(false), [film, setFilm] = useState(false);
-  useEffect(() => { if (page === 'characters') setSeen(true); if (page === 'film3d') setFilm(true); }, [page]);
+  const [page, setPage] = useState(read), [engine, setEngine] = useState<Engine | null>(null), [failed, setFailed] = useState(false), [open, setOpen] = useState(false), [seen, setSeen] = useState(false), [seenF, setSeenF] = useState(false);
+  useEffect(() => { if (page === 'characters') setSeen(true); if (page === 'film3d') setSeenF(true); }, [page]);
   const slot = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => { slot.current!.append(host); startEngine().then(setEngine, () => setFailed(true)); }, []);
   useEffect(() => { const f = () => { setPage(read()); setOpen(false); scrollTo(0, 0); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
@@ -32,12 +31,12 @@ export default function App() {
         {failed && <p className="page err" role="alert">Studio engine ತೆರೆಯಲಿಲ್ಲ. Internet ನೋಡಿ, ಪುಟವನ್ನು refresh ಮಾಡಿ.</p>}
         {page === 'home' && <Dashboard engine={engine} />}
         {page === 'story' && <StoryAI engine={engine} />}
-        {/* these stay alive, so a running conversion or an open video is not lost */}
+        {/* these two stay alive, so a running conversion or an open video is not lost */}
         <div hidden={page !== 'convert'}><Converter engine={engine} /></div>
         <div hidden={page !== 'player'}><Player engine={engine} active={page === 'player'} /></div>
         {page === 'settings' && <Settings />}
-        {film && <div hidden={page !== 'film3d'}><Suspense fallback={<p className="page">ತೆರೆಯುತ್ತಿದೆ…</p>}><Film3D engine={engine} active={page === 'film3d'} /></Suspense></div>}
         {seen && <div hidden={page !== 'characters'}><Suspense fallback={<p className="page">ತೆರೆಯುತ್ತಿದೆ…</p>}><People3D /></Suspense></div>}
+        {seenF && <div hidden={page !== 'film3d'}><Suspense fallback={<p className="page">ತೆರೆಯುತ್ತಿದೆ…</p>}><Film3D engine={engine} active={page === 'film3d'} /></Suspense></div>}
         {(page === 'characters' || page === 'animation' || page === 'generate' || page === 'export') && <Intro page={page} />}
         <div ref={slot} hidden={!PAGES.includes(page) && page !== 'projects'} />
       </main>

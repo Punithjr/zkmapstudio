@@ -51,7 +51,7 @@ npm run build
 - `app/src/gemini.ts`: AI ಕಥೆ, ಬಳಸುವವರ ಸ್ವಂತ Gemini key ಜೊತೆ
 - Backup ನಲ್ಲಿ ಈಗ ಚಿತ್ರ ಮತ್ತು ಧ್ವನಿ ಕೂಡ ಸೇರುತ್ತವೆ. ಹಳೆಯ backup file ಗಳೂ ತೆರೆಯುತ್ತವೆ.
 
-ಹಂತಗಳು: Dashboard, AI Story, 3D Character Studio, 3D Film Studio, Converter, Player ಆಗಿವೆ. Animation, Generator ಮತ್ತು Export ಈಗ 2D engine ಬಳಸುತ್ತವೆ. Blender file ಬಾಕಿ. VR ತೆಗೆಯಲಾಗಿದೆ.
+ಹಂತಗಳು: Dashboard, AI Story, 3D Character Studio, 3D Film Studio, Converter, Player ಆಗಿವೆ. Animation, Generator ಮತ್ತು Export ಈಗ 2D engine ಬಳಸುತ್ತವೆ. VR ತೆಗೆಯಲಾಗಿದೆ.
 
 ## 3D characters (`app/src/human.ts`, `lib/humans/`, `tools/humans/`)
 
@@ -61,12 +61,15 @@ npm run build
 - Made in this project: saree, panche, kurta, kameez, langa, frock, towel, turban, jewellery, moustache and beard. `tools/humans/tailor.py` sews them with the Blender cloth simulation (`pip install bpy scipy pillow`), `tools/humans/build.py` writes the files.
 - Skin of the chest and hips is never drawn, also not in the GLB export.
 
-## 3D Film Studio (`app/src/pages/Film3D.tsx`)
+## 3D film (`app/src/film.ts`, `app/src/filmstage.ts`, `app/src/world.ts`, `app/src/beast.ts`, `app/src/four.ts`)
 
-- `app/src/film.ts`: the film as data (cast, scenes, lines), kept in `localStorage` under `zkmap-film3d-v1` and part of the project backup. Works out the timing, the mouth shapes from the letters of a line, and turns a story of the 2D studio into a 3D film.
-- `app/src/world.ts`: eleven places, four times of day and the weather, all made in code.
-- `app/src/cinema.ts`: moves the people, picks the camera, writes title and subtitles. Every picture depends on the film time alone, so preview and MP4 are the same.
-- `app/src/beast.ts`: 16 animals and birds made in code, no model files. `BEASTS` holds the sizes, colours and default voice of each kind; `make()` grows one skin around soft shapes with bones, `coat()` draws the fur in layers, `Beast.pose()` does the moves. Birds fly on `run`. `Actor.beast` in a film holds the kind, size and colour.
-- `app/src/four.ts`: 4D effects (thunder, hit, blast, earthquake, heartbeat): camera shake, deep sound, rain and frost on the glass, vibration on Android while watching in the page.
-- Watching as a character (following them, or through their eyes) works in the page only; the MP4 always uses the film camera.
-- Voices, music and MP4 come from `js/audio.js` and `js/export.js`.
+A story becomes a film: scenes, people, animals, camera, voice and subtitles join by themselves, and all of it can be changed. Everything runs in the browser.
+
+- `film.ts`: what a film is (scenes, lines, cast), story to film, timing, lip sync, saving. Films are kept in the browser and are part of the backup.
+- `filmstage.ts`: shows one moment of the film: movement, automatic camera, subtitles, frames for the MP4, Blender file (GLB) of a scene.
+- `world.ts`: 11 places, 4 times of day, weather and things, all drawn by code.
+- `beast.ts`: 19 animals and birds with fur or feathers, faces and speaking mouths, all grown by code in the browser. Only the skin goes into the GLB, not the fur layers.
+- `four.ts`: 4D effects: camera shake, rain drops and frost on the glass, deep sound, vibration on Android (only while watching in the page). Older films open with these off.
+- Watching: the page can follow behind an actor or look through their eyes. PNG, MP4 and GLB always use the film camera.
+- `animal.ts`, `lib/animals/` and `tools/animals/build.py`: the earlier 17 animals. The studio does not use them now.
+- MP4 is made by `js/export.js` (WebCodecs) on the user's own device. It needs a new Chrome or Edge.

@@ -2,14 +2,14 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { clip, Human, pose, type Spec } from './human';
+import { clip, Human, pose, seat, stool, type Spec } from './human';
 
 export class Stage {
   r: THREE.WebGLRenderer; scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(28, 1, 0.05, 40); orbit: OrbitControls; man: Human | null = null; move = 'stand'; feel = 'none'; view = 'full'; paused = false;
   private raf = 0; private t0 = performance.now(); private floor: THREE.Mesh; private ro: ResizeObserver; private goal: { p: THREE.Vector3; t: THREE.Vector3 } | null = null; private last = 0;
-  stool = new THREE.Group();
+  stool = stool();
   constructor(public box: HTMLElement) {
-    const wood = new THREE.MeshStandardMaterial({ color: '#7a4b2a', roughness: 0.6 }), bit = (w: number, h: number, d: number, x: number, y: number, z: number) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wood); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; this.stool.add(b); }; bit(0.46, 0.07, 0.4, 0, 0.965, 0); for (const x of [-0.19, 0.19]) for (const z of [-0.16, 0.16]) bit(0.045, 0.93, 0.045, x, 0.465, z); this.stool.visible = false; this.scene.add(this.stool);
+    this.scene.add(this.stool);
     const r = this.r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false }); r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.02; box.append(r.domElement); r.domElement.style.touchAction = 'pan-y';
     const pm = new THREE.PMREMGenerator(r), env = new RoomEnvironment(); this.scene.environment = pm.fromScene(env, 0.04).texture; this.scene.environmentIntensity = 0.42; pm.dispose();
     const k = new THREE.DirectionalLight('#fff1dc', 2.5); k.position.set(-1.6, 3.2, 2.8); k.castShadow = true; k.shadow.mapSize.set(2048, 2048); k.shadow.radius = 5; k.shadow.bias = -0.0002; k.shadow.normalBias = 0.012; Object.assign(k.shadow.camera, { left: -1.3, right: 1.3, top: 1.4, bottom: -1.3, near: 0.5, far: 9 }); const fill = new THREE.DirectionalLight('#bcd2ff', 0.55), rim = new THREE.DirectionalLight('#ffe0b8', 1.7); fill.position.set(3, 1.6, 2); rim.position.set(1.4, 2.8, -3); this.scene.add(k, k.target, fill, rim);
@@ -24,8 +24,7 @@ export class Stage {
   where(v: string) { const m = this.man; if (!m) return null; const H = m.tall, eye = m.eye.y - m.floor, face = v === 'face', half = v === 'half', c = face ? eye - 0.012 * H : half ? H * 0.74 : H * 0.5, span = face ? 0.36 : half ? H * 0.62 : H * 1.16, need = Math.max(span, (face ? 0.3 : half ? 0.75 : 0.95) / this.cam.aspect), d = need / 2 / Math.tan(this.cam.fov * Math.PI / 360) + (face ? 0.1 : 0.15); return { t: new THREE.Vector3(0, c, face ? 0.05 : 0), p: new THREE.Vector3(d * 0.24, c + d * 0.03, d * 0.97) }; }
   frame(v: string, now = false) { this.view = v; const g = this.where(v); if (!g) return; if (now) { this.cam.position.copy(g.p); this.orbit.target.copy(g.t); this.goal = null; this.orbit.update(); } else this.goal = g; }
   private tick(n: number) { if (this.man) { pose(this.man, this.move, (n - this.t0) / 1000, this.feel); this.seat(); } }
-  /** a wooden stool when the person sits */
-  seat() { const m = this.man!; this.stool.visible = this.move === 'sit'; if (!this.stool.visible) return; const h = m.rest.thigh_l.y - m.floor - 0.095 * m.tall + m.root.position.y + m.floor, k = Math.max(0.1, h); this.stool.scale.set(m.tall / 1.7, k, m.tall / 1.7); this.stool.position.set(0, 0, -0.03 * m.tall); }
+  seat() { seat(this.man!, this.stool, this.move); }
   private loop = () => {
     this.raf = requestAnimationFrame(this.loop); const n = performance.now(); if (this.paused || !this.box.offsetParent || document.hidden || n - this.last < 14) return; this.last = n; this.tick(n);
     if (this.goal) { this.cam.position.lerp(this.goal.p, 0.14); this.orbit.target.lerp(this.goal.t, 0.14); if (this.cam.position.distanceTo(this.goal.p) < 0.004) this.goal = null; } this.orbit.update(); this.r.render(this.scene, this.cam);
