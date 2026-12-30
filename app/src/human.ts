@@ -6,7 +6,7 @@ import * as THREE from 'three';
 
 export interface Spec {
   id: string; name: string; sex: number; age: number; height: number; weight: number; muscle: number; race: [number, number, number]; face: Record<string, number>;
-  skin: number; eyes: string; brows: number; lips: number; hair: string; hairColor: string; beard: string; outfit: string; cloth: Record<string, Paint>; extras: string[]; feet: string; /** a cartoon figure instead of a lifelike one */ toon?: boolean; /** grey hair beside the ears, 0..1 */ grey?: number; /** the lines of a grown face, 0..1 */ lines?: number;
+  skin: number; eyes: string; brows: number; lips: number; hair: string; hairColor: string; beard: string; outfit: string; cloth: Record<string, Paint>; extras: string[]; feet: string; /** a cartoon figure instead of a lifelike one */ toon?: boolean; /** a drawn figure in flat colours; never together with toon */ anime?: boolean; /** grey hair beside the ears, 0..1 */ grey?: number; /** the lines of a grown face, 0..1 */ lines?: number;
 }
 export interface Paint { color: string; edge?: string; print?: string }
 interface Pack { meta: Record<string, any>; a: Record<string, any> }
@@ -121,6 +121,11 @@ export const HAIR: Record<string, [string, 'm' | 'f' | 'mf']> = { short02: ['ಸ
 export const BEARD: Record<string, string> = { none: 'ಇಲ್ಲ', stubble: 'ಕುರುಚಲು', tache1: 'ಮೀಸೆ', tache2: 'ದೊಡ್ಡ ಮೀಸೆ', beard1: 'ಗಡ್ಡ', beard2: 'ಉದ್ದ ಗಡ್ಡ' };
 export const EXTRAS: Record<string, [string, 'm' | 'f' | 'mf']> = { bindi: ['ಬಿಂದಿ', 'f'], tilaka: ['ತಿಲಕ', 'mf'], vibhuti: ['ವಿಭೂತಿ', 'mf'], necklace: ['ಸರ', 'f'], earrings: ['ಜುಮುಕಿ', 'f'], bangles: ['ಬಳೆ', 'f'], turban: ['ಪೇಟ', 'm'] };
 export const EYES: Record<string, string> = { brown: 'ಕಂದು', brownlight: 'ತಿಳಿ ಕಂದು', green: 'ಹಸಿರು', blue: 'ನೀಲಿ', grey: 'ಬೂದು' };
+/** how a person is drawn */
+export type Style = 'toon' | 'anime' | 'real';
+export const STYLES: Record<Style, string> = { toon: 'Cartoon', anime: 'Anime', real: 'ನಿಜ ಮನುಷ್ಯ' };
+export const styleOf = (s: { toon?: boolean; anime?: boolean }): Style => (s.toon ? 'toon' : s.anime ? 'anime' : 'real');
+export const flags = (k: Style) => ({ toon: k === 'toon' || undefined, anime: k === 'anime' || undefined });
 export const LOOKS = ['calm', 'blink', 'smile', 'sad', 'angry', 'surprise', 'fear', 'disgust', 'aa', 'ee', 'oo', 'oh', 'mm', 'ff'];
 const ON_FACE = new Set(['teeth', 'tongue', 'lashes', 'brows1', 'brows2', 'brows3', 'brows4', 'tache1', 'tache2', 'beard1', 'beard2', 'bindi', 'tilaka', 'vibhuti']);
 const STYLE: Record<string, string[]> = { braid01: ['hair-cap', 'hair-braid'], bun: ['hair-cap', 'hair-knot'] }, HAIRPIC: Record<string, string> = { 'hair-cap': 'hair-ponytail01', 'hair-braid': 'hair-braid01', 'hair-knot': 'hair-braid01' };

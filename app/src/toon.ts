@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Human, LOOKS, OUTFITS, print, texture, toneOf, type Paint, type Spec } from './human';
 import { lit } from './look';
+import { Anime } from './anime';
 
 type V3 = THREE.Vector3; type W = [string, number][];
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { sin, cos, min, max, abs, PI, hypot, sqrt } = Math;
@@ -208,4 +209,4 @@ export class Toon extends Human {
   }
 }
 /** the person a spec asks for */
-export const person = (s: Spec): Human => (s.toon ? new Toon(s) : new Human(s));
+export const person = (s: Spec): Human => (s.toon ? new Toon(s) : s.anime ? new Anime(s) : new Human(s));

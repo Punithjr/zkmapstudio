@@ -1,10 +1,11 @@
 // The studio helper: talk, and the studio does it. Free: the browser turns the talk into words, the studio's own tools do the work.
 // Works in the four steps that Microsoft's open JARVIS project describes (plan the tasks, choose the tool, do it, answer), written new for this studio, without its servers or paid keys.
+import type { Style } from './human';
 import * as G from './gemini';
 import { PLACES, TIMES, WEATHER } from './world';
 import { promptFor, toText } from './pages/StoryAI';
 
-export type Task = { do: 'story'; text: string; write: boolean } | { do: 'place' | 'time' | 'weather'; to: string } | { do: 'style'; toon: boolean } | { do: 'play' | 'save' | 'video' };
+export type Task = { do: 'story'; text: string; write: boolean } | { do: 'place' | 'time' | 'weather'; to: string } | { do: 'style'; to: Style } | { do: 'play' | 'save' | 'video' };
 /** words of the talk that choose a place, a time or the weather */
 const W: Record<'place' | 'time' | 'weather', [string, RegExp][]> = {
   place: [['command', /ನಿಯಂತ್ರಣ ಕೊಠಡಿ|ಕಂಟ್ರೋಲ್ ರೂ|control room|command (room|cent)/i], ['space', /ಬಾಹ್ಯಾಕಾಶ|ಅಂತರಿಕ್ಷ|\bspace\b/i], ['palace', /ಅರಮನೆ|palace/i], ['forest', /ಕಾಡ[ುಿಲ]|ಅರಣ್ಯ|forest/i], ['village', /ಹಳ್ಳಿ|village/i], ['river', /ನದಿ|river/i], ['field', /ಹೊಲ|ಗದ್ದೆ|field/i], ['hill', /ಬೆಟ್ಟ|hill|mountain/i], ['city', /ನಗರ|ಪಟ್ಟಣ|\bcity\b/i], ['school', /ಶಾಲೆ|school/i], ['temple', /ದೇವಸ್ಥಾನ|temple/i], ['beach', /ಸಮುದ್ರ|beach/i], ['home', /ಮನೆ|\bhouse\b|\bhome\b/i]],
@@ -20,7 +21,7 @@ export function plan(talk: string, open: boolean): Task[] {
   const t = talk.replace(/\s+/g, ' ').trim(), n = t.split(' ').length, out: Task[] = []; if (!t) return out; const video = VIDEO.test(t) && MAKE.test(t);
   if (open && n <= 9 && !(ASK.test(t) && MAKE.test(t))) {
     for (const k of ['place', 'time', 'weather'] as const) { const hit = W[k].filter(([, r]) => r.test(t)).map(([v]) => v), to = k === 'weather' && hit.includes('none') ? 'none' : hit[0]; if (to) out.push({ do: k, to }); }
-    if (/cartoon|ಕಾರ್ಟೂನ್/i.test(t)) out.push({ do: 'style', toon: true }); else if (/ನಿಜ ಮನುಷ್ಯ|ಸಿನಿಮಾ ರೂಪ|realistic|real people/i.test(t)) out.push({ do: 'style', toon: false });
+    if (/cartoon|ಕಾರ್ಟೂನ್/i.test(t)) out.push({ do: 'style', to: 'toon' }); else if (/anime|ಅನಿಮೆ|ಆನಿಮೆ|ಅನಿಮೇ|ಆ್ಯನಿಮೆ/i.test(t)) out.push({ do: 'style', to: 'anime' }); else if (/ನಿಜ ಮನುಷ್ಯ|ಸಿನಿಮಾ ರೂಪ|realistic|real people/i.test(t)) out.push({ do: 'style', to: 'real' });
     if (video) out.push({ do: 'video' }); else if (/ಉಳಿಸ|\bsave/i.test(t)) out.push({ do: 'save' }); else if (/ತೋರಿಸ|ನೋಡೋಣ|ನೋಡಿ|ಪ್ಲೇ|\bplay/i.test(t)) out.push({ do: 'play' }); if (out.length) return out;
   }
   const ask = ASK.test(t) && MAKE.test(t) || /ಬಗ್ಗೆ|about/i.test(t), told = t.replace(ORDER, '').trim(), short = told.split(' ').length < 8; out.push({ do: 'story', text: (ask || short ? t : told) || t, write: ask || short }); if (video) out.push({ do: 'video' }); return out;
@@ -32,7 +33,7 @@ export async function story(t: { text: string; write: boolean }, signal: AbortSi
   if (!t.write || !G.key()) return { text: quote(t.text), by: 'own' }; const s = await G.write(promptFor({ lang: /[\u0c80-\u0cff]/.test(t.text) ? 'kn' : 'en', genre: 'moral', who: [], scenes: 3, idea: t.text.slice(0, 600) }), signal); return { text: toText(s), by: 'gemini' };
 }
 /** step 4: what was done, in one line */
-export const answer = (l: Task[]) => l.map((t) => (t.do === 'place' ? `ಸ್ಥಳ: ${PLACES[t.to]}` : t.do === 'time' ? `ಸಮಯ: ${TIMES[t.to]}` : t.do === 'weather' ? `ಹವಾಮಾನ: ${WEATHER[t.to]}` : t.do === 'style' ? (t.toon ? 'ಎಲ್ಲರೂ cartoon ರೂಪ' : 'ಎಲ್ಲರೂ ನಿಜ ಮನುಷ್ಯ ರೂಪ') : '')).filter(Boolean).join(', ');
+export const answer = (l: Task[]) => l.map((t) => (t.do === 'place' ? `ಸ್ಥಳ: ${PLACES[t.to]}` : t.do === 'time' ? `ಸಮಯ: ${TIMES[t.to]}` : t.do === 'weather' ? `ಹವಾಮಾನ: ${WEATHER[t.to]}` : t.do === 'style' ? { toon: 'ಎಲ್ಲರೂ cartoon ರೂಪ', anime: 'ಎಲ್ಲರೂ anime ರೂಪ', real: 'ಎಲ್ಲರೂ ನಿಜ ಮನುಷ್ಯ ರೂಪ' }[t.to] : '')).filter(Boolean).join(', ');
 
 /* ---------- listening ---------- */
 interface Heard { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }

@@ -2,7 +2,7 @@
 import { BEASTS, beastPace, girth } from './beast';
 import { JOLTS, LEVELS } from './four';
 import { myMove, myMoves, total } from './motion';
-import { EXTRAS, FEEL, MOVES, type Spec } from './human';
+import { EXTRAS, FEEL, MOVES, type Spec, flags, styleOf as styleIs, type Style } from './human';
 import { all, blank, clean, uid } from './people';
 import { PLACES, PROPS, TIMES, WEATHER, INSIDE } from './world';
 
@@ -79,9 +79,9 @@ export function actorOf(name: string, kind: string, o: { voice?: string; pitch?:
   if (Object.hasOwn(ANIMALS, kind)) return { id: uid(), name, kind: 'animal', ref: kind, voice: o.voice || BEASTS[kind].voice, pitch: o.pitch ?? BEASTS[kind].pitch, el: o.el, size: BIG[kind] || 1 };
   const c = casting(name, kind, o.cloth), kid = c.spec.age < 15, f = c.spec.sex > 0.5; return { id: uid(), name, kind: 'man', ref: c.saved ? c.spec.id : '', spec: c.spec, hat: c.hat, size: c.size, voice: o.voice || (kid ? 'kn+f4' : f ? 'kn+f2' : 'kn+m3'), pitch: o.pitch ?? (kid ? 75 : f ? 56 : c.spec.age > 60 ? 26 : 38), el: o.el };
 }
-/** everybody in the film as cartoon or as lifelike people */
-export const styled = (f: Film, toon: boolean): Film => ({ ...f, cast: f.cast.map((a) => (a.spec ? { ...a, spec: { ...a.spec, toon: toon || undefined } } : a)) });
-export const styleOf = (f: Film) => { const l = f.cast.filter((a) => a.spec), n = l.filter((a) => a.spec!.toon).length; return !l.length || n === l.length ? 'toon' : n ? 'both' : 'real'; };
+/** everybody in the film drawn in one way */
+export const styled = (f: Film, k: Style): Film => ({ ...f, cast: f.cast.map((a) => (a.spec ? { ...a, spec: { ...a.spec, ...flags(k) } } : a)) });
+export const styleOf = (f: Film): Style | 'both' => { const l = f.cast.filter((a) => a.spec).map((a) => styleIs(a.spec!)); return !l.length ? 'toon' : l.every((k) => k === l[0]) ? l[0] : 'both'; };
 /** how much the body made in beast.ts or human.ts is scaled */
 export const scaleOf = (a: Actor) => (a.kind === 'man' ? a.size : a.size / (BIG[a.ref] || 1));
 /** half the room an actor needs, in metres */
