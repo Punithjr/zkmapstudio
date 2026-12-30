@@ -213,7 +213,7 @@ function picture(c, shot, it, t, T, W, H, eye) {
 export function drawFrame(c, film, KINDS, T, opt = {}) {
   const { W, H, items, chars } = film; let it = items.find((x) => T < x.t + x.d) || items[items.length - 1]; const t = T - it.t, b = it.beat, sc = it.scene, q = opt.scale || 1, eye = opt.eye || 0, pic = film.pic && film.pic(it), B = pic ? null : backdrop(sc, W, H, q), G = H * 0.7;
   c.setTransform(q, 0, 0, q, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, W, H); c.save(); if (pic) picture(c, pic, it, t, T, W, H, eye); else {
-  const cast = (b ? b.cast : it.cast || []).filter((id) => id !== film.pov).map((id) => chars.find((x) => x.id === id)).filter(Boolean), n = cast.length, land = W > H, foot = G + (H - G) * (land ? 0.52 : 0.3), base = land ? 1.12 : n > 2 ? 0.8 : 1.02;
+  const cast = (b ? b.cast : it.cast || []).map((id) => chars.find((x) => x.id === id)).filter(Boolean), n = cast.length, land = W > H, foot = G + (H - G) * (land ? 0.52 : 0.3), base = land ? 1.12 : n > 2 ? 0.8 : 1.02;
   const slot = (i) => (n === 1 ? 0.5 : n === 2 ? (land ? [0.32, 0.68] : [0.27, 0.73])[i] : (land ? [0.2, 0.5, 0.8] : [0.2, 0.5, 0.8])[i]) * W, fi = b && b.focus ? cast.findIndex((x) => x.id === b.focus) : -1, p = min(1, t / it.d), ease = p * p * (3 - 2 * p);
   // camera: speaking = closer, narration = slow push
   let z = 1 + 0.05 * ease, cx = W / 2, cy = H / 2; const mode = it.i % 3;

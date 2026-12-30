@@ -1,0 +1,50 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { host, PAGES, showPart, startEngine, type Engine } from './studio';
+import { Icon } from './icons';
+import Dashboard from './pages/Dashboard';
+import StoryAI from './pages/StoryAI';
+import Film3D from './pages/Film3D';
+import Converter from './pages/Converter';
+import Player from './pages/Player';
+import Settings from './pages/Settings';
+
+export const NAV = [
+  ['home', 'Dashboard'], ['story', 'AI Story Studio'], ['characters', 'Character Studio'], ['film3d', '3D Film Studio'], ['animation', 'Animation Studio'], ['generate', 'Video Generator'],
+  ['convert', 'Video Converter'], ['player', 'Video Player'], ['export', 'Render & Export'], ['projects', 'My Projects'], ['settings', 'Settings']
+] as const;
+const read = () => { const h = location.hash.slice(1); return NAV.some(([k]) => k === h) ? h : 'home'; };
+
+export default function App() {
+  const [page, setPage] = useState(read), [engine, setEngine] = useState<Engine | null>(null), [failed, setFailed] = useState(false), [open, setOpen] = useState(false);
+  const slot = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { slot.current!.append(host); startEngine().then(setEngine, () => setFailed(true)); }, []);
+  useEffect(() => { const f = () => { setPage(read()); setOpen(false); scrollTo(0, 0); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
+  useLayoutEffect(() => { showPart(page); document.title = page === 'home' ? 'ZKMAP Studio' : `${NAV.find(([k]) => k === page)![1]} · ZKMAP Studio`; }, [page, engine]);
+  return (
+    <div className="shell">
+      <header className="side">
+        <div><a className="logo" href="#home"><Icon n="generate" size={28} /><span><b>ZKMAP</b> Studio</span></a><button type="button" className="menu" aria-expanded={open} onClick={() => setOpen(!open)}>Menu</button></div>
+        <nav aria-label="ಮುಖ್ಯ ಮೆನು" className={open ? 'open' : ''}>{NAV.map(([k, t]) => <a key={k} href={`#${k}`} aria-current={page === k ? 'page' : undefined} onClick={() => setOpen(false)}><Icon n={k} />{t}</a>)}</nav>
+      </header>
+      <main>
+        {failed && <p className="page err" role="alert">Studio engine ತೆರೆಯಲಿಲ್ಲ. Internet ನೋಡಿ, ಪುಟವನ್ನು refresh ಮಾಡಿ.</p>}
+        {page === 'home' && <Dashboard engine={engine} />}
+        {page === 'story' && <StoryAI engine={engine} />}
+        {page === 'film3d' && <Film3D />}
+        {/* these two stay alive, so a running conversion or an open video is not lost */}
+        <div hidden={page !== 'convert'}><Converter engine={engine} /></div>
+        <div hidden={page !== 'player'}><Player engine={engine} active={page === 'player'} /></div>
+        {page === 'settings' && <Settings />}
+        {(page === 'characters' || page === 'animation' || page === 'generate' || page === 'export') && <Intro page={page} />}
+        <div ref={slot} hidden={!PAGES.includes(page) && page !== 'projects'} />
+      </main>
+    </div>
+  );
+}
+const TEXT: Record<string, [string, string]> = {
+  characters: ['Character Studio', 'ಈ ಕಥೆಯ ಪಾತ್ರಗಳು. ಹೆಸರು, ಬಗೆ, ಉಡುಪು ಮತ್ತು ಧ್ವನಿ ಬದಲಿಸಿ. ಇವು 2D cartoon ಪಾತ್ರಗಳು; ನೈಜ 3D ಪಾತ್ರ ಮುಂದಿನ ಹಂತದಲ್ಲಿ ಬರುತ್ತದೆ.'],
+  animation: ['Animation Studio', '2D animation. ಪ್ರತಿ ಸಾಲಿಗೆ ಭಾವನೆ, ಚಲನೆ, ಸ್ಥಳ ಮತ್ತು effect ಆಯ್ಕೆಮಾಡಿ. ಮಾತಿಗೆ ತಕ್ಕಂತೆ ಬಾಯಿ ತಾನಾಗಿ ಚಲಿಸುತ್ತದೆ.'],
+  generate: ['Video Generator', 'ಪ್ರತಿ ದೃಶ್ಯಕ್ಕೆ ನೈಜ ಚಿತ್ರ ಮತ್ತು ಸಹಜ ಧ್ವನಿ ಸೇರಿಸಿ. ಚಿತ್ರಗಳನ್ನು ಉಚಿತ AI app ನಲ್ಲಿ ಮಾಡಿ ಇಲ್ಲಿ ಹಾಕಬೇಕು.'],
+  export: ['Render & Export', '720p, 1080p ಅಥವಾ 4K ಆಯ್ಕೆಮಾಡಿ MP4 ತಯಾರಿಸಿ. ಮುಗಿದ ಮೇಲೆ ಮಾತ್ರ download ಬರುತ್ತದೆ.']
+};
+const Intro = ({ page }: { page: string }) => <div className="page" style={{ paddingBottom: 0 }}><h1>{TEXT[page][0]}</h1><p className="lead">{TEXT[page][1]}</p></div>;
