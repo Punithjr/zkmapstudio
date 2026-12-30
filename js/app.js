@@ -1,0 +1,140 @@
+import { parseStory, makeChar, SAMPLES, KINDS, BGS, TIMES, FX, EMO, ACT } from './story.js';
+import { drawFrame, drawChar, sizeOf } from './draw.js';
+import { speak, loadVoice, envelope, mixFilm, trim } from './audio.js';
+import { exportMp4, filmSource } from './export.js';
+import { initVr } from './vr.js';
+
+const $ = (id) => document.getElementById(id), KEY = 'zkmap-studio-v1', esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const opts = (o, v) => Object.entries(o).map(([k, l]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(l.l || l)}</option>`).join('');
+const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+let voices = new Map(), P = null, film = null, audio = null, dirty = true, busy = false, stop = false, play = null, pos = 0, uid = 1, undo = [], video = null, dl = null;
+const own = new Map(); // beat id -> recorded clip
+const stage = $('stage'), g = stage.getContext('2d', { alpha: false });
+const say = (m, bad) => { $('status').textContent = m; $('status').classList.toggle('bad', !!bad); };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ story: $('story').value, P })); } catch {} };
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
+const snap = () => { undo.push(JSON.stringify(P)); if (undo.length > 40) undo.shift(); $('undo').disabled = false; };
+const stamp = () => P.scenes.forEach((s) => s.beats.forEach((b) => { if (!b.id) b.id = uid++; else uid = Math.max(uid, b.id + 1); }));
+
+/* timeline: guessed durations until the voices are made */
+function timeline(clips, only) {
+  const [W, H] = P.aspect === '9:16' ? [720, 1280] : [1280, 720], items = [], spans = []; let t = 0, i = 0;
+  const list = only ? P.scenes.map((s) => ({ ...s, beats: s.beats.filter((b) => b.cast.includes(only)) })).filter((s) => s.beats.length) : P.scenes, first = list[0], put = (o) => { items.push({ ...o, t, i: i++ }); t += o.d; };
+  if (!first) return null;
+  put({ kind: 'title', d: 3, scene: first, cast: [] });
+  for (const s of list) {
+    const a = t; let seen = [];
+    s.beats.forEach((b, k) => {
+      const clip = clips && clips.get(b.id), say = clip ? clip.data.length / clip.sr : Math.max(1.4, b.text.length * 0.085), lead = 0.25;
+      put({ kind: 'beat', scene: s, beat: b, d: lead + say + (b.speaker ? 0.35 : 0.5), lead, say, clip, env: clip && b.speaker ? envelope(clip) : null, first: k === 0, fresh: b.cast.filter((id) => k > 0 && !seen.includes(id)) }); seen = b.cast;
+    });
+    spans.push({ a, b: t, fx: s.fx, time: s.time, bg: s.bg });
+  }
+  const last = list.at(-1); put({ kind: 'end', d: 3, scene: last, cast: last.beats.at(-1)?.cast || [] });
+  return { W, H, items, spans, total: t, chars: P.chars, title: P.title, sub: P.sub, subs: P.subs };
+}
+function paint(T = pos) { if (!film) return; if (stage.width !== film.W) { stage.width = film.W; stage.height = film.H; } drawFrame(g, film, KINDS, Math.min(T, film.total - 0.01)); $('seek').value = T / film.total * 1000; $('time').textContent = `${clock(T)} / ${clock(film.total)}`; }
+function changed(rebuild = true) { P.quality ||= 1.5; dirty = true; halt(); video = null; $('result').hidden = true; const keep = film ? pos / film.total : 0; film = timeline(null); pos = Math.min(keep * film.total, film.total - 0.1); paint(); if (rebuild) render(); save(); }
+
+async function prepare() {
+  if (!dirty && audio) return; busy = true; const clips = (voices = new Map()), all = P.scenes.flatMap((s) => s.beats);
+  try {
+    say('ಧ್ವನಿ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…'); await loadVoice();
+    for (let i = 0; i < all.length; i++) {
+      const b = all[i], c = P.chars.find((x) => x.id === b.speaker); say(`ಧ್ವನಿ ${i + 1} / ${all.length}`); $('bar').style.width = `${i / all.length * 100}%`; await new Promise((r) => setTimeout(r));
+      const clip = own.get(b.id) || await speak(b.text, c ? c.voice : P.narr, c ? c.pitch : P.narr.includes('f') ? 52 : 40, P.rate + (b.emo === 'angry' || b.emo === 'scared' ? 14 : b.emo === 'sad' ? -14 : 0)); if (clip.data.length) clips.set(b.id, clip);
+    }
+    film = timeline(clips); say('ಸಂಗೀತ ಸೇರಿಸಲಾಗುತ್ತಿದೆ…'); audio = await mixFilm(film, { music: P.music, musicVol: P.musicVol / 100, sfx: P.sfx }); dirty = false; say('ಸಿದ್ಧ');
+  } finally { busy = false; $('bar').style.width = 0; }
+}
+function halt() { if (play) { play.src.onended = null; try { play.src.stop(); } catch {} cancelAnimationFrame(play.raf); play.ctx.close(); play = null; } $('play').textContent = 'ನೋಡಿ'; }
+async function start() {
+  if (busy) return; if (play) { halt(); return; } const ctx = new AudioContext(); // made inside the click
+  try { await prepare(); } catch (e) { console.error(e); ctx.close(); say('ಧ್ವನಿ ಸಿದ್ಧವಾಗಲಿಲ್ಲ. ಪುಟವನ್ನು refresh ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.', 1); return; }
+  if (pos >= film.total - 0.2) pos = 0; const src = ctx.createBufferSource(); src.buffer = audio; src.connect(ctx.destination); await ctx.resume(); const t0 = ctx.currentTime - pos; src.start(0, pos); play = { ctx, src, raf: 0 }; $('play').textContent = 'ನಿಲ್ಲಿಸಿ';
+  const tick = () => { if (!play) return; pos = ctx.currentTime - t0; if (pos >= film.total) { pos = 0; halt(); paint(); return; } paint(); play.raf = requestAnimationFrame(tick); }; tick();
+}
+async function make() {
+  if (busy) { stop = true; return; } halt(); stop = false; const btn = $('make');
+  try {
+    await prepare(); busy = true; btn.textContent = 'ರದ್ದು ಮಾಡಿ'; await document.fonts.ready;
+    const blob = await exportMp4(filmSource(film, KINDS, P.quality), audio, (p) => { say(`Video ತಯಾರಾಗುತ್ತಿದೆ ${Math.round(p * 100)}%`); $('bar').style.width = `${p * 100}%`; }, () => stop);
+    if (!blob) { say('ರದ್ದಾಯಿತು'); return; } if (video) URL.revokeObjectURL(video.url); video = { blob, url: URL.createObjectURL(blob) }; $('out').src = video.url; $('result').hidden = false; $('size').textContent = `${clock(film.total)} ನಿಮಿಷ, ${(blob.size / 1e6).toFixed(1)} MB, ${film.W * P.quality}×${film.H * P.quality}`; say('Video ಸಿದ್ಧವಾಗಿದೆ'); $('result').scrollIntoView({ block: 'nearest' });
+  } catch (e) { console.error(e); say(/no-/.test(e.message) ? 'ಈ browser ನಲ್ಲಿ MP4 ಮಾಡಲು ಆಗುವುದಿಲ್ಲ. ಹೊಸ Chrome ಅಥವಾ Edge ಬಳಸಿ.' : 'Video ತಯಾರಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.', 1); }
+  finally { busy = false; btn.textContent = 'MP4 ತಯಾರಿಸಿ'; $('bar').style.width = 0; paint(); }
+}
+async function give(blob, name) {
+  try { if (dl) { await dl.save({ filename: name, data: blob }); return; } } catch { say('Download ಆಗಲಿಲ್ಲ.', 1); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000);
+}
+const fname = (x) => (P.title.replace(/[^\p{L}\p{M}\p{N} _-]/gu, '').trim() || 'video') + x;
+
+/* ---------- editor ---------- */
+function render() {
+  $('title').value = P.title; $('sub').value = P.sub; $('aspect').value = P.aspect; $('quality').value = P.quality; $('music').value = P.music; $('mvol').value = P.musicVol; $('rate').value = P.rate; $('narr').value = P.narr; $('subs').checked = P.subs; $('sfx').checked = P.sfx;
+  $('cast').innerHTML = P.chars.map((c) => `<article data-c="${c.id}"><canvas width="260" height="300" aria-label="${esc(c.name)}"></canvas><div><input id="${c.id}-n" data-k="name" value="${esc(c.name)}" aria-label="ಹೆಸರು"><select id="${c.id}-k" data-k="kind" aria-label="ಪಾತ್ರದ ಬಗೆ">${opts(KINDS, c.kind)}</select><p><label>ಉಡುಪು <input id="${c.id}-c" type="color" data-k="cloth" value="${c.cloth}"></label><label>ಧ್ವನಿ <input id="${c.id}-p" type="range" min="0" max="99" data-k="pitch" value="${c.pitch}"></label></p></div></article>`).join('') || '<p>ಈ ಕಥೆಯಲ್ಲಿ ಪಾತ್ರ ಸಿಗಲಿಲ್ಲ. ಕೆಳಗಿನ ಬಟನ್‌ನಿಂದ ಸೇರಿಸಿ.</p>';
+  P.chars.forEach((c) => portrait(c)); const people = { '': 'ನಿರೂಪಕ', ...Object.fromEntries(P.chars.map((c) => [c.id, c.name])) };
+  $('scenes').innerHTML = P.scenes.map((s, i) => `<li data-s="${i}"><header><button type="button" class="thumb" data-a="go" aria-label="ದೃಶ್ಯ ${i + 1} ನೋಡಿ"><canvas width="320" height="180"></canvas></button><h3>ದೃಶ್ಯ ${i + 1}</h3><label>ಸ್ಥಳ<select id="s${i}b" data-f="bg">${opts(BGS, s.bg)}</select></label><label>ಸಮಯ<select id="s${i}t" data-f="time">${opts(TIMES, s.time)}</select></label><label>Effect<select id="s${i}x" data-f="fx">${opts(FX, s.fx)}</select></label></header>${s.beats.map((b, j) => `<div class="beat" data-b="${j}"><select id="b${b.id}s" data-f="speaker" aria-label="ಯಾರು">${opts(people, b.speaker || '')}</select><textarea id="b${b.id}x" data-f="text" rows="2" aria-label="ಮಾತು">${esc(b.text)}</textarea><select id="b${b.id}e" data-f="emo" aria-label="ಭಾವನೆ">${opts(EMO, b.emo)}</select><select id="b${b.id}a" data-f="act" aria-label="ಚಲನೆ">${opts(ACT, b.act)}</select><span><button type="button" data-a="rec">${own.has(b.id) ? 'ನನ್ನ ಧ್ವನಿ ಇದೆ' : 'ನನ್ನ ಧ್ವನಿ'}</button><button type="button" data-a="del" aria-label="ಈ ಸಾಲು ಅಳಿಸಿ">ಅಳಿಸಿ</button></span></div>`).join('')}<button type="button" data-a="add">ಸಾಲು ಸೇರಿಸಿ</button></li>`).join('');
+  thumbs(); vr?.story(P); const tags = [...P.chars.map((c) => c.name), 'ಕನ್ನಡ ಕಥೆ', 'Kannada Story', 'Kannada Cartoon', 'ಮಕ್ಕಳ ಕಥೆ']; $('yt').value = `${P.title} | ಕನ್ನಡ ಕಥೆ | Kannada Cartoon Story\n\n${P.scenes[0]?.beats.slice(0, 2).map((b) => b.text).join(' ') || ''}\n\nಈ ಕಥೆ ಇಷ್ಟವಾದರೆ Like ಮಾಡಿ, Subscribe ಆಗಿ.\n\n#KannadaStory #KannadaCartoon #ಕನ್ನಡಕಥೆ\n\nTags: ${tags.join(', ')}`;
+}
+function portrait(c) { const k = document.querySelector(`[data-c="${c.id}"] canvas`); if (!k) return; const x = k.getContext('2d'), s = 0.8 / Math.max(1, sizeOf(c.kind, KINDS[c.kind])) * sizeOf(c.kind, KINDS[c.kind]); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 260, 300); x.translate(130, 288); x.scale(s, s); drawChar(x, c, { t: 1.2, talk: 0, dir: 1, emo: 'happy', act: 'stand' }); }
+function thumbs() { const k = document.createElement('canvas'); k.width = film.W; k.height = film.H; const x = k.getContext('2d'); document.querySelectorAll('#scenes .thumb canvas').forEach((c, i) => { const s = P.scenes[i], its = film.items.filter((q) => q.scene === s && q.kind === 'beat'), it = its.find((q) => q.beat.cast.length) || its[0]; if (!it) return; drawFrame(x, { ...film, subs: false, items: film.items.map((q) => q === it ? { ...q, kind: 'thumb' } : q), ...{} }, KINDS, it.t + it.d * 0.6); const d = c.getContext('2d'), r = Math.max(320 / film.W, 180 / film.H); d.drawImage(k, (320 - film.W * r) / 2, (180 - film.H * r) / 2, film.W * r, film.H * r); }); }
+function fresh(text) {
+  const r = parseStory(text); if (!r.scenes.length) { say('ಮೊದಲು ಕಥೆ ಬರೆಯಿರಿ.', 1); return false; } if (P) snap(); own.clear();
+  P = { quality: 1.5, sub: 'ಒಂದು ಕನ್ನಡ ಕಥೆ', aspect: '16:9', music: 'auto', musicVol: 55, rate: 135, narr: 'kn+f2', subs: true, sfx: true, ...(P ? { quality: P.quality, sub: P.sub, aspect: P.aspect, music: P.music, musicVol: P.musicVol, rate: P.rate, narr: P.narr, subs: P.subs, sfx: P.sfx } : {}), ...r }; stamp(); film = null; pos = 0; changed(); pos = 4; paint(); return true;
+}
+$('samples').innerHTML = Object.keys(SAMPLES).map((k) => `<button type="button" data-k="${esc(k)}">${esc(k)}</button>`).join('');
+$('samples').onclick = (e) => { const k = e.target.dataset.k; if (k && !busy) { $('story').value = SAMPLES[k]; fresh(SAMPLES[k]); say(`"${P.title}" ಮಾದರಿ ಕಥೆ ಸಿದ್ಧ. ನೋಡಿ ಒತ್ತಿ.`); } };
+$('go').onclick = async () => { if (busy) return; if (fresh($('story').value)) { say(`${P.chars.length} ಪಾತ್ರ, ${P.scenes.length} ದೃಶ್ಯ ತಯಾರಾದವು`); pos = 0; $('stage').scrollIntoView({ block: 'nearest' }); start(); } };
+$('story').oninput = save; $('play').onclick = start; $('make').onclick = make; $('seek').oninput = (e) => { halt(); pos = e.target.value / 1000 * film.total; paint(); };
+$('undo').onclick = () => { if (busy || !undo.length) return; P = JSON.parse(undo.pop()); $('undo').disabled = !undo.length; changed(); };
+$('save').onclick = () => video && give(video.blob, fname('.mp4'));
+$('thumbnail').onclick = () => { if (busy) return; const it = film.items.filter((q) => q.beat).sort((a, b) => (b.beat.cast.length * 2 + (b.beat.emo !== 'calm')) - (a.beat.cast.length * 2 + (a.beat.emo !== 'calm')))[0], k = document.createElement('canvas'); k.width = film.W; k.height = film.H; const x = k.getContext('2d'); drawFrame(x, { ...film, subs: true, items: film.items.map((q) => q === it ? { ...q, beat: { ...q.beat, speaker: null, act: 'stand', text: P.title }, lead: 0, say: 99 } : q) }, KINDS, it.t + it.d * 0.6); k.toBlob((b) => give(b, fname('-thumbnail.png'))); };
+$('srt').onclick = async () => { if (busy) return; try { await prepare(); } catch { return; } const f = (s) => new Date(s * 1000).toISOString().slice(11, 23).replace('.', ','); give(new Blob([film.items.filter((q) => q.beat).map((q, i) => `${i + 1}\n${f(q.t + q.lead)} --> ${f(q.t + q.lead + q.say)}\n${q.beat.text}\n`).join('\n')], { type: 'text/plain' }), fname('.srt')); };
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('yt').value); $('copy').textContent = 'Copy ಆಯಿತು'; } catch { $('yt').select(); } setTimeout(() => ($('copy').textContent = 'Copy ಮಾಡಿ'), 1800); };
+for (const [id, k, f] of [['title', 'title'], ['sub', 'sub'], ['aspect', 'aspect'], ['quality', 'quality', Number], ['music', 'music'], ['mvol', 'musicVol', Number], ['rate', 'rate', Number], ['narr', 'narr']]) $(id).onchange = (e) => { if (busy) return render(); snap(); P[k] = f ? f(e.target.value) : e.target.value; changed(); };
+for (const id of ['subs', 'sfx']) $(id).onchange = (e) => { if (busy) return render(); snap(); P[id] = e.target.checked; changed(false); };
+$('cast').onchange = (e) => { const k = e.target.dataset.k, c = P.chars.find((x) => x.id === e.target.closest('[data-c]').dataset.c); if (!k || busy) return render(); snap(); if (k === 'kind') { const n = makeChar(c.name, e.target.value, P.chars.indexOf(c)); Object.assign(c, { kind: n.kind, voice: n.voice, pitch: n.pitch }); } else c[k] = k === 'pitch' ? +e.target.value : e.target.value || c[k]; changed(); };
+$('addc').onclick = () => { if (busy) return; snap(); const n = Math.max(-1, ...P.chars.map((c) => +c.id.slice(1))) + 1; P.chars.push(makeChar('ಹೊಸ ಪಾತ್ರ', 'man', n)); changed(); };
+$('scenes').onchange = (e) => { const f = e.target.dataset.f, s = P.scenes[e.target.closest('[data-s]').dataset.s], bx = e.target.closest('[data-b]'); if (!f || busy) return render(); snap(); if (!bx) s[f] = e.target.value; else { const b = s.beats[bx.dataset.b]; if (f === 'speaker') { b.speaker = e.target.value || null; if (b.speaker) { b.focus = b.speaker; if (!b.cast.includes(b.speaker)) b.cast = [...b.cast, b.speaker].slice(-3); } } else b[f] = e.target.value; if (f === 'text') own.delete(b.id); if ((f === 'act' || f === 'emo') && !b.focus) b.focus = b.cast[0] || null; } changed(f !== 'text'); };
+let rec = null, vr = null;
+$('scenes').onclick = async (e) => {
+  const bt = e.target.closest('[data-a]'); if (!bt || busy) return; const i = +bt.closest('[data-s]').dataset.s, s = P.scenes[i], bx = bt.closest('[data-b]'), j = bx ? +bx.dataset.b : 0, b = s.beats[j], a = bt.dataset.a;
+  if (a === 'go') { halt(); const it = film.items.find((q) => q.scene === s && q.beat); if (it) { pos = it.t + 0.6; paint(); stage.scrollIntoView({ block: 'center' }); } }
+  if (a === 'add') { snap(); const p = s.beats.at(-1); s.beats.push({ text: 'ಹೊಸ ಸಾಲು ಇಲ್ಲಿ ಬರೆಯಿರಿ.', speaker: null, focus: null, cast: p ? [...p.cast] : [], emo: 'calm', act: 'stand' }); stamp(); changed(); }
+  if (a === 'del') { if (P.scenes.length === 1 && s.beats.length === 1) return say('ಕನಿಷ್ಠ ಒಂದು ಸಾಲು ಇರಬೇಕು.', 1); snap(); s.beats.splice(j, 1); if (!s.beats.length) P.scenes.splice(i, 1); changed(); }
+  if (a === 'rec') {
+    if (rec) { rec.stop(); return; } if (own.has(b.id)) { own.delete(b.id); changed(); return say('ತಾನಾಗಿ ಬರುವ ಧ್ವನಿಗೆ ಮರಳಿದೆ.'); }
+    try { const st = await navigator.mediaDevices.getUserMedia({ audio: true }), parts = []; rec = new MediaRecorder(st); rec.ondataavailable = (x) => parts.push(x.data); rec.onstop = async () => { rec = null; st.getTracks().forEach((t) => t.stop()); try { const c = new OfflineAudioContext(1, 1, 44100), d = await c.decodeAudioData(await new Blob(parts).arrayBuffer()), o = trim(d.getChannelData(0)); let m = 0.05; for (const v of o) m = Math.max(m, Math.abs(v)); own.set(b.id, { data: o.map((v) => v / m * 0.9), sr: d.sampleRate, own: true }); changed(); say('ನಿಮ್ಮ ಧ್ವನಿ ಸೇರಿತು.'); } catch { render(); say('ಧ್ವನಿ ದಾಖಲಾಗಲಿಲ್ಲ.', 1); } }; rec.start(); bt.textContent = 'ಮುಗಿಸಿ'; bt.classList.add('live'); say('ಮಾತನಾಡಿ. ಮುಗಿದ ಮೇಲೆ "ಮುಗಿಸಿ" ಒತ್ತಿ.'); }
+    catch { rec = null; say('Microphone ಸಿಗಲಿಲ್ಲ. ನಿಮ್ಮ ಸ್ವಂತ website ನಲ್ಲಿ, browser ಅನುಮತಿ ಕೊಟ್ಟು ಪ್ರಯತ್ನಿಸಿ.', 1); }
+  }
+};
+$('music').innerHTML = opts({ auto: 'ಕಥೆಗೆ ತಕ್ಕಂತೆ', happy: 'ಸಂತೋಷ', calm: 'ಶಾಂತ', sad: 'ದುಃಖ', scared: 'ಭಯ', none: 'ಬೇಡ' }); $('narr').innerHTML = opts({ 'kn+f2': 'ಹೆಣ್ಣು ಧ್ವನಿ', 'kn+m3': 'ಗಂಡು ಧ್ವನಿ' });
+const old = load(); if (old && old.P && old.P.scenes && old.P.scenes.length) { P = old.P; stamp(); $('story').value = old.story || ''; changed(); pos = 4; paint(); } else { $('story').value = Object.values(SAMPLES)[0]; fresh($('story').value); say('ಇದು ಮಾದರಿ ಕಥೆ. ಅಳಿಸಿ ನಿಮ್ಮ ಕಥೆ ಬರೆಯಿರಿ.'); }
+if (window.claude?.use) window.claude.use('downloads').then((d) => (dl = d)).catch(() => {});
+Promise.all(['700', '800', '600'].map((w) => document.fonts.load(`${w} 40px "Baloo Tamma 2"`, 'ಕನ್ನಡ abc'))).then(() => { if (!play) paint(); }).catch(() => {});
+
+/* ---------- VR: the story, or one character's scenes from it ---------- */
+vr = initVr({ $, say: (m, bad) => { $('vstatus').textContent = m; $('vstatus').classList.toggle('bad', !!bad); }, clock, opts, KINDS, give, fname,
+  async storyFilm(only, pov) {
+    if (busy) throw new Error('busy'); halt(); await prepare(); if (!only) return { film, audio };
+    const f = timeline(voices, only); if (!f) return null; f.title = P.chars.find((c) => c.id === only)?.name || P.title; f.sub = P.title; if (pov) f.pov = only;
+    return { film: f, audio: await mixFilm(f, { music: P.music, musicVol: P.musicVol / 100, sfx: P.sfx }) };
+  } });
+vr.story(P);
+
+/* ---------- views ---------- */
+const VIEWS = ['story', 'vr', 'projects'], route = () => { const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'story'; VIEWS.forEach((k) => ($('v-' + k).hidden = k !== v)); document.querySelectorAll('nav a').forEach((a) => a.toggleAttribute('aria-current', a.hash === '#' + v)); if (v !== 'story') halt(); if (v !== 'vr') vr.halt(); if (v === 'projects') shelf(); };
+addEventListener('hashchange', () => { route(); scrollTo(0, 0); });
+
+/* ---------- projects: kept in this browser, with a file backup ---------- */
+const PK = 'zkmap-projects-v1', books = () => { try { return JSON.parse(localStorage.getItem(PK)) || []; } catch { return []; } }, keep = (l) => { try { localStorage.setItem(PK, JSON.stringify(l)); return true; } catch { $('pstatus').textContent = 'Browser ನಲ್ಲಿ ಜಾಗ ಸಾಲದು. Backup download ಮಾಡಿ, ಹಳೆಯದನ್ನು ಅಳಿಸಿ.'; return false; } };
+const picture = () => { const k = document.createElement('canvas'); k.width = 320; k.height = 180; const x = k.getContext('2d'); x.fillStyle = '#1a0710'; x.fillRect(0, 0, 320, 180); const s = Math.min(320 / stage.width, 180 / stage.height); x.drawImage(stage, (320 - stage.width * s) / 2, (180 - stage.height * s) / 2, stage.width * s, stage.height * s); return k.toDataURL('image/jpeg', 0.7); };
+const openP = (x) => { if (busy) return; if (P) snap(); own.clear(); P = x.P; stamp(); $('story').value = x.story || ''; film = null; pos = 0; changed(); pos = 4; paint(); location.hash = 'story'; };
+function shelf() { const l = books(); $('shelf').innerHTML = l.map((x, i) => `<article data-i="${i}"><img alt="" src="${/^data:image\/jpeg;base64,[\w+/=]+$/.test(x.pic) ? x.pic : ''}"><h3>${esc(x.P.title)}</h3><p>${esc(x.day || '')}, ${x.P.scenes.length} ದೃಶ್ಯ</p><div><button type="button" class="main" data-a="open">ತೆರೆಯಿರಿ</button><button type="button" data-a="del">ಅಳಿಸಿ</button></div></article>`).join('') || '<p>ಇನ್ನೂ ಯಾವುದನ್ನೂ ಉಳಿಸಿಲ್ಲ. "ಈಗಿನ ಕಥೆ ಉಳಿಸಿ" ಒತ್ತಿ.</p>'; }
+$('keep').onclick = () => { const l = books(), d = new Date(), item = { P: JSON.parse(JSON.stringify(P)), story: $('story').value, day: d.toLocaleDateString('kn-IN'), pic: picture() }, i = l.findIndex((x) => x.P.title === P.title); if (i >= 0) l[i] = item; else l.unshift(item); if (keep(l)) $('pstatus').textContent = `"${P.title}" ಉಳಿಸಲಾಗಿದೆ.`; shelf(); };
+$('shelf').onclick = (e) => { const b = e.target.closest('[data-a]'); if (!b) return; const l = books(), i = +b.closest('[data-i]').dataset.i; if (b.dataset.a === 'open') return openP(l[i]); if (!b.classList.contains('live')) { b.classList.add('live'); b.textContent = 'ಖಚಿತವಾಗಿ ಅಳಿಸಿ'; return; } l.splice(i, 1); keep(l); shelf(); };
+$('backup').onclick = () => give(new Blob([JSON.stringify(books())], { type: 'application/json' }), 'zkmap-projects.json');
+$('restore').onchange = async (e) => { try { const add = JSON.parse(await e.target.files[0].text()).filter((x) => x && x.P && Array.isArray(x.P.scenes) && Array.isArray(x.P.chars)), l = books(); for (const x of add) if (!l.some((y) => y.P.title === x.P.title)) l.push(x); keep(l); shelf(); $('pstatus').textContent = `${add.length} projects ತೆರೆಯಲಾಯಿತು.`; } catch { $('pstatus').textContent = 'ಈ file ಸರಿಯಾದ backup ಅಲ್ಲ.'; } e.target.value = ''; };
+route();
+window.__studio = { get film() { return film; }, get audio() { return audio; }, prepare, KINDS, vr };
