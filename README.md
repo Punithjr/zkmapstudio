@@ -30,3 +30,9 @@ AI video ಮಾಡಲು (GPU ಬೇಕು: Colab, Kaggle ಅಥವಾ ಸ್ವ
 
 ## Film Studio
 ಮೊದಲು `film-studio/` ನಲ್ಲಿ ಬೇರೆ page ಆಗಿತ್ತು. ಈಗ ಈ studio ಜೊತೆ ಸೇರಿದೆ. ಹಳೆಯ link ಇಲ್ಲಿಗೆ ಬರುತ್ತದೆ, ಹಳೆಯ ಕಥೆ Projects ನಲ್ಲಿ ಸಿಗುತ್ತದೆ.
+
+## ಚಿತ್ರದ ಬಾಯಿ ಚಲನೆ (`js/face.js`)
+ಮುಖ ಗುರುತಿಸಲು `lib/face-api.js` ಮತ್ತು `lib/face-data.js` (@vladmandic/face-api 1.7.15, MIT, `lib/face-api-LICENSE.txt`). ಚಿತ್ರ ಯಾವ server ಗೂ ಹೋಗುವುದಿಲ್ಲ. ತುಟಿ, ಹಲ್ಲು, ನಾಲಿಗೆಯ ವಿಧಾನ Film-and-video-studio- ದ `mouth.mjs` ನಿಂದ.
+
+## ನೈಜ ರೂಪ
+"ನೈಜ ಚಿತ್ರಗಳನ್ನು ಸೇರಿಸಿ" ಒತ್ತಿದರೆ ಪಾತ್ರ ಮತ್ತು ದೃಶ್ಯಗಳ prompt ಒಂದೊಂದಾಗಿ ಸಿಗುತ್ತದೆ. ಉಚಿತ AI app ನಲ್ಲಿ ಚಿತ್ರ ಮಾಡಿ paste ಮಾಡಿ. Studio ತಾನಾಗಿ ಯಾವ ಸೇವೆಗೂ ಏನನ್ನೂ ಕಳುಹಿಸುವುದಿಲ್ಲ.
