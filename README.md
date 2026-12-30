@@ -1,11 +1,23 @@
-<div align="center">
+# ZKMAP Studio
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+ಕನ್ನಡ ಕಥೆ ಬರೆದರೆ cartoon video ಮಾಡುವ website. ಪಾತ್ರ, ಹಿನ್ನೆಲೆ, ಧ್ವನಿ, ಸಂಗೀತ, effects, subtitle ಎಲ್ಲವೂ browser ಒಳಗೇ ತಯಾರಾಗುತ್ತವೆ. Server, API key ಅಥವಾ ಪಾವತಿ ಬೇಕಿಲ್ಲ.
 
-  <h1>Built with AI Studio</h2>
+## ನಡೆಸುವುದು
+`python3 -m http.server 8000` ನಡೆಸಿ, Chrome ಅಥವಾ Edge ನಲ್ಲಿ `http://localhost:8000` ತೆರೆಯಿರಿ.
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+## Render ನಲ್ಲಿ ಹಾಕುವುದು
+New → Static Site → ಈ repo ಆಯ್ಕೆಮಾಡಿ. Build Command ಖಾಲಿ ಬಿಡಿ, Publish Directory: `.`
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Files
+- `js/story.js`: ಕಥೆಯನ್ನು ಪಾತ್ರ ಮತ್ತು ದೃಶ್ಯಗಳಾಗಿ ವಿಂಗಡಿಸುತ್ತದೆ. ಹೊಸ ಪದಗಳನ್ನು ಇಲ್ಲಿ ಸೇರಿಸಿ.
+- `js/draw.js`: ಪಾತ್ರ, ಹಿನ್ನೆಲೆ, effects ಚಿತ್ರಗಳು
+- `js/audio.js`: ಧ್ವನಿ, ಸಂಗೀತ, ಶಬ್ದಗಳು
+- `js/export.js`: MP4
+- `js/app.js`: ಪುಟದ ನಿಯಂತ್ರಣ
 
-</div>
+## Licences
+- `lib/espeak-ng.js`, `lib/voice-data.js`: eSpeak NG, GPL-3.0 (`lib/espeak-ng-COPYING.txt`). Source: https://github.com/espeak-ng/espeak-ng, build: npm `@echogarden/espeak-ng-emscripten` 0.3.5, ಕನ್ನಡ ಮತ್ತು English data ಮಾತ್ರ ಉಳಿಸಲಾಗಿದೆ.
+- `lib/mp4-muxer.js`: MIT (`lib/mp4-muxer-LICENSE.txt`)
+
+## VR Studio (`js/vr.js`)
+ಕಥೆ ಅಥವಾ upload ಮಾಡಿದ video ವನ್ನು VR 180° (ಎಡ/ಬಲ) ಅಥವಾ 360° ಗೆ ಪರಿವರ್ತಿಸುತ್ತದೆ, Spherical Video V2 ಗುರುತು ಸೇರಿಸುತ್ತದೆ. Headset ಗೆ WebXR (https ಬೇಕು).
