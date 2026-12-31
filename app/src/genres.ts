@@ -5,11 +5,12 @@ import type { Film } from './film';
 export interface Grade { t: string; sat: number; con: number; warm: [number, number, number]; cool: [number, number, number]; edge: number }
 export const GRADES: Record<string, Grade> = {
   none: { t: 'ಸಹಜ', sat: 1, con: 1, warm: [1, 1, 1], cool: [1, 1, 1], edge: 0 }, bright: { t: 'ಉಜ್ವಲ (ಹಾಸ್ಯ, ಮಕ್ಕಳು)', sat: 1.22, con: 1, warm: [1.04, 1.03, 1], cool: [1.04, 1.03, 1.02], edge: -0.12 },
+  anime: { t: 'Anime (ಉಜ್ವಲ, ನೀಲಿ ನೆರಳು)', sat: 1.18, con: 1.05, warm: [1.05, 1.02, 0.98], cool: [0.96, 1, 1.16], edge: -0.1 },
   gold: { t: 'ಹೊನ್ನಿನ ಬಣ್ಣ (ರಾಜರ ಕಾಲ, ಭಕ್ತಿ)', sat: 1.05, con: 1.1, warm: [1.1, 1, 0.82], cool: [1.04, 0.97, 0.86], edge: 0.2 }, dust: { t: 'ಧೂಳು (ಯುದ್ಧ)', sat: 0.78, con: 1.35, warm: [1.08, 1, 0.84], cool: [0.94, 0.98, 1], edge: 0.35 },
   cold: { t: 'ತಣ್ಣನೆ ನೀಲಿ (ಭಯ)', sat: 0.6, con: 1, warm: [1, 1.12, 1.22], cool: [0.95, 1.2, 1.5], edge: 0.4 }, teal: { t: 'ಸಾಹಸ (ಕಿತ್ತಳೆ, ನೀಲಿ)', sat: 1.08, con: 1.25, warm: [1.08, 0.99, 0.88], cool: [0.8, 1, 1.1], edge: 0.3 },
   dream: { t: 'ಕನಸು (ಪ್ರೇಮ)', sat: 1.05, con: 0.8, warm: [1.08, 1, 1.01], cool: [1.06, 0.97, 1.08], edge: 0 }, code: { t: 'ಡಿಜಿಟಲ್ ಹಸಿರು (Matrix ಶೈಲಿ)', sat: 0.82, con: 1.18, warm: [0.92, 1.07, 0.9], cool: [0.72, 1.08, 0.82], edge: 0.35 }, old: { t: 'ಹಳೆಯ ನೆನಪು', sat: 0.32, con: 1.05, warm: [1.12, 1, 0.78], cool: [1.05, 0.95, 0.78], edge: 0.5 }, bw: { t: 'ಕಪ್ಪು ಬಿಳುಪು', sat: 0, con: 1.3, warm: [1, 1, 1], cool: [1, 1, 1], edge: 0.35 }
 };
-export interface Genre { t: string; d: string; music: string; grade: string; four: string; story: string }
+export interface Genre { /** drawn as an anime film */ art?: 'anime'; t: string; d: string; music: string; grade: string; four: string; story: string }
 export const GENRES: Record<string, Genre> = {
   myth: { t: 'ಪುರಾಣ (Mythology)', d: 'ದೇವರು, ಸಿದ್ಧಿ, ಮಂತ್ರ, ವಿಚಿತ್ರ ಪ್ರಾಣಿಗಳು', music: 'devotion', grade: 'gold', four: 'soft', story: `ಮಹಿಷಾಸುರನ ಸೋಲು
 
@@ -54,6 +55,19 @@ export const GENRES: Record<string, Genre> = {
 ಘೋರ: "ಸಾಕು! ನಾನು ಹೋಗುತ್ತೇನೆ."
 ಘೋರ ಮಾಯವಾದನು.
 ಅಗಸ್ತ್ಯ: "ಶಕ್ತಿಗಿಂತ ಒಳ್ಳೆಯ ಮನಸ್ಸು ದೊಡ್ಡದು."` },
+  anime: { t: 'Anime film', d: 'ಚಿತ್ರಿಸಿದ ಹಿನ್ನೆಲೆ, ವೇಗದ ಗೆರೆ, ಹೊಡೆತದ ಚಿತ್ರ', music: 'war', grade: 'anime', four: 'strong', art: 'anime', story: `ಬೆಳಕಿನ ಕತ್ತಿ
+
+ಬೆಟ್ಟದ ಮೇಲೆ ಕಿರಣ್ ಎಂಬ ಹುಡುಗ ನಿಂತಿದ್ದನು. ಅಲ್ಲಿಗೆ ತಾರಾ ಎಂಬ ಹುಡುಗಿ ಓಡಿ ಬಂದಳು.
+ತಾರಾ: "ಕಿರಣ್! ರಾಕ್ಷಸ ಹಳ್ಳಿಯ ಕಡೆಗೆ ಬರುತ್ತಿದ್ದಾನೆ!"
+ಕಿರಣ್: "ಹೆದರಬೇಡ ತಾರಾ. ನಾನು ಅವನನ್ನು ತಡೆಯುತ್ತೇನೆ."
+
+ಸಂಜೆ ಯುದ್ಧಭೂಮಿಯಲ್ಲಿ ರಾಕ್ಷಸ ನಿಂತಿದ್ದನು. ಅಲ್ಲಿಗೆ ಕಿರಣ್ ಮಿಂಚಿನ ವೇಗದಲ್ಲಿ ಓಡಿದನು.
+ರಾಕ್ಷಸ: "ಒಬ್ಬ ಹುಡುಗ ನನ್ನನ್ನು ಸೋಲಿಸುತ್ತಾನೆಯೇ?"
+ಕಿರಣ್ ಶಕ್ತಿ ಪಡೆದನು. ಕಿರಣ್ ರಾಕ್ಷಸನ ಮೇಲೆ ಬೆಂಕಿಯ ಚೆಂಡು ಎಸೆದನು. ಕಿರಣ್ ಮತ್ತು ರಾಕ್ಷಸ ಕತ್ತಿಯಿಂದ ಹೋರಾಡಿದರು.
+ರಾಕ್ಷಸ: "ನಿನ್ನ ಧೈರ್ಯಕ್ಕೆ ನಾನು ಸೋತೆ."
+
+ಬೆಳಿಗ್ಗೆ ಹಳ್ಳಿಯಲ್ಲಿ ತಾರಾ ಕೈ ಬೀಸಿದಳು.
+ಕಿರಣ್: "ಧೈರ್ಯ ಇದ್ದರೆ ಬೆಳಕು ಯಾವಾಗಲೂ ಗೆಲ್ಲುತ್ತದೆ."` },
   matrix: { t: 'Matrix ಶೈಲಿ (ಡಿಜಿಟಲ್ ಲೋಕ)', d: 'code ಮಳೆ, slow motion', music: 'suspense', grade: 'code', four: 'strong', story: `ಡಿಜಿಟಲ್ ಲೋಕ
 
 ಡಿಜಿಟಲ್ ಲೋಕದಲ್ಲಿ ಅರ್ಜುನ್ ಎಂಬ ಹ್ಯಾಕರ್ ಇದ್ದನು. ಅರ್ಜುನ್ ಹಾಲೊಗ್ರಾಮ್ ನೋಡಿದನು.
@@ -162,4 +176,4 @@ export const GENRES: Record<string, Genre> = {
 ವೀರು: "ಜ್ಞಾನವೇ ನಿಜವಾದ ನಿಧಿ."` }
 };
 /** music, colours and force of a kind of film */
-export const dress = (f: Film, k: string): Film => { const g = GENRES[k]; return g ? { ...f, genre: k, music: g.music, grade: g.grade === 'none' ? undefined : g.grade, four: g.four } : { ...f, genre: undefined }; };
+export const dress = (f: Film, k: string): Film => { const g = GENRES[k]; const left = f.genre === 'anime' ? undefined : f.art; return g ? { ...f, art: g.art || left, cast: g.art ? f.cast.map((a) => (a.spec ? { ...a, spec: { ...a.spec, toon: undefined, anime: true } } : a)) : f.cast, genre: k, music: g.music, grade: g.grade === 'none' ? undefined : g.grade, four: g.four } : { ...f, art: left, genre: undefined }; };

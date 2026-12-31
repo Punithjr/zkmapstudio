@@ -6,7 +6,7 @@ import StoryAI from './pages/StoryAI';
 import Converter from './pages/Converter';
 import Player from './pages/Player';
 import Settings from './pages/Settings';
-const People3D = lazy(() => import('./pages/People3D')), Film3D = lazy(() => import('./pages/Film3D')), Motion3D = lazy(() => import('./pages/Motion3D')), Generate3D = lazy(() => import('./pages/Generate3D')), Export3D = lazy(() => import('./pages/Export3D')), Cartoon = lazy(() => import('./pages/Cartoon')); // three.js only when it is needed
+const People3D = lazy(() => import('./pages/People3D')), Film3D = lazy(() => import('./pages/Film3D')), Motion3D = lazy(() => import('./pages/Motion3D')), Generate3D = lazy(() => import('./pages/Generate3D')), Export3D = lazy(() => import('./pages/Export3D')), Cartoon = lazy(() => import('./pages/Cartoon')), Anima = lazy(() => import('./pages/Anima')); // three.js only when it is needed
 
 export const NAV = [
   ['home', 'Dashboard'], ['story', 'AI Story Studio'], ['characters', 'Character Studio'], ['film3d', '3D Film Studio'], ['cartoon', 'AI Cartoon'], ['animation', 'Animation Studio'], ['generate', 'Video Generator'],
@@ -15,10 +15,11 @@ export const NAV = [
 const read = () => { const h = location.hash.slice(1); return NAV.some(([k]) => k === h) ? h : 'home'; };
 
 export default function App() {
-  const [page, setPage] = useState(read), [engine, setEngine] = useState<Engine | null>(null), [failed, setFailed] = useState(false), [open, setOpen] = useState(false), [seen, setSeen] = useState(false), [seenF, setSeenF] = useState(false), [seenM, setSeenM] = useState(false), [seenG, setSeenG] = useState(false), [seenE, setSeenE] = useState(false), [seenC, setSeenC] = useState(false), [flat, setFlat] = useState(() => localStorage.getItem('zkmap-anim') === '2d'), solid = BOTH.includes(page) && !flat;
-  useEffect(() => { if (page === 'characters') setSeen(true); if (page === 'film3d') setSeenF(true); if (page === 'cartoon') setSeenC(true); if (solid) ({ animation: setSeenM, generate: setSeenG, export: setSeenE })[page]!(true); }, [page, solid]);
-  const which = (k: boolean) => { setFlat(k); try { localStorage.setItem('zkmap-anim', k ? '2d' : '3d'); } catch { /* only a wish */ } };
-  useEffect(() => { const f = () => setFlat(true), g = () => setFlat(false); /* the steps of the 2D story lead to its 2D pages */ addEventListener('zkmap-2d', f); addEventListener('zkmap-3d', g); return () => { removeEventListener('zkmap-2d', f); removeEventListener('zkmap-3d', g); }; }, []);
+  const [page, setPage] = useState(read), [engine, setEngine] = useState<Engine | null>(null), [failed, setFailed] = useState(false), [open, setOpen] = useState(false), [seen, setSeen] = useState(false), [seenF, setSeenF] = useState(false), [seenM, setSeenM] = useState(false), [seenG, setSeenG] = useState(false), [seenE, setSeenE] = useState(false), [seenC, setSeenC] = useState(false), [flat, setFlat] = useState(() => localStorage.getItem('zkmap-anim') === '2d'), [pet, setPet] = useState(() => localStorage.getItem('zkmap-anim-pet') === '1'), [seenA, setSeenA] = useState(false), anima = page === 'animation' && pet, solid = BOTH.includes(page) && !flat && !anima;
+  useEffect(() => { if (page === 'characters') setSeen(true); if (page === 'film3d') setSeenF(true); if (page === 'cartoon') setSeenC(true); if (anima) setSeenA(true); if (solid) ({ animation: setSeenM, generate: setSeenG, export: setSeenE })[page]!(true); }, [page, solid, anima]);
+  const alive = (k: boolean) => { setPet(k); try { localStorage.setItem('zkmap-anim-pet', k ? '1' : ''); } catch { /* only a wish */ } };
+  const which = (k: boolean) => { alive(false); setFlat(k); try { localStorage.setItem('zkmap-anim', k ? '2d' : '3d'); } catch { /* only a wish */ } };
+  useEffect(() => { const f = () => { setPet(false); setFlat(true); }, g = () => { setPet(false); setFlat(false); }; /* the steps of the 2D story lead to its 2D pages */ addEventListener('zkmap-2d', f); addEventListener('zkmap-3d', g); return () => { removeEventListener('zkmap-2d', f); removeEventListener('zkmap-3d', g); }; }, []);
   const slot = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => { slot.current!.append(host); startEngine().then(setEngine, () => setFailed(true)); }, []);
   useEffect(() => { const f = () => { setPage(read()); setOpen(false); scrollTo(0, 0); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
@@ -40,12 +41,13 @@ export default function App() {
         {seen && <div hidden={page !== 'characters'}><Suspense fallback={<p className="page">ತೆರೆಯುತ್ತಿದೆ…</p>}><People3D /></Suspense></div>}
         {seenF && <div hidden={page !== 'film3d'}><Suspense fallback={<p className="page">ತೆರೆಯುತ್ತಿದೆ…</p>}><Film3D engine={engine} active={page === 'film3d'} /></Suspense></div>}
         {seenC && <div hidden={page !== 'cartoon'}><Suspense fallback={<p className="page">ತೆರೆಯುತ್ತಿದೆ…</p>}><Cartoon engine={engine} active={page === 'cartoon'} /></Suspense></div>}
-        {BOTH.includes(page) && <div className="page" style={{ paddingBottom: 0 }}><h1>{TEXT[page][0]}</h1><p className="lead">{TEXT[page][flat ? 1 : 2]}</p><div className="row m3-pick" role="group" aria-label="3D ಅಥವಾ 2D" style={{ marginTop: 12 }}><button type="button" id="anim-3d" aria-pressed={!flat} onClick={() => which(false)}>3D</button><button type="button" id="anim-2d" aria-pressed={flat} onClick={() => which(true)}>2D</button></div></div>}
+        {BOTH.includes(page) && <div className="page" style={{ paddingBottom: 0 }}><h1>{TEXT[page][0]}</h1><p className="lead">{anima ? 'ತಾವಾಗಿ ನಡೆದು, ಅಲೆದು, ಆಡುವ ಪಾತ್ರಗಳು. ಮುಟ್ಟಿದರೆ ಮಾತನಾಡುತ್ತವೆ, ಎಳೆದು ಎಸೆಯಬಹುದು. ಆಡಿದ್ದನ್ನು record ಮಾಡಿ MP4 ಮಾಡಿ.' : TEXT[page][flat ? 1 : 2]}</p><div className="row m3-pick" role="group" aria-label="3D ಅಥವಾ 2D" style={{ marginTop: 12 }}><button type="button" id="anim-3d" aria-pressed={!flat && !anima} onClick={() => which(false)}>3D</button><button type="button" id="anim-2d" aria-pressed={flat && !anima} onClick={() => which(true)}>2D</button>{page === 'animation' && <button type="button" id="anim-pet" aria-pressed={anima} onClick={() => alive(true)}>Anima</button>}</div></div>}
         {seenM && <div hidden={!solid || page !== 'animation'}><Suspense fallback={<p className="page">ತೆರೆಯುತ್ತಿದೆ…</p>}><Motion3D engine={engine} active={solid && page === 'animation'} /></Suspense></div>}
+        {seenA && <div hidden={!anima}><Suspense fallback={<p className="page">ತೆರೆಯುತ್ತಿದೆ…</p>}><Anima engine={engine} active={anima} /></Suspense></div>}
         {seenG && <div hidden={!solid || page !== 'generate'}><Suspense fallback={<p className="page">ತೆರೆಯುತ್ತಿದೆ…</p>}><Generate3D engine={engine} active={solid && page === 'generate'} /></Suspense></div>}
         {seenE && <div hidden={!solid || page !== 'export'}><Suspense fallback={<p className="page">ತೆರೆಯುತ್ತಿದೆ…</p>}><Export3D engine={engine} active={solid && page === 'export'} /></Suspense></div>}
         {page === 'characters' && <div className="page" style={{ paddingBottom: 0 }}><h2>{TEXT.characters[0]}</h2><p className="lead">{TEXT.characters[1]}</p></div>}
-        <div ref={slot} hidden={(!PAGES.includes(page) && page !== 'projects') || solid} />
+        <div ref={slot} hidden={(!PAGES.includes(page) && page !== 'projects') || solid || anima} />
       </main>
     </div>
   );

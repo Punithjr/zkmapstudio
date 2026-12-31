@@ -47,7 +47,7 @@ const BG = {
 };
 const cache = new Map();
 const cv = (w, h) => { const k = document.createElement('canvas'); k.width = w; k.height = h; return k; };
-function backdrop(scene, W, H, q = 1) {
+export function backdrop(scene, W, H, q = 1) {
   const key = [scene.bg, scene.time, W, H, q].join(); if (cache.has(key)) return cache.get(key);
   const BW = Math.round(W * 1.3), G = H * 0.7, r = rng(hash(scene.bg)), s = cv(BW * q, H * q), f = cv(BW * q, H * q), n = cv(BW * q, H * q); for (const k of [s, f, n]) k.getContext('2d').scale(q, q);
   sky(s.getContext('2d'), BW, H, G, scene.time, r); BG[scene.bg](f.getContext('2d'), n.getContext('2d'), BW, H, G, r, scene.time);
