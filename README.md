@@ -60,7 +60,7 @@ Animation Studio → **Anima**. ಪಾತ್ರಗಳು ತಾವಾಗಿ ನ�
 
 ನಡವಳಿಕೆಯ ನಿಯಮಗಳು ಮತ್ತು 10 ಪಾತ್ರಗಳು [animaEngine](https://github.com/Alexandru2984/animaEngine) ಯಿಂದ ಬಂದವು (MIT, `lib/anima/LICENSE.txt`). ಅದು Rust desktop app; ಇಲ್ಲಿ browser ಗಾಗಿ TypeScript ನಲ್ಲಿ ಹೊಸದಾಗಿ ಬರೆಯಲಾಗಿದೆ (`app/src/anima.ts`).
 
-## Audio Studio (`app/src/audio.ts`, `synth.ts`, `compose.ts`, `effects.ts`, `voicefx.ts`)
+## Audio Studio (`app/src/mixer.ts`, `synth.ts`, `compose.ts`, `effects.ts`, `voicefx.ts`)
 
 ಮಾತು, ಸಂಗೀತ, ಶಬ್ದ ಮತ್ತು ವಾತಾವರಣವನ್ನು ಒಂದು time line ಮೇಲೆ ಸೇರಿಸುವ audio engine. ಎಲ್ಲವೂ browser ಒಳಗೆ ಲೆಕ್ಕ ಹಾಕಿ ತಯಾರಾಗುತ್ತದೆ; ಹೊರಗಿನ sound file ಅಥವಾ ಪಾವತಿ ಸೇವೆ ಇಲ್ಲ.
 
@@ -69,7 +69,7 @@ Animation Studio → **Anima**. ಪಾತ್ರಗಳು ತಾವಾಗಿ ನ�
 - **ಧ್ವನಿ:** eSpeak ಮಾತು, mic record, ಸ್ವಂತ file; 11 ಧ್ವನಿ ರೂಪ; ಗದ್ದಲ ತೆಗೆಯುವುದು.
 - **Mixer:** ಪ್ರತಿ ಸಾಲಿಗೆ ಶಬ್ದ, EQ, reverb, echo; ಮಾತು ಬಂದಾಗ ಸಂಗೀತ ತಗ್ಗುತ್ತದೆ; ಕೊನೆಯ ಮಟ್ಟ LUFS ನಲ್ಲಿ (ITU-R BS.1770).
 - **ಕಥೆಯಿಂದ:** ಕಥೆ ಕೊಟ್ಟರೆ ಮಾತು, ಶಬ್ದ, ವಾತಾವರಣ, ಸಂಗೀತ ತಾನಾಗಿ ಸೇರುತ್ತದೆ.
-- **ಹೊರಗೆ:** MP3, M4A, WAV; video ದ ಧ್ವನಿ ಬದಲಿಸುವುದು; 3D film, AI Cartoon ಮತ್ತು Anima ದ ಸಂಗೀತ ಪಟ್ಟಿಯಲ್ಲಿ (`filmMix`).
+- **ಹೊರಗೆ:** MP3, M4A, WAV; video ದ ಧ್ವನಿ ಬದಲಿಸುವುದು; 2D ಕಥೆ, 3D film, AI Cartoon ಮತ್ತು Anima ದ ಸಂಗೀತ ಪಟ್ಟಿಯಲ್ಲಿ (`filmMix`).
 
 ## ಮಾಯಾವಿ ಶಕ್ತಿಗಳು ಮತ್ತು ಡಿಜಿಟಲ್ ಲೋಕ (`app/src/powers.ts`, `app/src/digital.ts`)
 

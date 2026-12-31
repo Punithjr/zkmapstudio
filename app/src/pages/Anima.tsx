@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as RPE } from 'react';
 import * as A from '../anima';
 import type { Pet, Play } from '../anima';
-import { filmMix, GOALS, master, songs } from '../audio';
+import { filmMix, GOALS, master, songs } from '../mixer';
 import { fromActor, fromFiles, type Sheet } from '../animaart';
 import { actorOf, ANIMALS, MUSIC, PARTS, VOICES, type Clip } from '../film';
 import { now, run, safe, save as down, SHAPES, SIZES, why } from '../make3d';
