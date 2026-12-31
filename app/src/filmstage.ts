@@ -26,7 +26,7 @@ export interface Watch { id: string; how: 'follow' | 'eyes' }
 /** people who asked their device for less motion get a still camera in the page; the MP4 is not changed */
 export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export class FilmStage {
-  private look: Look; private blur = 0; private slow = 0; private beat = { t: 0, n: 0, sum: 0 };
+  private look: Look; private slow = 0; private low = false; private beat = { t: 0, n: 0, sum: 0 };
   watch: Watch | null = null; private yaw = 0; private pitch = 0; onLook: () => void = () => {};
   r: THREE.WebGLRenderer; scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(34, 16 / 9, 0.08, 900); free = new THREE.PerspectiveCamera(40, 16 / 9, 0.08, 900); orbit: OrbitControls; world: World | null = null; private wkey = ''; players = new Map<string, Player>(); private props = new Map<string, { o: THREE.Object3D; ticks: ((t: number) => void)[]; kind: string }>();
   film: Film | null = null; line: Line | null = null; now: Scene | null = null; useFree = false; picked = ''; ring: THREE.Mesh; mark: THREE.Mesh; detail = matchMedia('(pointer: coarse)').matches ? 0.45 : 1; onPick: (id: string) => void = () => {}; onMove: (id: string, x: number, z: number, done: boolean) => void = () => {}; onGround: ((x: number, z: number) => void) | null = null; private ro: ResizeObserver; private busy: Promise<void> = Promise.resolve(); private out = document.createElement('canvas'); private blocked = new Map<string, number>(); lost = false; aspect = 16 / 9; paused = false; editable = true; private still = false;
@@ -130,15 +130,15 @@ export class FilmStage {
   item(T: number) { const l = this.line!; return l.items.find((i) => T < i.t + i.d) || l.items[l.items.length - 1]; }
   /** moves everything to a moment; the scene must be loaded */
   set(T: number, aspect = this.aspect, film = false) {
-    const it = this.item(T), s = it.scene, lt = Math.max(0, T - it.t), start = this.line!.spans[it.si].a, st = new Map<string, State>(); if (this.now !== s || !this.world) return it; s.on.forEach((o, i) => { const p = this.players.get(o.id); if (!p) return; p.hold.visible = true; const v = this.state(s, it.ki, p.actor, lt); this.act(p, v, T - start, it, lt, i + 1); st.set(o.id, v); }); if (!this.still) this.shoot(it, lt, st, aspect); const own = !film && !this.useFree && this.watch && st.get(this.watch.id); this.blur = own ? 0 : 1; if (own) this.through(this.watch!, own); if (!this.still && (film || !calm)) { const [sx, sy, roll] = shake(this.film!, this.line!, T), v = own ? 0.5 : 1; if (sx || sy) { this.cam.translateX(sx * v); this.cam.translateY(sy * v); this.cam.rotateZ(roll * v); } }
+    const it = this.item(T), s = it.scene, lt = Math.max(0, T - it.t), start = this.line!.spans[it.si].a, st = new Map<string, State>(); if (this.now !== s || !this.world) return it; s.on.forEach((o, i) => { const p = this.players.get(o.id); if (!p) return; p.hold.visible = true; const v = this.state(s, it.ki, p.actor, lt); this.act(p, v, T - start, it, lt, i + 1); st.set(o.id, v); }); if (!this.still) this.shoot(it, lt, st, aspect); const own = !film && !this.useFree && this.watch && st.get(this.watch.id); if (own) this.through(this.watch!, own); if (!this.still && (film || !calm)) { const [sx, sy, roll] = shake(this.film!, this.line!, T), v = own ? 0.5 : 1; if (sx || sy) { this.cam.translateX(sx * v); this.cam.translateY(sy * v); this.cam.rotateZ(roll * v); } }
     const c = this.useFree ? this.free : this.cam; for (const p of this.players.values()) if (p.beast && p.hold.visible) p.beast.detail(0.105 * p.beast.unit * scaleOf(p.actor) / Math.max(0.2, p.hold.position.distanceTo(c.position)) / Math.tan(c.fov * Math.PI / 360) * this.r.domElement.height); this.world.tick(s.weather === 'storm' ? T : T - start + 3, /* lightning falls with the thunder of js/audio.js */ c, this.useFree ? this.orbit.target : this.aim); for (const p of this.props.values()) p.ticks.forEach((f) => f(T)); return it;
   }
   draw(T: number) {
     if (this.lost || !this.line || !this.now) return; const it = this.set(T), pick = this.editable && this.picked ? this.object(this.picked) : null; this.ring.visible = !!pick; if (pick) { const p = this.players.get(this.picked), b = p ? 0 : new THREE.Box3().setFromObject(pick).getSize(V()).length() * 0.36, r = p ? Math.max(0.35, p.beast ? p.h * 0.7 : 0.42) * scaleOf(p.actor) : Math.min(4, b); this.ring.position.copy(pick.position); this.ring.position.y = (this.world?.height(pick.position.x, pick.position.z) || 0) + 0.03; this.ring.scale.setScalar(r); }
     const a = this.picked && it.shot.acts[this.picked]; this.mark.visible = !!(this.editable && a && a.x !== undefined); if (a && a.x !== undefined) this.mark.position.set(a.x, this.world!.height(a.x, a.z!) + 0.03, a.z!); const c = this.useFree ? this.free : this.cam; c.updateProjectionMatrix(); this.paint(c);
   }
-  /** the picture with its light, depth and colour; the background softens the nearer the camera comes to somebody */
-  private paint(c: THREE.PerspectiveCamera, whole = false) { c.updateMatrixWorld(); sunOf(this.world!.light, c); this.look.grade = GRADES[this.film?.grade || 'none'] || GRADES.none; const d = Math.max(0.25, c.position.distanceTo(this.aim)); this.look.render(this.scene, c, d, this.useFree ? 0 : this.blur * Math.min(0.011, 0.015 / d), this.world!.mood, this.detail >= 1 && (whole || !this.slow)); }
+  /** the picture with its light and colour; everybody and everything stays in focus */
+  private paint(c: THREE.PerspectiveCamera, whole = false) { c.updateMatrixWorld(); sunOf(this.world!.light, c); this.look.grade = GRADES[this.film?.grade || 'none'] || GRADES.none; this.look.render(this.scene, c, this.world!.mood, this.detail >= 1 && (whole || !this.low)); }
   /** the finished picture for the video: the 3D view with fades, title and the spoken line */
   async frame(T: number, W: number, H: number, plain = false): Promise<HTMLCanvasElement> {
     if (this.lost) throw new Error('lost'); const f = this.film!, l = this.line!, it = this.item(T); if (this.now !== it.scene) await this.load(f, l, it.si); this.set(T, W / H, true); this.ring.visible = this.mark.visible = false; const c = this.cam, a0 = c.aspect; c.aspect = W / H; c.updateProjectionMatrix(); this.r.setPixelRatio(1); if (this.r.domElement.width !== W || this.r.domElement.height !== H) this.r.setSize(W, H, false); this.r.shadowMap.autoUpdate = true; this.paint(c, true); c.aspect = a0; c.updateProjectionMatrix();
@@ -155,11 +155,12 @@ export class FilmStage {
   }
   /** back to the size of the page after making pictures */
   restore() { this.r.setPixelRatio(this.ratio()); this.r.shadowMap.autoUpdate = true; this.beat.t = 0; this.size(); }
-  private ratio() { return Math.min(devicePixelRatio, this.detail < 1 ? 1.25 : 1.5) * [1, 0.8, 0.62, 0.5][this.slow]; }
-  /** called for every picture while the film plays: a device that cannot keep up gets a lighter picture; the MP4 and PNG stay whole. False starts the count again */
-  pace(on: boolean) {
-    const b = this.beat, now = performance.now(), d = now - b.t; if (!on || !b.t || d > 3000) { b.t = on ? now : 0; b.n = b.sum = 0; this.r.shadowMap.autoUpdate = true; return; } b.t = now; b.n++; b.sum += d; if (this.slow > 1) this.r.shadowMap.autoUpdate = b.n % 3 === 0;
-    if (b.sum < 1500 || b.n < 8) return; const avg = b.sum / b.n; b.n = b.sum = 0; if (avg > 45 && this.slow < 3) { this.slow++; this.restore(); }
+  /** as sharp as the screen can show; only a device that cannot keep up gets less, only while it plays, and never less than one point for each point of the page */
+  private ratio() { const d = Math.min(devicePixelRatio, 3); return this.low ? Math.max(Math.min(d, 1), d * [1, 1, 0.8, 0.62][this.slow]) : d; }
+  /** called for every picture while the film plays: a device that cannot keep up gets a lighter picture until it stops; the MP4 and PNG stay whole. False starts the count again. Answers true when the picture has a new size and must be drawn */
+  pace(on: boolean): boolean {
+    const b = this.beat, now = performance.now(), d = now - b.t; let fresh = false; if (!this.paused && this.low !== (on && this.slow > 0)) { this.low = !this.low; this.restore(); fresh = true; } if (!on || !b.t || d > 3000) { b.t = on ? now : 0; b.n = b.sum = 0; this.r.shadowMap.autoUpdate = true; return fresh; } b.t = now; b.n++; b.sum += d; if (this.slow > 1) this.r.shadowMap.autoUpdate = b.n % 3 === 0;
+    if (b.sum < 1500 || b.n < 8) return fresh; const avg = b.sum / b.n; b.n = b.sum = 0; if (avg > 45 && this.slow < 3) { this.slow++; this.low = true; this.restore(); fresh = true; } return fresh;
   }
   dispose() { this.ro.disconnect(); this.orbit.dispose(); for (const id of [...this.players.keys()]) this.drop(id); this.world?.dispose(); this.world = null; this.look.dispose(); this.r.dispose(); this.r.forceContextLoss(); this.r.domElement.remove(); }
 }

@@ -9,7 +9,7 @@ export function filmSource(film, KINDS, scale = 1) {
 // src: {W, H, fps, total, frame(t) -> canvas or promise}
 export async function exportMp4(src, audio, onProgress, cancelled) {
   if (!('VideoEncoder' in window) || !('AudioEncoder' in window)) throw new Error('no-webcodecs');
-  const { W, H } = src, FPS = src.fps, vb = { width: W, height: H, bitrate: Math.min(45e6, Math.max(4e6, W * H * FPS * 0.13)), framerate: FPS };
+  const { W, H } = src, FPS = src.fps, vb = { width: W, height: H, bitrate: Math.min(45e6, Math.max(7e6, W * H * FPS * 0.2)), framerate: FPS };
   let v = null; for (const [codec, m] of [...LEVEL(W, H).map((k) => [k, 'avc']), ['vp09.00.51.08', 'vp9']]) { const s = await VideoEncoder.isConfigSupported({ ...vb, codec }).catch(() => null); if (s && s.supported) { v = { codec, m }; break; } }
   if (!v) throw new Error('no-codec');
   if (!audio) audio = new AudioBuffer({ length: Math.ceil(src.total * 48000), sampleRate: 48000, numberOfChannels: 2 });
