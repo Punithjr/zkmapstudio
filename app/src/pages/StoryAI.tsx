@@ -3,9 +3,9 @@ import type { Engine } from '../studio';
 import * as G from '../gemini';
 import { pass } from '../open';
 
-const GENRE: Record<string, [string, string]> = { moral: ['ನೀತಿ ಕಥೆ', 'a moral story'], folk: ['ಜಾನಪದ', 'a Karnataka folk tale'], family: ['ಕುಟುಂಬ', 'a family drama'], adventure: ['ಸಾಹಸ', 'an adventure'], comedy: ['ಹಾಸ್ಯ', 'a comedy'], history: ['ರಾಜರ ಕಾಲ', 'an original tale set in the time of kings'], suspense: ['ಕುತೂಹಲ', 'a suspense story'], kids: ['ಮಕ್ಕಳ ಕಥೆ', 'a story for small children'] };
+const GENRE: Record<string, [string, string]> = { war: ['ಯುದ್ಧ', 'a war story of old kingdoms, brave and without gore'], village: ['ಹಳ್ಳಿ, ಕೆಲಸ', 'a story of village work, cooking and the market'], horror: ['ಭಯಾನಕ', 'a spooky story, scary but without gore'], crime: ['ಅಪರಾಧ, ತನಿಖೆ', 'a detective story without gore'], love: ['ಪ್ರೇಮ, ಮದುವೆ', 'a gentle love story between adults that ends in a wedding'], devotion: ['ಭಕ್ತಿ', 'a devotional story about kindness and faith'],  moral: ['ನೀತಿ ಕಥೆ', 'a moral story'], folk: ['ಜಾನಪದ', 'a Karnataka folk tale'], family: ['ಕುಟುಂಬ', 'a family drama'], adventure: ['ಸಾಹಸ', 'an adventure'], comedy: ['ಹಾಸ್ಯ', 'a comedy'], history: ['ರಾಜರ ಕಾಲ', 'an original tale set in the time of kings'], suspense: ['ಕುತೂಹಲ', 'a suspense story'], kids: ['ಮಕ್ಕಳ ಕಥೆ', 'a story for small children'] };
 const WHO: Record<string, [string, string]> = { man: ['ಗಂಡಸು', 'man'], woman: ['ಹೆಂಗಸು', 'woman'], boy: ['ಹುಡುಗ', 'boy'], girl: ['ಹುಡುಗಿ', 'girl'], grandpa: ['ಅಜ್ಜ', 'grandfather'], grandma: ['ಅಜ್ಜಿ', 'grandmother'], farmer: ['ರೈತ', 'farmer'], king: ['ರಾಜ', 'king'], queen: ['ರಾಣಿ', 'queen'], soldier: ['ಸೈನಿಕ', 'soldier'], teacher: ['ಶಿಕ್ಷಕ', 'teacher'], lion: ['ಸಿಂಹ', 'lion'], elephant: ['ಆನೆ', 'elephant'], dog: ['ನಾಯಿ', 'dog'], monkey: ['ಕೋತಿ', 'monkey'], parrot: ['ಗಿಳಿ', 'parrot'] };
-const PLACES = 'village, forest, home, palace, river, field, hill, city, school, temple, beach, military control room, space';
+const PLACES = 'village, forest, home, palace, river, field, hill, city, school, temple, beach, military control room, space, battlefield, fort, workshop, market, hospital, police station, court, haunted house, graveyard, wedding hall';
 const NARR = /^(ನಿರೂಪಕ|narrator)/i;
 
 export function promptFor(o: { lang: string; genre: string; who: string[]; scenes: number; idea: string }) {
