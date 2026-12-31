@@ -24,7 +24,7 @@ export class Stage {
   }
   where(v: string) { const m = this.man; if (!m) return null; const H = m.tall, eye = m.eye.y - m.floor, toon = !!m.spec.toon, face = v === 'face', half = v === 'half', c = toon && (face || half) ? H * (face ? 0.75 : 0.66) : face ? eye - 0.012 * H : half ? H * 0.74 : H * 0.5, span = toon && face ? H * 0.62 : face ? 0.36 : half ? H * (toon ? 0.82 : 0.62) : H * 1.16, need = Math.max(span, (toon && face ? H * 0.5 : face ? 0.3 : half ? 0.75 : 0.95) / this.cam.aspect), d = need / 2 / Math.tan(this.cam.fov * Math.PI / 360) + (face ? 0.1 : 0.15); return { t: new THREE.Vector3(0, c, face ? 0.05 : 0), p: new THREE.Vector3(d * 0.24, c + d * 0.03, d * 0.97) }; }
   frame(v: string, now = false) { this.view = v; const g = this.where(v); if (!g) return; if (now) { this.cam.position.copy(g.p); this.orbit.target.copy(g.t); this.goal = null; this.orbit.update(); } else this.goal = g; }
-  private tick(n: number) { if (this.man) { pose(this.man, this.move, (n - this.t0) / 1000, this.feel); this.seat(); } }
+  private tick(n: number) { if (this.man) { const t = (n - this.t0) / 1000; pose(this.man, this.move, this.move === 'faint' ? t % 3.6 : t, this.feel); this.seat(); } }
   seat() { seat(this.man!, this.stool, this.move); }
   private loop = () => {
     this.raf = requestAnimationFrame(this.loop); const n = performance.now(); if (this.paused || !this.box.offsetParent || document.hidden || n - this.last < 14) return; this.last = n; this.tick(n);
