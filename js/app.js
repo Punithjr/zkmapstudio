@@ -164,6 +164,7 @@ function voicePanel() {
 }
 $('elconnect').onclick = async () => { const k = $('elkey').value.trim(); if (!k) return vsay('ಮೊದಲು API key ಹಾಕಿ.', 1); $('elconnect').disabled = true; vsay('ಧ್ವನಿಗಳನ್ನು ತರಲಾಗುತ್ತಿದೆ…'); try { const l = await EL.connect(k); $('elkey').value = ''; assign(); save(); voicePanel(); vsay(`${l.length} ಧ್ವನಿ ಸಿಕ್ಕಿದೆ. ಪ್ರತಿ ಪಾತ್ರಕ್ಕೂ ಒಂದು ಆಯ್ಕೆಯಾಗಿದೆ, ಬೇಕಿದ್ದರೆ ಬದಲಿಸಿ.`); } catch (e) { vsay(e.message, 1); } $('elconnect').disabled = false; };
 $('elforget').onclick = () => { if (busy) return; EL.forget(); voicePanel(); vsay('Key ಅಳಿಸಲಾಗಿದೆ. ತಯಾರಾದ ಧ್ವನಿಗಳು ಉಳಿದಿವೆ.'); };
+addEventListener('zkmap-keys', () => { if (P && !busy) voicePanel(); }); // a key given on the page AI Engines
 $('useai').onchange = (e) => { if (busy) return voicePanel(); snap(); P.ai = e.target.checked; changed(); };
 $('elwho').onchange = (e) => { if (busy) return voicePanel(); snap(); const id = e.target.closest('[data-v]').dataset.v; (id ? P.chars.find((c) => c.id === id) : { set el(v) { P.el = v; } }).el = e.target.value; changed(); };
 let listen = null; $('elwho').onclick = (e) => { if (!e.target.closest('button')) return; const v = EL.voiceList().find((x) => x.id === e.target.closest('p').querySelector('select').value); listen?.pause(); if (!v?.pre) return vsay('ಈ ಧ್ವನಿಗೆ ಮಾದರಿ ಇಲ್ಲ.', 1); listen = new Audio(v.pre); listen.play().catch(() => vsay('ಮಾದರಿ ಕೇಳಿಸಲಾಗಲಿಲ್ಲ.', 1)); };
