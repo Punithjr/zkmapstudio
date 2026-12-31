@@ -63,7 +63,7 @@ async function horde(a: Ask, say: Say, signal: AbortSignal, beat?: string, old?:
   const t0 = old?.at || Date.now(); let miss = 0;
   try {
     for (;;) {
-      await rest(3000, signal); let s: any; try { s = await call(`${HORDE}/generate/check/${id}`, N, { headers: AGENT, signal }); miss = 0; } catch (e) { if ((e as Error).name === 'AbortError') throw e; if ((e as Bad).status === 404) throw new Bad('ಸರತಿಯಲ್ಲಿ ತುಂಬಾ ಹೊತ್ತಾಯಿತು, ಸೇವೆ ಈ ಕೋರಿಕೆಯನ್ನು ಬಿಟ್ಟಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'); if (++miss > 4) throw e; await rest(4000, signal); continue; }
+      await rest(3000, signal); let s: any; try { s = await call(`${HORDE}/generate/check/${id}`, N, { headers: AGENT, signal }); miss = 0; } catch (e) { if ((e as Error).name === 'AbortError') throw e; if ((e as Bad).status === 404) throw new Bad('ಸರತಿಯಲ್ಲಿ ತುಂಬಾ ಹೊತ್ತಾಯಿತು, ಸೇವೆ ಈ ಕೋರಿಕೆಯನ್ನು ಬಿಟ್ಟಿದೆ. ಸ್ವಲ್ಪ ಹೊತ್ತಿನ ನಂತರ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಉಚಿತ key ಹಾಕಿ.'); if (++miss > 4) throw e; await rest(4000, signal); continue; }
       const past = mins(Math.round((Date.now() - t0) / 1000)); if (s.faulted) throw new Bad('ಸೇವೆಯಲ್ಲಿ ಈ ಚಿತ್ರ ಮಾಡುವಾಗ ತಪ್ಪಾಯಿತು. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'); if (s.done) break;
       say(!s.is_possible ? `ಈಗ ಸೂಕ್ತ computer ಇಲ್ಲ, ಬರುವುದನ್ನು ಕಾಯುತ್ತಿದೆ (${past})` : s.processing ? `ಚಿತ್ರ ತಯಾರಾಗುತ್ತಿದೆ (${past})` : `ಸರತಿಯಲ್ಲಿದೆ, ಇಡೀ ಸೇವೆಯಲ್ಲಿ ${s.queue_position} ನೇ ಜಾಗ (${past} ಆಯಿತು${s.wait_time > 0 ? `, ಸೇವೆಯ ಅಂದಾಜು ಇನ್ನೂ ${Math.max(1, Math.round(s.wait_time / 60))} ನಿಮಿಷ` : ''})`);
     }
