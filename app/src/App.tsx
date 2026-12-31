@@ -6,17 +6,17 @@ import StoryAI from './pages/StoryAI';
 import Converter from './pages/Converter';
 import Player from './pages/Player';
 import Settings from './pages/Settings';
-const People3D = lazy(() => import('./pages/People3D')), Film3D = lazy(() => import('./pages/Film3D')), Motion3D = lazy(() => import('./pages/Motion3D')), Generate3D = lazy(() => import('./pages/Generate3D')), Export3D = lazy(() => import('./pages/Export3D')); // three.js only when it is needed
+const People3D = lazy(() => import('./pages/People3D')), Film3D = lazy(() => import('./pages/Film3D')), Motion3D = lazy(() => import('./pages/Motion3D')), Generate3D = lazy(() => import('./pages/Generate3D')), Export3D = lazy(() => import('./pages/Export3D')), Cartoon = lazy(() => import('./pages/Cartoon')); // three.js only when it is needed
 
 export const NAV = [
-  ['home', 'Dashboard'], ['story', 'AI Story Studio'], ['characters', 'Character Studio'], ['film3d', '3D Film Studio'], ['animation', 'Animation Studio'], ['generate', 'Video Generator'],
+  ['home', 'Dashboard'], ['story', 'AI Story Studio'], ['characters', 'Character Studio'], ['film3d', '3D Film Studio'], ['cartoon', 'AI Cartoon'], ['animation', 'Animation Studio'], ['generate', 'Video Generator'],
   ['convert', 'Video Converter'], ['player', 'Video Player'], ['export', 'Render & Export'], ['projects', 'My Projects'], ['settings', 'Settings']
 ] as const;
 const read = () => { const h = location.hash.slice(1); return NAV.some(([k]) => k === h) ? h : 'home'; };
 
 export default function App() {
-  const [page, setPage] = useState(read), [engine, setEngine] = useState<Engine | null>(null), [failed, setFailed] = useState(false), [open, setOpen] = useState(false), [seen, setSeen] = useState(false), [seenF, setSeenF] = useState(false), [seenM, setSeenM] = useState(false), [seenG, setSeenG] = useState(false), [seenE, setSeenE] = useState(false), [flat, setFlat] = useState(() => localStorage.getItem('zkmap-anim') === '2d'), solid = BOTH.includes(page) && !flat;
-  useEffect(() => { if (page === 'characters') setSeen(true); if (page === 'film3d') setSeenF(true); if (solid) ({ animation: setSeenM, generate: setSeenG, export: setSeenE })[page]!(true); }, [page, solid]);
+  const [page, setPage] = useState(read), [engine, setEngine] = useState<Engine | null>(null), [failed, setFailed] = useState(false), [open, setOpen] = useState(false), [seen, setSeen] = useState(false), [seenF, setSeenF] = useState(false), [seenM, setSeenM] = useState(false), [seenG, setSeenG] = useState(false), [seenE, setSeenE] = useState(false), [seenC, setSeenC] = useState(false), [flat, setFlat] = useState(() => localStorage.getItem('zkmap-anim') === '2d'), solid = BOTH.includes(page) && !flat;
+  useEffect(() => { if (page === 'characters') setSeen(true); if (page === 'film3d') setSeenF(true); if (page === 'cartoon') setSeenC(true); if (solid) ({ animation: setSeenM, generate: setSeenG, export: setSeenE })[page]!(true); }, [page, solid]);
   const which = (k: boolean) => { setFlat(k); try { localStorage.setItem('zkmap-anim', k ? '2d' : '3d'); } catch { /* only a wish */ } };
   useEffect(() => { const f = () => setFlat(true), g = () => setFlat(false); /* the steps of the 2D story lead to its 2D pages */ addEventListener('zkmap-2d', f); addEventListener('zkmap-3d', g); return () => { removeEventListener('zkmap-2d', f); removeEventListener('zkmap-3d', g); }; }, []);
   const slot = useRef<HTMLDivElement>(null);
@@ -39,6 +39,7 @@ export default function App() {
         {page === 'settings' && <Settings />}
         {seen && <div hidden={page !== 'characters'}><Suspense fallback={<p className="page">ತೆರೆಯುತ್ತಿದೆ…</p>}><People3D /></Suspense></div>}
         {seenF && <div hidden={page !== 'film3d'}><Suspense fallback={<p className="page">ತೆರೆಯುತ್ತಿದೆ…</p>}><Film3D engine={engine} active={page === 'film3d'} /></Suspense></div>}
+        {seenC && <div hidden={page !== 'cartoon'}><Suspense fallback={<p className="page">ತೆರೆಯುತ್ತಿದೆ…</p>}><Cartoon engine={engine} /></Suspense></div>}
         {BOTH.includes(page) && <div className="page" style={{ paddingBottom: 0 }}><h1>{TEXT[page][0]}</h1><p className="lead">{TEXT[page][flat ? 1 : 2]}</p><div className="row m3-pick" role="group" aria-label="3D ಅಥವಾ 2D" style={{ marginTop: 12 }}><button type="button" id="anim-3d" aria-pressed={!flat} onClick={() => which(false)}>3D</button><button type="button" id="anim-2d" aria-pressed={flat} onClick={() => which(true)}>2D</button></div></div>}
         {seenM && <div hidden={!solid || page !== 'animation'}><Suspense fallback={<p className="page">ತೆರೆಯುತ್ತಿದೆ…</p>}><Motion3D engine={engine} active={solid && page === 'animation'} /></Suspense></div>}
         {seenG && <div hidden={!solid || page !== 'generate'}><Suspense fallback={<p className="page">ತೆರೆಯುತ್ತಿದೆ…</p>}><Generate3D engine={engine} active={solid && page === 'generate'} /></Suspense></div>}
