@@ -79,16 +79,19 @@ async function openai(a: Ask, say: Say, signal: AbortSignal): Promise<Made> {
   const t0 = Date.now(), tick = () => say(`ಚಿತ್ರ ತಯಾರಾಗುತ್ತಿದೆ (${mins(Math.round((Date.now() - t0) / 1000))})`), clock = setInterval(tick, 1000); tick();
   try { const j = await call(`${url}/images/generations`, N, { method: 'POST', signal, headers: { 'Content-Type': 'application/json', ...(k ? { Authorization: `Bearer ${k}` } : {}) }, body: JSON.stringify({ prompt: `${full(a)}. No text, no watermark.`, ...(a.model ? { model: a.model } : {}), n: 1, size: `${w}x${h}`, response_format: 'b64_json', ...(pollen ? { seed: a.seed } : {}) }) }), g = j.data?.[0], img = g?.b64_json || g?.url; if (!img) throw new Bad(`${N} ಚಿತ್ರ ಕೊಡಲಿಲ್ಲ.`); return { ...await blobOf(img, N, signal), model: a.model || 'default' }; } finally { clearInterval(clock); }
 }
+/** the people in the words before the place, one by one; animals are left out */
+const folk = (w: string) => w.trim().split(/\.\s/)[0].split(/\band (?=an? )/).filter((x) => /\b(character|man|woman|men|women|boy|girl|king|queen|prince|princess|person|people|farmer|goddess|god|lady|child|children)\b/i.test(x));
+const brief = (w: string) => w.replace(/\ban Indian character, an? /g, 'an Indian ').replace(/ shirt or tunic/g, ' clothes');
 /** what a face is like: the words up to the place, and the parts that must come out right */
-const portrait = (a: Pick<Ask, 'words' | 'look'>) => `${styleOf(a.look).slice(0, 2).join(',')}. close-up portrait, ${a.words.trim().split(/\.\s/)[0].split(/\s+/).slice(0, 30).join(' ')}, symmetrical face, dark brown eyes looking at the camera, natural nose, natural mouth, ears, smooth natural skin, sharp focus`;
+const portrait = (a: Pick<Ask, 'words' | 'look'>, who: string) => `${styleOf(a.look).slice(0, 2).join(',')}. close-up portrait, ${who}, symmetrical face, dark brown eyes looking at the camera, natural nose, natural mouth, ears, smooth natural skin, sharp focus`;
 const styleOf = (look: string) => (LOOKS[look] || LOOKS.anim)[1].split(',');
 /** This small model likes to draw arms twice, once hanging and once folded. Saying where they are helps; not where the words already give the hands something to do, nor for gods. */
-const arms = (w: string) => /\b(arms?|hands?|hold|carry|fight|pray|danc|cook|work|eat|drink|writ|read|play|sit|sleep|sword|bow|wav|point|hug|clap|namaste|god|goddess|deity|cat|dog|cow|bird|animal)/i.test(w) ? w : w.replace(/(?=\.\s)|$/, ', both arms relaxed at the sides');
+const arms = (w: string) => /\b(arms?|hands?|hold|carry|fight|pray|danc|cook|work|eat|drink|writ|read|play|sit|sleep|sword|bow|wav|point|hug|clap|namaste|god|goddess|deity|cat|dog|cow|bird|animal|together)/i.test(w) ? w : w.replace(/(?=\.\s)|$/, ', both arms relaxed at the sides');
 /** on this computer: the look comes first in short, then the person's words, since only about 55 words are read */
 async function self(a: Ask, say: Say, signal: AbortSignal, pic?: Blob): Promise<Made> {
   if (P.small()) throw new Bad('Phone ನಲ್ಲಿ ಇದಕ್ಕೆ memory ಸಾಲದು. Computer ಬಳಸಿ, ಅಥವಾ AI Horde ಆಯ್ಕೆಮಾಡಿ.');
-  const style = styleOf(a.look), t0 = Date.now(), gpu = !a.model.startsWith('cpu') && await P.card(), people = /\b(character|man|woman|men|women|boy|girl|king|queen|prince|princess|person|people|farmer|goddess|god|lady|child)\b/i.test(a.words);
-  const blob = await P.paint({ text: `${style.slice(0, 2).join(',')}. ${people ? arms(a.words.trim()) : a.words.trim()}. ${people ? 'fully clothed. ' : ''}${style.slice(2).join(',')}`, pic, face: pic || a.faces !== false ? portrait(a) : '', seed: a.seed, gpu, quick: !gpu && a.model !== 'cpu-fine' }, (t) => say(`${t} (${mins(Math.round((Date.now() - t0) / 1000))})`), signal), b = await createImageBitmap(blob), size = { w: b.width, h: b.height }; b.close();
+  const style = styleOf(a.look), t0 = Date.now(), gpu = !a.model.startsWith('cpu') && await P.card(), crowd = folk(a.words), people = crowd.length > 0, text = people ? arms(a.words.trim()) : a.words.trim();
+  const blob = await P.paint({ text: `${style.slice(0, 2).join(',')}. ${/Indian character/.test(text) ? 'medium shot of ' : ''}${brief(text)}. ${people ? 'fully clothed. ' : ''}${style.slice(2).join(',')}`, pic, face: pic || (people && a.faces !== false) ? portrait(a, crowd.length === 1 ? brief(crowd[0]).split(/\s+/).slice(0, 30).join(' ') : 'an Indian person') : '', seed: a.seed, gpu, quick: !gpu && a.model !== 'cpu-fine' }, (t) => say(`${t} (${mins(Math.round((Date.now() - t0) / 1000))})`), signal), b = await createImageBitmap(blob), size = { w: b.width, h: b.height }; b.close();
   return { blob, ...size, model: gpu ? 'SD-Turbo, GPU' : 'SD-Turbo, processor' };
 }
 /** the faces of a picture made here before, drawn again in detail */
