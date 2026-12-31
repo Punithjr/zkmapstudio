@@ -72,6 +72,8 @@ Every person can be a cartoon figure (big head, big eyes, short soft body) or a 
 
 Cartoon people are of clay: matte skin, combed hair, woven cloth, leather shoes, glassy eyes and bigger hands. `spec.clay: false` (the checkbox in Character Studio) gives the plain figure.
 
+People made for a story have Indian faces, skin tones and builds (`INDIAN` in `app/src/people.ts`), and women can wear jasmine in the hair (`flowers`). Outdoor places have green hills with trees and granite domes around them (`ghats` in `app/src/world.ts`).
+
 ### A studio picture with Blender (`tools/blender/portrait.py`)
 
 The website cannot run Blender. On a computer: choose a character and a move in Character Studio, save the GLB file, then
