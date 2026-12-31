@@ -16,8 +16,12 @@ async function engine() {
 }
 export function cancel() { ff?.terminate(); ff = null; }
 
+// one at a time: there is one FFmpeg, with one place for files and one log
+let work = 0, last: Promise<unknown> = Promise.resolve();
+export const busy = () => work > 0;
+function mounted<T>(file: File, run: (f: FFmpeg, path: string) => Promise<T>): Promise<T> { work++; const p = last.then(() => inPlace(file, run)); last = p.catch(() => {}).then(() => { work--; }); return p; }
 // the file is read in place, not copied into memory
-async function mounted<T>(file: File, run: (f: FFmpeg, path: string) => Promise<T>): Promise<T> {
+async function inPlace<T>(file: File, run: (f: FFmpeg, path: string) => Promise<T>): Promise<T> {
   const f = await engine(), ext = (file.name.match(/\.([a-z0-9]{2,5})$/i)?.[1] || 'bin').toLowerCase();
   await f.createDir('/in').catch(() => {});
   await f.mount('WORKERFS' as never, { files: [new File([file], `v.${ext}`, { type: file.type })] }, '/in');
