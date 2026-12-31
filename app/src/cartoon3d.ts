@@ -44,6 +44,6 @@ export function turbanFilm(): Film {
     F.scene({ place: 'hall', on: [at(C, 0, -1.2)], shots: [F.shot({ cam: 'low', acts: { [C]: a('walk', 'angry', 0, 0.9) } })] }),
     F.scene({ place: 'hall', on: [at(M, 0.9, -0.6, 0), at(C, -0.8, 0.8, 0.3)], shots: [F.shot({ cam: 'mid', acts: { [M]: a('stand', 'surprise') } }), F.shot({ cam: 'mid', acts: { [C]: a('stand', 'angry'), [M]: a('point', 'none') } }), F.shot({ cam: 'mid', acts: { [C]: a('run', 'smile', -3, 1.6), [M]: a('stand', 'surprise') } })] }),
     F.scene({ place: 'village', on: [at(C, -2.4, 1.2), at(M, -5.2, 0.5)], shots: [F.shot({ cam: 'wide', acts: { [C]: a('run', 'smile', 1.6, 1.2), [M]: a('run', 'surprise', 0.2, 0.5) } })] }),
-    F.scene({ place: 'village', on: [at(C, -0.35, 0.5, 0.15), at(M, 0.55, 0.1, -0.2)], shots: [F.shot({ cam: 'low', acts: { [C]: a('idea', 'smile') } }), F.shot({ cam: 'close', acts: { [C]: a('stand', 'surprise') } }), F.shot({ cam: 'orbit', acts: { [C]: a('laugh', 'smile'), [M]: a('laugh', 'smile') } }), F.shot({ cam: 'wide', acts: { [C]: a('dance', 'smile'), [M]: a('clap', 'smile') } })] })
+    F.scene({ place: 'village', on: [at(C, -0.35, 0.5, 0.15), at(M, 0.55, 0.1, -0.2)], shots: [F.shot({ cam: 'low', acts: { [C]: a('idea', 'smile') } }), F.shot({ cam: 'close', acts: { [C]: a('stand', 'surprise') } }), F.shot({ cam: 'mid', acts: { [M]: a('lift', 'smile') } }), F.shot({ cam: 'mid', acts: { [M]: a('tickle', 'smile') } }), F.shot({ cam: 'mid', acts: { [M]: a('hug', 'smile') } })] })
   ] }));
 }
