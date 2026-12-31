@@ -2,7 +2,7 @@
 
 export interface Told { move?: string; hold?: string; /** everybody named does it */ all?: boolean }
 /** words of the story and the move they ask for; the first that fits counts */
-const DO: [string, RegExp][] = [
+export const DO: [string, RegExp][] = [
   ['anima', /ಅಣಿಮಾ|(ಸೂಕ್ಷ್ಮ|ಚಿಕ್ಕ|ಸಣ್ಣ|ಪುಟ್ಟ) ?ರೂಪ\S* ?(ತಾಳಿ|ತಳೆದ|ಪಡೆದ|ಧರಿಸಿ)|ಚಿಕ್ಕ(ವನಾದ|ವಳಾದ|ದಾಗಿ ಬದಲಾ)|\b(shrank|shrinks|became tiny)\b/i],
   ['mahima', /ಮಹಿಮಾ ?ಸಿದ್ಧಿ|(ಬೃಹತ್|ವಿರಾಟ್|ವಿಶ್ವ|ದೊಡ್ಡ|ಬೃಹದಾಕಾರದ) ?ರೂಪ\S* ?(\S+ )?(ತಾಳಿ|ತಳೆದ|ಪಡೆದ|ಧರಿಸಿ|ತೋರಿಸಿ)|ಬೆಟ್ಟದಷ್ಟು (ದೊಡ್ಡ|ಎತ್ತರ|ಬೆಳೆ)|grew (into a )?(giant|huge|gigantic)/i],
   ['garima', /ಗರಿಮಾ|(ಬೆಟ್ಟ|ಪರ್ವತ|ಬಂಡೆ)ದಷ್ಟು ಭಾರ|became (as )?heavy/i], ['laghima', /ಲಘಿಮಾ|ಹಗುರವಾಗಿ ತೇಲಿ|(ನೆಲದಿಂದ|ಗಾಳಿಯಲ್ಲಿ) (ಮೇಲಕ್ಕೆ |ಮೇಲೆ )?ತೇಲಿ|levitat/i],
@@ -56,6 +56,7 @@ const DO: [string, RegExp][] = [
   ['think', /ಯೋಚಿಸಿದ|ಯೋಚಿಸುತ್ತ|ಆಲೋಚಿಸಿದ|\b(thought|wondered)\b/i],
   ['laugh', /ನಕ್ಕ(ನು|ಳು|ರು)|ನಗುತ್ತ|\blaugh(ed|ing|s)\b/i],
   ['eat', /ಊಟ ಮಾಡಿ(ದ|ತ)|ಊಟ ಮಾಡುತ್ತ|ತಿಂದ(ನು|ಳು|ರು)|ತಿನ್ನುತ್ತ(ಾ|ಿ)|\b(ate|eating) /i],
+  ['wave', /ಕೈ ?ಬೀಸಿ(ದ|\s)|\bwaved\b/i],
   ['namaste', /ನಮಸ್ಕರಿಸಿ|ನಮಸ್ಕಾರ ಮಾಡಿ|ಕೈ ?ಮುಗಿದ/]
 ];
 const CARRY: [string, RegExp][] = [

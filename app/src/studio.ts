@@ -7,7 +7,7 @@ export interface Tools {
   story(): any; read(text: string): any; isKannada(t: string): boolean; loadVoice(): Promise<unknown>; speak(text: string, voice: string, pitch: number, rate: number): Promise<Clip>; envelope(c: Clip): number[];
   mixFilm(film: unknown, opt: { music: string; musicVol: number; sfx: boolean }): Promise<AudioBuffer>; exportMp4(src: { W: number; H: number; fps: number; total: number; frame(t: number): Promise<HTMLCanvasElement> }, audio: AudioBuffer | null, onProgress: (p: number) => void, cancelled: () => boolean): Promise<Blob | null>;
   EL: { getKey(): string; voiceList(): { id: string; name: string; g: string }[]; lineKey(b: { text: string; emo: string }, voice: string): string; make(b: { text: string; emo: string }, voice: string): Promise<Blob>; toClip(b: Blob): Promise<Clip> };
-  getPic(k: string): Promise<Blob | undefined>; putPic(k: string, b: Blob): Promise<unknown>; delPic(k: string): Promise<unknown>;
+  backdrop: import('./anima').Backdrop; getPic(k: string): Promise<Blob | undefined>; putPic(k: string, b: Blob): Promise<unknown>; delPic(k: string): Promise<unknown>;
 }
 export interface Engine {
   readonly tools: Tools;
