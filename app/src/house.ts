@@ -33,7 +33,6 @@ export const HOLD: Record<string, { t: string; two?: boolean; make: (k: Kit) => 
   cup: { t: 'ಕಾಫಿ ಲೋಟ', make: (k) => { k.lathe(steel(), [[0, 0], [0.03, 0], [0.038, 0.09], [0.043, 0.095], [0.035, 0.09], [0.028, 0.07]], 0, 0, 0, 26); k.cyl(flat('#6b3d20', 0.35), 0.033, 0.033, 0.003, 0, 0.08, 0, 22); } },
   spoon: { t: 'ಸೌಟು', make: (k) => { k.cyl(steel(), 0.006, 0.008, 0.32, 0, 0.12, 0, 10).ball(steel(), 0.04, 0, 0.29, 0.015, 0.55, 18); } }
 };
-export const HOLDS: Record<string, string> = { none: 'ಏನೂ ಇಲ್ಲ', ...Object.fromEntries(Object.entries(HOLD).map(([k, v]) => [k, v.t])) };
 export function held(kind: string) { const k = new Kit(); HOLD[kind].make(k); return k.done(false); }
 
 /** the room: back and side walls, open towards the camera */

@@ -1,0 +1,53 @@
+// Which work, war or cooking a sentence of the story tells of: the move, the thing in the hand and the place where it is done.
+
+export interface Told { move?: string; hold?: string; /** everybody named does it */ all?: boolean }
+/** words of the story and the move they ask for; the first that fits counts */
+const DO: [string, RegExp][] = [
+  ['bow', /ಬಾಣ(ಗಳನ್ನು|ವನ್ನು|ಗಳು|ದಿಂದ|\s|$)|ಬಿಲ್ಲು|\barchers?\b|\barrows?\b/i],
+  ['spear', /ಈಟಿ|ಭರ್ಜಿ|\bspears?\b/i],
+  ['cheer', /ಜಯಘೋಷ|ಜಯಕಾರ|(ಯುದ್ಧ|ಕದನ|ಯುದ್ದ)\S* ಗೆದ್ದ|ವಿಜಯೋತ್ಸವ|\bcheer(ed|ing|s)?\b|won the (war|battle|fight)|\bvictor(y|ious)\b/i],
+  ['sword', /ಕತ್ತಿ(ಯಿಂದ|ವರಸೆ| ಹಿಡಿ| ಬೀಸ| ಯುದ್)|ಖಡ್ಗ|ಯುದ್[ಧದ](ವನ್ನು|ವು)? ?(ಮಾಡಿ|ಮಾಡು|ಶುರು|ಆರಂಭ|ಪ್ರಾರಂಭ|ನಡೆಯಿ|ನಡೆದ)|ಹೋರಾಡಿ|ಹೋರಾಡು|ಕಾದಾಡಿ|ಕಾದಾಡು|\bswords?\b|(war|battle) (began|begins|starts|started)|\bfought\b|\bfighting\b/i],
+  ['punch', /ಗುದ್ದಾಡ|ಕುಸ್ತಿ|ಹೊಡೆದಾಡ|\bwrestl|\bboxing\b|\bpunch/i],
+  ['roll', /(ಚಪಾತಿ|ರೊಟ್ಟಿ|ಹಿಟ್ಟು)\S* .{0,12}(ಲಟ್ಟಿಸ|ತಟ್ಟಿ|ತಟ್ಟು|ಮಾಡಿ|ಮಾಡು)|\b(roll|rolled|rolling|made|making|makes) (the )?(chapatis?|rotis?|dough)\b/i],
+  ['cut', /ತರಕಾರಿ\S* .{0,14}(ಹೆಚ್ಚಿ|ಹೆಚ್ಚು|ಕತ್ತರಿಸ)|\b(cut|cuts|cutting|chopp?ed|chopping|chops) (the |some )?vegetables/i],
+  ['stir', /(ಅಡುಗೆ|ಅಡಿಗೆ|ಸಾರು|ಪಾಯಸ|ಅನ್ನ|ಊಟ)(ಯನ್ನು|ವನ್ನು)? ?(ತಯಾರಿಸ|ಬೇಯಿಸ|ಸಿದ್ಧಪಡಿಸ)|(ಅಡುಗೆ|ಅಡಿಗೆ|ಸಾರು|ಪಾಯಸ)(ಯನ್ನು|ವನ್ನು)? ?(ಮಾಡಿ|ಮಾಡು)|ಬೇಯಿಸಿದ|ಬೇಯಿಸುತ್ತ|\b(cook(ed|ing|s)|stirr(ed|ing))\b/i],
+  ['chop', /ಕೊಡಲಿ|(ಮರ|ಸೌದೆ|ಕಟ್ಟಿಗೆ)(ವನ್ನು|ಯನ್ನು|ಗಳನ್ನು)? ?(ಕಡಿ|ಒಡೆ)|\b(chop|chopp?ed|chopping|cut|cutting) (the |down |some |a )*(wood|trees?|logs?|firewood)\b|\baxe\b/i],
+  ['dig', /ಗುದ್ದಲಿ|ಅಗೆದ|ಅಗೆಯು|ಅಗೆಯಲು|ಉಳುಮೆ|(ಹೊಲ|ಗದ್ದೆ|ತೋಟ|ಜಮೀನಿ)\S* (ಕಷ್ಟಪಟ್ಟು )?(ಕೆಲಸ ಮಾಡ|ದುಡಿ)|ಬಿತ್ತನೆ|\b(dug|digging|digs|hoe|plough(ed|ing)|plow(ed|ing))\b|work(ed|ing|s) (hard )?(in|on) (the |his |her |their )(field|farm)/i],
+  ['hammer', /ಸುತ್ತಿಗೆ|(ಕಮ್ಮಾರ|ಬಡಗಿ|ಅಕ್ಕಸಾಲಿ)\S* .{0,20}(ಕೆಲಸ ಮಾಡ|ತಯಾರಿಸ|ಬಡಿ)|\bhammer(ed|ing|s)?\b/i],
+  ['sweep', /ಪೊರಕೆ|ಕಸ ?ಗುಡಿಸ(ಿ|ು|ತ|ಲು)|ಗುಡಿಸಿದ|ಗುಡಿಸುತ್ತ|\b(swept|sweeping|sweeps|broom)\b/i],
+  ['read', /(ಪುಸ್ತಕ|ಓಲೆ|ಪತ್ರ|ಪಾಠ|ಕಥೆ)\S* .{0,10}(ಓದಿ|ಓದು)|\b(read|reads|reading) (a |the |his |her )?(book|letter|story|lesson)/i],
+  ['drum', /ಡೋಲು|ಡೊಳ್ಳು|ತಮಟೆ|ನಗಾರಿ|\bdrum(s|med|ming)?\b/i],
+  ['clap', /ಚಪ್ಪಾಳೆ|\bclapp(ed|ing)\b|\bclaps\b/i],
+  ['faint', /ಮೂರ್ಛೆ|ಕುಸಿದು ?ಬಿದ್|\bfaint(ed|s)\b/i],
+  ['cry', /ಕಣ್ಣೀರು|ಅತ್ತ(ನು|ಳು|ರು)|ಅಳುತ್ತ|\b(cried|crying|wept|weeping)\b/i],
+  ['phone', /ಫೋನ್\S* .{0,8}(ಮಾಡಿ|ಮಾಡು|ಮಾತ)|ಕರೆ ಮಾಡಿ|\b(phoned|on the phone|phone call)\b/i],
+  ['salute', /ಸೆಲ್ಯೂಟ್|\bsalut(e|ed|es|ing)\b/i],
+  ['afraid', /ನಡುಗಿದ|ನಡುಗುತ್ತ|ಹೆದರಿದ(ನು|ಳು|ರು)|\b(trembled|trembling|frightened|terrified)\b/i],
+  ['think', /ಯೋಚಿಸಿದ|ಯೋಚಿಸುತ್ತ|ಆಲೋಚಿಸಿದ|\b(thought|wondered)\b/i],
+  ['laugh', /ನಕ್ಕ(ನು|ಳು|ರು)|ನಗುತ್ತ|\blaugh(ed|ing|s)\b/i],
+  ['eat', /ಊಟ ಮಾಡಿ(ದ|ತ)|ಊಟ ಮಾಡುತ್ತ|ತಿಂದ(ನು|ಳು|ರು)|ತಿನ್ನುತ್ತ(ಾ|ಿ)|\b(ate|eating) /i],
+  ['namaste', /ನಮಸ್ಕರಿಸಿ|ನಮಸ್ಕಾರ ಮಾಡಿ|ಕೈ ?ಮುಗಿದ/]
+];
+const CARRY: [string, RegExp][] = [
+  ['shield', /ಗುರಾಣಿ|\bshields?\b/i], ['pot', /ಬಿಂದಿಗೆ|ಕೊಡ(ದಲ್ಲಿ|ವನ್ನು)? ?(ಹೊತ್ತ|ತುಂಬ)|ನೀರು ?(ತಂದ|ತರಲು|ತರುತ್ತ)|(carr(y|ied|ying)|fetch(ed|ing)?) (the )?water/i],
+  ['basket', /ಬುಟ್ಟಿ|\bbaskets?\b/i], ['bricks', /ಇಟ್ಟಿಗೆ|\bbricks?\b/i]
+];
+/** said of something that did not happen */
+const NOT = /(ಮಾಡಲಿಲ್ಲ|ಮಾಡುವುದಿಲ್ಲ|ಮಾಡಬಾರದು|ಬೇಡ ಎಂ|ನಿಲ್ಲಿಸಿದ|ನಿಂತಿತು|did not|didn't|never|stopped)/i;
+export function toldOf(text: string): Told {
+  if (NOT.test(text)) return {}; const move = DO.find(([, r]) => r.test(text))?.[0], hold = CARRY.find(([, r]) => r.test(text))?.[0];
+  return { move, hold: hold === 'shield' || !move ? hold : move === 'cheer' ? 'sword' : undefined, all: move === 'sword' || move === 'punch' || (/^(cheer|bow|spear|clap|eat|dig|stir)$/.test(move || '') && /ರು[\s.!।]*$|\b(they|all|everyone|both)\b/i.test(text)) };
+}
+
+/** words that name the new places */
+export const PLACE_WORDS: [string, RegExp][] = [
+  ['battle', /ಯುದ್[ಧದ] ?ಭೂಮಿ|ರಣರಂಗ|ರಣಭೂಮಿ|ಯುದ್[ಧದ] ?ರಂಗ|battle ?(field|ground)/i], ['fort', /ಕೋಟೆ|\bfort(ress)?\b/i],
+  ['wedding', /ಮದುವೆ ?ಮಂಟಪ|ಮದುವೆ ?ಮನೆ|ಕಲ್ಯಾಣ ?ಮಂಟಪ|\bwedding\b/i], ['hospital', /ಆಸ್ಪತ್ರೆ|\bhospital\b/i], ['police', /ಠಾಣೆ|police station/i], ['court', /ನ್ಯಾಯಾಲಯ|ಕೋರ್ಟ್|\bcourt ?(room|house)?\b(?!yard)/i], ['haunted', /ಪಾಳು ?(ಮನೆ|ಬಂಗಲೆ|ಬಿದ್ದ)|ಭೂತ ?ಬಂಗಲೆ|haunted|ruined house/i], ['graveyard', /ಸ್ಮಶಾನ|graveyard|cemetery/i],
+  ['workshop', /ಕುಲುಮೆ|ಕಮ್ಮಾರ|ಬಡಗಿ|ಕಾರ್ಯಾಗಾರ|ಕೆಲಸದ ಶಾಲೆ|\b(workshop|smithy|blacksmith|carpenter)\b/i], ['hearth', /ಹಳ್ಳಿ ?ಅಡುಗೆ|ಒಲೆ(ಯ|ಯಲ್ಲಿ|\s)|village kitchen|\bhearth\b/i], ['market', /ಸಂತೆ|ಮಾರುಕಟ್ಟೆ|\bmarket\b|\bbazaar\b/i]
+];
+/** where a sentence takes the story: a place that it names, or the one that its work needs */
+export function placeOf(text: string, now: string): string {
+  const named = PLACE_WORDS.find(([, r]) => r.test(text))?.[0]; if (named) return named; const m = toldOf(text).move || '';
+  if (/^(bow|spear|sword)$/.test(m) && /ಯುದ್[ಧದ]|ಸೈನ್ಯ|ಸೇನೆ|ಶತ್ರು|\b(war|battle|army|enem)/i.test(text) && ['village', 'field', 'hill', 'market', 'workshop'].includes(now)) return 'battle';
+  if (/^(stir|cut|roll)$/.test(m) && ['village', 'home', 'field'].includes(now)) return 'hearth'; if (m === 'dig' && now === 'village') return 'field'; return '';
+}
