@@ -75,6 +75,14 @@ Studio ಅನ್ನು phone ನಲ್ಲಿ app ಆಗಿ install ಮಾಡಬ�
 - `sw.js` ಮತ್ತು `assets/offline.json` ಅನ್ನು build ತಾನೇ ಬರೆಯುತ್ತದೆ. `js/` ಅಥವಾ `lib/` ಬದಲಿಸಿದರೂ `npm run build` ಮಾಡಬೇಕು, ಇಲ್ಲದಿದ್ದರೆ offline ಪ್ರತಿ ಹೊಸದಾಗುವುದಿಲ್ಲ.
 - Internet ಇದ್ದಾಗ program ಯಾವಾಗಲೂ site ನಿಂದಲೇ ಬರುತ್ತದೆ. ಇಲ್ಲದಿದ್ದಾಗ ಉಳಿಸಿದ ಪ್ರತಿ. Project ಗಳನ್ನು ಇದು ಮುಟ್ಟುವುದಿಲ್ಲ.
 
+### Android app (`android/`)
+Play Store ಗೆ app. ಒಳಗೆ ಇದೇ site ತೆರೆಯುತ್ತದೆ (Trusted Web Activity), ಆದ್ದರಿಂದ site ಬದಲಾದರೆ app ಗೆ ಹೊಸ file ಬೇಡ.
+- ಸಹಿ ಮಾಡುವ key ಇಲ್ಲಿ ಇಲ್ಲ, ಎಂದಿಗೂ commit ಮಾಡಬಾರದು. `key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) ಮತ್ತು `.jks` ಒಂದೇ folder ನಲ್ಲಿ ಇಡಿ.
+- Build: `cd android && ZKMAP_KEY=/path/key.properties gradle assembleRelease bundleRelease` (JDK 17+, Android SDK 36, Gradle 8.13+).
+- Play Store ಗೆ ಹೊಸ file ಕೊಡುವಾಗ `versionCode` ಒಂದು ಹೆಚ್ಚಿಸಿ.
+- `https://punithjr.github.io/.well-known/assetlinks.json` ಇದ್ದರೆ ಮಾತ್ರ ಮೇಲಿನ ವಿಳಾಸದ ಪಟ್ಟಿ ಹೋಗುತ್ತದೆ. ಅದರಲ್ಲಿ upload key ಮತ್ತು Play App Signing key ಎರಡರ SHA-256 ಇರಬೇಕು.
+- Store ನಲ್ಲಿ ತುಂಬುವ ಬರಹ, ಚಿತ್ರ: `android/store/`.
+
 ## AI Engines (`app/src/engines.ts`, `app/src/pages/Engines.tsx`)
 Studio ದ ಎಲ್ಲಾ engine ಗಳು ಒಂದೇ page ನಲ್ಲಿ (`#engines`): ಕಥೆ, ಚಿತ್ರ, ಧ್ವನಿ, ಸಂಗೀತ, 3D, animation, ಚಲನೆ, ವಿಡಿಯೋ. ಪ್ರತಿಯೊಂದರ ಸ್ಥಿತಿ (ಸಿದ್ಧ, key ಬೇಕು, ಈ browser ನಲ್ಲಿ ಇಲ್ಲ), ಅದನ್ನು ಬಳಸುವ page ಗೆ link, ಮತ್ತು "ಪರೀಕ್ಷಿಸಿ" button ಇದೆ. ಪರೀಕ್ಷೆ ನಿಜವಾಗಿ ಚಿಕ್ಕ ಕೆಲಸ ಮಾಡಿ ಫಲಿತಾಂಶವನ್ನು ಪರಿಶೀಲಿಸುತ್ತದೆ. Online ಸೇವೆಗಳಲ್ಲಿ ಸಂಪರ್ಕ ಮಾತ್ರ ನೋಡುತ್ತದೆ, credit ಬಳಸುವುದಿಲ್ಲ. ಹೊಸ engine ಸೇರಿಸಲು `GROUPS` ಪಟ್ಟಿಗೆ ಒಂದು ಸಾಲು ಸೇರಿಸಿ.
 

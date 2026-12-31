@@ -1,0 +1,26 @@
+plugins { id 'com.android.application' }
+
+// The key that signs the app is never kept in this repository. Its place and passwords come from
+// key.properties (see README), or the build stays unsigned.
+def key = new Properties()
+def keyFile = file(System.getenv('ZKMAP_KEY') ?: "$rootDir/key.properties")
+if (keyFile.exists()) keyFile.withInputStream { key.load(it) }
+
+android {
+    namespace 'io.github.punithjr.zkmapstudio'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'io.github.punithjr.zkmapstudio'
+        minSdk 26
+        targetSdk 36
+        versionCode 1 // one more for every file given to Play Store
+        versionName '1.0'
+    }
+    if (!key.isEmpty()) signingConfigs {
+        release { storeFile new File(keyFile.parentFile, key.storeFile); storePassword key.storePassword; keyAlias key.keyAlias; keyPassword key.keyPassword }
+    }
+    buildTypes {
+        release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'); if (!key.isEmpty()) signingConfig signingConfigs.release }
+    }
+}
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2' }
