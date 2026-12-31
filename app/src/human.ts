@@ -89,7 +89,7 @@ let weave: HTMLCanvasElement | null = null;
 function weavePic() { if (weave) return weave; const c = canvas(128), x = c.getContext('2d')!, d = x.createImageData(128, 128); for (let i = 0; i < 128 * 128; i++) { const a = i % 128, b = i >> 7, q = 128 + 60 * Math.sin(a * Math.PI / 4) * (((b >> 3) + (a >> 3)) % 2 ? 1 : 0.2) + 60 * Math.sin(b * Math.PI / 4) * (((b >> 3) + (a >> 3)) % 2 ? 0.2 : 1) + (Math.random() - 0.5) * 40; d.data.set([q, q, q, 255], i * 4); } x.putImageData(d, 0, 0); return (weave = c); }
 export const PRINTS: Record<string, string> = { plain: 'ಸರಳ', stripes: 'ಗೆರೆ', checks: 'ಚೌಕಳಿ', butta: 'ಬುಟ್ಟಾ', flowers: 'ಹೂವು', dots: 'ಚುಕ್ಕೆ' };
 export function print(kind: string, color: string, edge: string) { // one tile is 2 dm wide
-  const N = 512, c = canvas(N), x = c.getContext('2d')!; x.fillStyle = color; x.fillRect(0, 0, N, N); x.fillStyle = edge; x.strokeStyle = edge;
+  const N = 512, c = canvas(N * 2), x = c.getContext('2d')!; x.scale(2, 2); x.fillStyle = color; x.fillRect(0, 0, N, N); x.fillStyle = edge; x.strokeStyle = edge;
   const at = (f: (a: number, b: number) => void, n: number) => { for (let i = -1; i <= n; i++) for (let j = -1; j <= n; j++) f((i + (j & 1 ? 0.5 : 0)) * N / n, (j + 0.5) * N / n); };
   if (kind === 'stripes') for (let i = 0; i < 8; i++) { x.globalAlpha = 0.75; x.fillRect(i * 64 + 26, 0, 9, N); }
   if (kind === 'checks') { x.globalAlpha = 0.4; for (let i = 0; i < 4; i++) { x.fillRect(i * 128 + 30, 0, 44, N); x.fillRect(0, i * 128 + 30, N, 44); } }

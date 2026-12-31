@@ -85,7 +85,7 @@ export function moveMp4(m: Motion, back: string, j: Job): Promise<Made> {
 }
 /** a small picture of a scene, in the middle of its first spoken line */
 export async function scenePic(x: FilmStage, f: Film, si: number): Promise<string> {
-  const l = timeline(f), its = l.items.filter((i) => i.si === si), it = its.find((i) => i.shot.who) || its[0], [W, H] = dims(f.aspect, f.aspect === '16:9' ? 270 : 300); await x.load(f, l, si); return (await x.frame(it.t + Math.min(it.d - 0.05, it.lead + Math.max(0.35, it.say * 0.4)), W, H, true)).toDataURL('image/jpeg', 0.82);
+  const l = timeline(f), its = l.items.filter((i) => i.si === si), it = its.find((i) => i.shot.who) || its[0], [W, H] = dims(f.aspect, f.aspect === '16:9' ? 540 : 600); await x.load(f, l, si); return (await x.frame(it.t + Math.min(it.d - 0.05, it.lead + Math.max(0.35, it.say * 0.4)), W, H, true)).toDataURL('image/jpeg', 0.88);
 }
 /** title, story and chapters for YouTube, from what is really in the film */
 export function about(f: Film, l: Line): string {
