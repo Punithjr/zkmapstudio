@@ -24,7 +24,7 @@ async function unpack(name: string) {
   const parts = new ReadableStream<Uint8Array<ArrayBuffer>>({ async pull(c) { if (i * PART >= size) { c.close(); return; } const r = await box.match(bit(name, i++)); if (!r) { c.error(new Error('missing')); return; } c.enqueue(new Uint8Array(await r.arrayBuffer())); } }, { highWaterMark: 0 }), rd = parts.pipeThrough(new DecompressionStream('gzip')).getReader();
   for (;;) { const { done, value } = await rd.read(); if (done) break; u.set(value, n); n += value.length; } if (n !== full) throw new Error('missing'); return u;
 }
-const openSmall = async (part: string): Promise<Sess> => ort.InferenceSession.create(await unpack(`${part}.model.onnx`), { executionProviders: ['wasm'], enableCpuMemArena: false, enableMemPattern: false, externalData: [{ path: 'model.onnx.data', data: await unpack(`${part}.model.onnx.data`) }] });
+const openSmall = async (part: string, where = 'wasm'): Promise<Sess> => ort.InferenceSession.create(await unpack(`${part}.model.onnx`), { executionProviders: [where], enableCpuMemArena: false, enableMemPattern: false, externalData: [{ path: 'model.onnx.data', data: await unpack(`${part}.model.onnx.data`) }] });
 async function open(part: string): Promise<Sess> { return ort.InferenceSession.create(await file(`${part}/model.onnx`), { executionProviders: [on], externalData: [{ path: 'model.onnx.data', data: await file(`${part}/model.onnx.data`) }] }); }
 
 /** the same number always gives the same noise */
@@ -88,7 +88,7 @@ async function paint(m: { text: string; face: string; seed: number; quick: boole
 /** the small model draws in one step. Its faces cannot be drawn again: it knows only pure noise as a start. */
 async function paintSmall(m: { text: string; seed: number }) {
   say('ಪದಗಳನ್ನು ಓದುತ್ತಿದೆ…', 0.05); const t = await openSmall('words'), l = (await t.run({ input_ids: T('int64', BigInt64Array.from(words!.ids(m.text, END), BigInt), [1, 77]) })).last_hidden_state, h = Float32Array.from(l.data); l.dispose?.(); await t.release();
-  say('AI ಕಡತ ತೆರೆಯುತ್ತಿದೆ…', 0.25); const d = await openSmall('draw'), s = SIGMA[999], rnd = noise(m.seed), x = new Float32Array(N); for (let i = 0; i < N; i++) x[i] = rnd() * s;
+  say('AI ಕಡತ ತೆರೆಯುತ್ತಿದೆ…', 0.25); const d = await openSmall('draw', on), s = SIGMA[999], rnd = noise(m.seed), x = new Float32Array(N); for (let i = 0; i < N; i++) x[i] = rnd() * s;
   say('ಚಿತ್ರ ಬಿಡಿಸುತ್ತಿದೆ…', 0.45); const o = (await d.run({ sample: T('float32', x.map((v) => v / Math.sqrt(s * s + 1)), [1, 4, 64, 64]), timestep: T('float32', Float32Array.of(999), [1]), encoder_hidden_states: T('float32', h, [1, 77, 768]) })).out_sample; for (let i = 0; i < N; i++) x[i] -= s * o.data[i]; o.dispose?.(); await d.release();
   say('ಬಣ್ಣ ತುಂಬುತ್ತಿದೆ…', 0.92); return done(await show(x, true));
 }

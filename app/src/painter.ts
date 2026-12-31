@@ -24,9 +24,10 @@ async function room(): Promise<Hand> {
 }
 type Say = (text: string, part: number) => void;
 const WHY: Record<string, string> = { net: 'AI ಕಡತ ಇಳಿಸಲಾಗಲಿಲ್ಲ. Internet ನೋಡಿ ಮತ್ತೆ ಒತ್ತಿ, ಇಳಿದಷ್ಟು ಉಳಿದಿದೆ.', full: 'Browser ನಲ್ಲಿ ಜಾಗ ಸಾಲಲಿಲ್ಲ. Disk ನಲ್ಲಿ ಜಾಗ ಮಾಡಿ ಮತ್ತೆ ಒತ್ತಿ.', missing: 'AI ಕಡತ ಪೂರ್ತಿ ಇಲ್ಲ. ಮತ್ತೆ ಇಳಿಸಿ.', noface: 'ಈ ಚಿತ್ರದಲ್ಲಿ ಸರಿಪಡಿಸಬೇಕಾದ ಮುಖ ಸಿಗಲಿಲ್ಲ.', blank: 'ಈ computer ನಲ್ಲಿ ಚಿತ್ರ ಖಾಲಿ ಬಂತು. "Processor" ಆಯ್ಕೆಮಾಡಿ ಪ್ರಯತ್ನಿಸಿ.' };
+export const NOFACE = WHY.noface, BUSY = 'ಈಗ ಇನ್ನೊಂದು ಚಿತ್ರದ ಕೆಲಸ ನಡೆಯುತ್ತಿದೆ. ಅದು ಮುಗಿದ ಮೇಲೆ ಪ್ರಯತ್ನಿಸಿ.';
 let work = false;
 /** one piece of work at a time: there is one worker, and memory for one model */
-async function ask(m: object, say: Say, signal: AbortSignal): Promise<Blob | undefined> { if (work) throw new Error('ಈಗ ಇನ್ನೊಂದು ಚಿತ್ರದ ಕೆಲಸ ನಡೆಯುತ್ತಿದೆ. ಅದು ಮುಗಿದ ಮೇಲೆ ಪ್ರಯತ್ನಿಸಿ.'); work = true; try { return await tell(m, say, signal); } finally { work = false; } }
+async function ask(m: object, say: Say, signal: AbortSignal): Promise<Blob | undefined> { if (work) throw new Error(BUSY); work = true; try { return await tell(m, say, signal); } finally { work = false; } }
 function tell(m: object, say: Say, signal: AbortSignal): Promise<Blob | undefined> {
   return new Promise((ok, no) => {
     const stop = () => { quit(); no(new DOMException('stop', 'AbortError')); }; if (signal.aborted) return stop(); signal.addEventListener('abort', stop, { once: true });
@@ -36,6 +37,15 @@ function tell(m: object, say: Say, signal: AbortSignal): Promise<Blob | undefine
   });
 }
 export async function get(say: Say, signal: AbortSignal) { await navigator.storage?.persist?.().catch(() => false); const e = await navigator.storage?.estimate?.().catch(() => undefined); if (e?.quota && e.quota - (e.usage || 0) < SIZE && !await caches.has(box())) throw new Error(WHY.full); await ask({ t: 'get', small: small(), base: new URL('.', document.baseURI).href }, say, signal); quit(); }
+/** A graphics card can fail in ways that no program can catch: the whole page closes. So a note is left while it works; if the note is still there next time, the processor is used. */
+const NOTE = 'zkmap-img-card', note = (v?: string) => { try { if (v === undefined) return localStorage.getItem(NOTE) || ''; if (v) localStorage.setItem(NOTE, v); else localStorage.removeItem(NOTE); } catch { /* private mode */ } return ''; };
+/** On a telephone the card shares the memory and the small model takes about 2 GB there, so with less than 8 GB it is used only when chosen. */
+export const roomy = () => !small() || ((navigator as any).deviceMemory || 0) >= 8;
+export const cardFailed = () => !!note();
+/** is there a card, is there memory for it, and did it do its work the last time? */
+export const usable = async () => !note() && roomy() && await card();
+/* closing the page is not a failure; when the page breaks down, this is not called */
+if (typeof window !== 'undefined') addEventListener('pagehide', () => { if (note() === 'busy') note(''); });
 export interface Job { text?: string; pic?: Blob; face: string; seed: number; gpu: boolean; quick: boolean }
 /** a new picture from `text`, or the faces of `pic` drawn again; `face` says what the faces are like, empty leaves them alone */
-export async function paint(j: Job, say: Say, signal: AbortSignal): Promise<Blob> { if (!await kept()) throw new Error('ಮೊದಲು "AI ಕಡತ ಇಳಿಸಿ" ಒತ್ತಿ. ಒಮ್ಮೆ ಮಾತ್ರ ಸಾಕು.'); const o = (await ask({ t: j.pic ? 'fix' : 'paint', ...j, base: new URL('.', document.baseURI).href, small: small(), on: j.gpu ? 'webgpu' : 'wasm' }, say, signal))!; if (small()) quit(); /* a telephone needs the memory back */ return o; }
+export async function paint(j: Job, say: Say, signal: AbortSignal): Promise<Blob> { if (!await kept()) throw new Error('ಮೊದಲು "AI ಕಡತ ಇಳಿಸಿ" ಒತ್ತಿ. ಒಮ್ಮೆ ಮಾತ್ರ ಸಾಕು.'); if (j.gpu) note('busy'); let done = false; try { const o = (await ask({ t: j.pic ? 'fix' : 'paint', ...j, base: new URL('.', document.baseURI).href, small: small(), on: j.gpu ? 'webgpu' : 'wasm' }, say, signal))!; if (small()) quit(); /* a telephone needs the memory back */ done = true; return o; } catch (e) { if ((e as Error).name === 'AbortError' || [WHY.noface, WHY.missing, BUSY].includes((e as Error).message)) done = true; throw e; } finally { if (j.gpu) note(done ? '' : 'failed'); } }
