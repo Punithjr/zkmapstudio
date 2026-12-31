@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { ANIMALS } from '../animal';
 import * as F from '../film';
 import type { Actor, Film } from '../film';
+import { dress } from '../genres';
 import { FilmStage } from '../filmstage';
 import { clock, dims, filmMp4, now, safe, save, scenePic, SHAPES, SIZES, why, type Clips, type Made } from '../make3d';
 import { pass, send, taken } from '../open';
 import { all } from '../people';
+import StoryWays from '../StoryWays';
 import type { Engine } from '../studio';
 import { INSIDE, PLACES, TIMES, WEATHER } from '../world';
 
@@ -22,7 +24,8 @@ export default function Generate3D({ engine, active }: { engine: Engine | null; 
   useEffect(() => { const a = () => setPeople(all()); addEventListener('zkmap-people', a); return () => removeEventListener('zkmap-people', a); }, []);
 
   /* ---------- the story becomes scenes ---------- */
-  const plan = (src: any) => { if (busy) return; if (!src?.scenes?.length) { say('ಕಥೆ ಸಿಗಲಿಲ್ಲ. ಕೆಲವು ಸಾಲು ಕಥೆ ಬರೆಯಿರಿ.', 'err'); return; } if (f && touched && !confirm('ಈಗಿನ ದೃಶ್ಯಗಳಲ್ಲಿ ಮಾಡಿದ ಬದಲಾವಣೆಗಳು ಹೋಗುತ್ತವೆ. ಮುಂದುವರಿಸಲೇ?')) return; const g = F.fromStory(src); if (f) Object.assign(g, { aspect: f.aspect, music: f.music, subs: f.subs, narr: f.narr }); clips.current.clear(); fresh(); setPics({}); setF(g); setTouched(false); say(`${g.scenes.length} ದೃಶ್ಯ, ${g.cast.length} ಪಾತ್ರ ಸಿದ್ಧ. ನೋಡಿ, ಬೇಕಿದ್ದರೆ ಬದಲಿಸಿ, ನಂತರ ವಿಡಿಯೋ ತಯಾರಿಸಿ.`, 'ok'); };
+  const told = useRef({ head: '', kind: '' }); // the kind of film that came with the story of StoryWays
+  const plan = (src: any, kind = '') => { if (busy) return; if (!src?.scenes?.length) { say('ಕಥೆ ಸಿಗಲಿಲ್ಲ. ಕೆಲವು ಸಾಲು ಕಥೆ ಬರೆಯಿರಿ.', 'err'); return; } if (f && touched && !confirm('ಈಗಿನ ದೃಶ್ಯಗಳಲ್ಲಿ ಮಾಡಿದ ಬದಲಾವಣೆಗಳು ಹೋಗುತ್ತವೆ. ಮುಂದುವರಿಸಲೇ?')) return; const g = dress(F.fromStory(src), kind); if (f) Object.assign(g, { aspect: f.aspect, music: kind ? g.music : f.music, subs: f.subs, narr: f.narr }); clips.current.clear(); fresh(); setPics({}); setF(g); setTouched(false); say(`${g.scenes.length} ದೃಶ್ಯ, ${g.cast.length} ಪಾತ್ರ ಸಿದ್ಧ. ನೋಡಿ, ಬೇಕಿದ್ದರೆ ಬದಲಿಸಿ, ನಂತರ ವಿಡಿಯೋ ತಯಾರಿಸಿ.`, 'ok'); };
   useEffect(() => { if (!active || !engine) return; setPeople(all()); const s = taken<any>('generate'); if (s) plan(s); }, [active, engine]);
 
   /* ---------- a real 3D picture of every scene ---------- */
@@ -46,7 +49,8 @@ export default function Generate3D({ engine, active }: { engine: Engine | null; 
   const secs = f ? F.timeline(f).total : 0;
   return (
     <section className="page p3 g3" id="generate3d">
-      <div className="form f3-begin"><label>ಕಥೆ<textarea id="g3-story" rows={f ? 4 : 8} value={text} onChange={(e) => setText(e.target.value)} placeholder={'ರಾಮು ಮತ್ತು ಹಸು\n\nಒಂದು ಹಳ್ಳಿಯಲ್ಲಿ ರಾಮು ಎಂಬ ರೈತ ಇದ್ದನು.\nರಾಮು: "ಬಾ ಗೌರಿ, ಹೊಲಕ್ಕೆ ಹೋಗೋಣ."'} /></label><div className="row"><button type="button" className={f ? '' : 'main'} id="g3-plan" disabled={!tools || busy} onClick={() => plan(tools!.read(text))}>ಕಥೆಯಿಂದ 3D ದೃಶ್ಯ ಮಾಡಿ</button><button type="button" id="g3-cur" disabled={!tools || busy} onClick={() => plan(tools!.story())}>AI Story Studio ದ ಕಥೆ ಬಳಸಿ</button></div></div>
+      <StoryWays text={text} disabled={!tools || busy} next="ಕೆಳಗೆ ಓದಿ, ಬೇಕಿದ್ದರೆ ತಿದ್ದಿ, ನಂತರ “ಕಥೆಯಿಂದ 3D ದೃಶ್ಯ ಮಾಡಿ” ಒತ್ತಿ." onStory={(t, k) => { setText(t); told.current = { head: t.split('\n')[0], kind: k }; }} />
+      <div className="form f3-begin"><label>ಕಥೆ (ನೀವೇ ಪೂರ್ತಿ ಬರೆಯಬಹುದು ಅಥವಾ paste ಮಾಡಬಹುದು)<textarea id="g3-story" rows={f ? 4 : 8} value={text} onChange={(e) => setText(e.target.value)} placeholder={'ರಾಮು ಮತ್ತು ಹಸು\n\nಒಂದು ಹಳ್ಳಿಯಲ್ಲಿ ರಾಮು ಎಂಬ ರೈತ ಇದ್ದನು.\nರಾಮು: "ಬಾ ಗೌರಿ, ಹೊಲಕ್ಕೆ ಹೋಗೋಣ."'} /></label><div className="row"><button type="button" className={f ? '' : 'main'} id="g3-plan" disabled={!tools || busy} onClick={() => plan(tools!.read(text), text.trimStart().split('\n')[0] === told.current.head ? told.current.kind : '')}>ಕಥೆಯಿಂದ 3D ದೃಶ್ಯ ಮಾಡಿ</button><button type="button" id="g3-cur" disabled={!tools || busy} onClick={() => plan(tools!.story())}>AI Story Studio ದ ಕಥೆ ಬಳಸಿ</button></div></div>
       {!f && <p id="g3-msg" role="status" className={msg[1]}>{msg[0]}</p>}
       {f && <>
         <h2>ದೃಶ್ಯಗಳು</h2><fieldset className="g3-set" disabled={busy}><ol className="g3-scenes" id="g3-scenes">{f.scenes.map((s, i) => <li key={s.id}>
