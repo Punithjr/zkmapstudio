@@ -6,12 +6,12 @@ import * as P from './painter';
 import * as FF from './ffmpeg';
 
 export interface Out { text: string; pic?: Blob; audio?: Blob; video?: Blob }
-export interface Run { tools: Tools; say: (s: string) => void; signal: AbortSignal }
+export interface Run { tools: Tools; say: (s: string) => void; signal: AbortSignal; /** what was picked from `choose` */ pick?: string }
 /** ready: may be tested. need: the person has to do something first. no: this browser or computer cannot */
 export interface State { s: 'ready' | 'need' | 'no'; text: string }
 /** what a service of the person's own needs: how to get the key, where to put it, and a real piece of work that may use credit */
 export interface Link { steps: string[]; get?: [string, string]; /** also asks for an address */ address?: string; optional?: boolean; code?: string[]; file?: [string, string]; save: (key: string, address: string) => Promise<unknown>; forget: () => void | Promise<void>; make: { t: string; cost: string; run: (c: Run) => Promise<Out> } }
-export interface Unit { id: string; t: string; about: string; /** the page that uses it */ page: string; at: string; net?: boolean; /** takes minutes, so it is not part of "test all" */ slow?: string; state?: () => State | Promise<State>; link?: Link; run?: (c: Run) => Promise<Out> }
+export interface Unit { id: string; t: string; about: string; /** the page that uses it */ page: string; at: string; net?: boolean; /** takes minutes, so it is not part of "test all" */ slow?: string; choose?: [string, string][]; state?: () => State | Promise<State>; link?: Link; run?: (c: Run) => Promise<Out> }
 
 const bad = (t: string) => new Error(t), url = (p: string) => new URL(p, document.baseURI).href;
 const STORY = 'ರೈತ ಮತ್ತು ಸಿಂಹ\n\nಒಂದು ಹಳ್ಳಿಯಲ್ಲಿ ರಾಮಪ್ಪ ಎಂಬ ರೈತ ಇದ್ದನು. ರಾಮಪ್ಪ ನಗುತ್ತಾ ಹೇಳಿದನು, "ಇಂದು ಒಳ್ಳೆಯ ದಿನ."\n\nಕಾಡಿನಲ್ಲಿ ಒಂದು ಸಿಂಹ ಇತ್ತು. ಸಿಂಹ ಹೇಳಿತು, "ನಾನು ಕಾಡಿನ ರಾಜ."';
@@ -53,6 +53,36 @@ async function filmPic({ tools, say }: Run, style: 'real' | 'toon') {
 async function site(u: string, name: string, signal: AbortSignal, headers: Record<string, string> = {}): Promise<any> {
   let r: Response; try { r = await fetch(u, { signal, headers }); } catch (e) { if ((e as Error).name === 'AbortError') throw e; throw bad(`${name} ಸಿಗಲಿಲ್ಲ. Internet ನೋಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.`); }
   if (r.status === 401 || r.status === 403) throw bad(`${name}: key ಸರಿಯಿಲ್ಲ.`); if (!r.ok) throw bad(`${name} ತಪ್ಪು ಉತ್ತರ ಕೊಟ್ಟಿತು (${r.status}).`); return r.json().catch(() => { throw bad(`${name} ಅರ್ಥವಾಗದ ಉತ್ತರ ಕೊಟ್ಟಿತು.`); });
+}
+
+/* ---------- the person speaks ---------- */
+const NOMIC = 'Mic ಗೆ ಅನುಮತಿ ಸಿಗಲಿಲ್ಲ. Browser ನ ವಿಳಾಸದ ಪಕ್ಕದ ಚಿಹ್ನೆ ಒತ್ತಿ mic ಗೆ ಅನುಮತಿ ಕೊಡಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.', MUTE = 'Mic ತೆರೆಯಿತು, ಆದರೆ ಶಬ್ದ ಬರಲಿಲ್ಲ. Mic off ಆಗಿದೆಯೇ, ಸರಿಯಾದ mic ಆಯ್ಕೆಯಾಗಿದೆಯೇ ನೋಡಿ.', NONE = 'ಈ ಸಾಧನದಲ್ಲಿ mic ಸಿಗಲಿಲ್ಲ. Mic ಜೋಡಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+/** four seconds are recorded and given back to listen to; nothing is kept */
+async function mic({ say, signal }: Run): Promise<Out> {
+  say('Browser ಕೇಳಿದರೆ mic ಗೆ ಅನುಮತಿ ಕೊಡಿ…'); let s: MediaStream;
+  try { s = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { const n = (e as Error).name; throw bad(/NotAllowed|Security/.test(n) ? NOMIC : /NotFound|Overconstrained/.test(n) ? NONE : 'Mic ತೆರೆಯಲಿಲ್ಲ. ಬೇರೆ app ಅದನ್ನು ಬಳಸುತ್ತಿದ್ದರೆ ಮುಚ್ಚಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'); }
+  try {
+    if (signal.aborted) throw bad('stop'); const r = new MediaRecorder(s), l: Blob[] = [], done = new Promise<void>((ok, no) => { r.onstop = () => ok(); r.onerror = () => no(bad('ಧ್ವನಿ record ಆಗಲಿಲ್ಲ.')); }); r.ondataavailable = (e) => { if (e.data.size) l.push(e.data); }; r.start();
+    for (let i = 4; i > 0 && !signal.aborted; i--) { say(`ಈಗ ಮಾತನಾಡಿ… ${i}`); await new Promise((ok) => setTimeout(ok, 1000)); }
+    r.stop(); await done; const b = new Blob(l, { type: r.mimeType }); if (!b.size) throw bad(MUTE); const a = await (await import('./mixer')).decode(b).catch(() => { throw bad('Record ಆದ ಧ್ವನಿ ತೆರೆಯಲಿಲ್ಲ.'); });
+    let m = 0; for (const v of a.getChannelData(0)) m = Math.max(m, Math.abs(v)); if (m < 0.01) throw bad(MUTE);
+    return { text: `${secs(a.duration)} ಧ್ವನಿ ಬಂತು.${m < 0.08 ? ' ಧ್ವನಿ ತುಂಬಾ ಚಿಕ್ಕದಿದೆ, mic ಹತ್ತಿರ ಮಾತನಾಡಿ.' : ''} ಕೇಳಿ ನೋಡಿ.`, audio: b };
+  } finally { s.getTracks().forEach((t) => t.stop()); }
+}
+/** ends by itself when the person has stopped speaking */
+async function ears({ say, signal, pick }: Run): Promise<Out> {
+  const H = await import('./helper'), kn = pick !== 'en-IN', ask = kn ? 'ಒಂದು ಹಳ್ಳಿಯಲ್ಲಿ ರೈತ ಇದ್ದನು' : 'There was a farmer in a village';
+  return new Promise((ok, no) => {
+    let asked = false, quiet: ReturnType<typeof setTimeout>, h: ReturnType<typeof H.listen>; const wait = (ms: number) => { clearTimeout(quiet); quiet = setTimeout(() => { asked = true; h.stop(); }, ms); }, halt = () => { clearTimeout(quiet); h?.cancel(); no(bad('stop')); };
+    say(`Mic ಗೆ ಅನುಮತಿ ಕೊಟ್ಟು, "${ask}" ಎಂದು ಹೇಳಿ…`);
+    try {
+      h = H.listen(kn ? 'kn-IN' : 'en-IN', (t) => { say(`ಕೇಳಿಸಿದ್ದು: ${t}`); wait(2500); }, (t, e) => {
+        clearTimeout(quiet); signal.removeEventListener('abort', halt); if (t.trim()) { ok({ text: `ಕೇಳಿಸಿದ್ದು: "${t.trim()}"` }); return; }
+        no(bad(e === 'not-allowed' ? NOMIC : e === 'service-not-allowed' || e === 'network' || (!e && !asked) /* a browser without the service ends at once and gives no reason */ ? 'Browser ನ ಮಾತು ಕೇಳುವ ಸೇವೆ ಸಿಗಲಿಲ್ಲ. Internet ನೋಡಿ, Chrome ಅಥವಾ Edge ಬಳಸಿ.' : e === 'audio-capture' ? NONE : e === 'language-not-supported' ? 'ಈ browser ಗೆ ಈ ಭಾಷೆ ಗೊತ್ತಿಲ್ಲ. ಬೇರೆ ಭಾಷೆ ಅಥವಾ Chrome ಪ್ರಯತ್ನಿಸಿ.' : 'ಏನೂ ಕೇಳಿಸಲಿಲ್ಲ. ಮೊದಲು ಮೇಲಿನ "Mic" ಪರೀಕ್ಷಿಸಿ, ನಂತರ ಮತ್ತೆ ಮಾತನಾಡಿ.'));
+      });
+    } catch (e) { console.error(e); no(bad('ಮಾತು ಕೇಳುವುದು ಶುರುವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.')); return; }
+    signal.addEventListener('abort', halt, { once: true }); wait(20000);
+  });
 }
 
 const eleven = () => import(/* @vite-ignore */ url('js/voice.js'));
@@ -99,7 +129,8 @@ export const GROUPS: [string, Unit[]][] = [
   ['ಚಲನೆ ಮತ್ತು ಮುಖ ಗುರುತಿಸುವುದು', [
     { id: 'pose', t: 'ವಿಡಿಯೋದಿಂದ ಚಲನೆ (MediaPipe)', about: 'ವಿಡಿಯೋದಲ್ಲಿರುವ ಮನುಷ್ಯರ ಚಲನೆಯನ್ನು 3D ಪಾತ್ರಕ್ಕೆ ತರುತ್ತದೆ. ವಿಡಿಯೋ ಹೊರಗೆ ಹೋಗುವುದಿಲ್ಲ.', page: 'animation', at: 'Animation Studio', state: both, run: ({ tools, say, signal }) => { say('ಪರೀಕ್ಷೆಯ ವಿಡಿಯೋ ತಯಾರಾಗುತ್ತಿದೆ…'); return person(true, async (s) => { const b = await createImageBitmap(await s.photo(480, 640, 'full', 'image/jpeg')), c = document.createElement('canvas'); c.width = 480; c.height = 640; c.getContext('2d')!.drawImage(b, 0, 0); b.close(); const v = await clip(tools, signal, c), { fromVideo } = await import('./capture'), got = await fromVideo(v, s.man!, (p) => say(`ಚಲನೆ ಹುಡುಕುತ್ತಿದೆ… ${Math.round(p * 100)}%`), () => signal.aborted); if (!got) throw bad('stop'); return { text: `ಪರೀಕ್ಷೆಯ ವಿಡಿಯೋದಲ್ಲಿ ಮನುಷ್ಯ ಸಿಕ್ಕಿದರು, ${got.n} ಚಿತ್ರಗಳಿಂದ ಚಲನೆ ತೆಗೆಯಿತು.` }; }); } },
     { id: 'face', t: 'ಮುಖ ಹುಡುಕುವ engine (face-api)', about: 'ಚಿತ್ರದಲ್ಲಿ ಮುಖ ಮತ್ತು ಬಾಯಿ ಹುಡುಕಿ, ಮಾತಿಗೆ ತಕ್ಕಂತೆ ಬಾಯಿ ಚಲಿಸುತ್ತದೆ.', page: 'generate', at: 'Video Generator', state: gl, run: ({ say }) => { say('ಪರೀಕ್ಷೆಯ ಮುಖ ತಯಾರಾಗುತ್ತಿದೆ…'); return person(true, async (s) => { const pic = await s.photo(640, 640, 'face', 'image/jpeg'), b = await createImageBitmap(pic); say('ಮುಖ ಹುಡುಕುತ್ತಿದೆ…'); const F = await import(/* @vite-ignore */ url('js/face.js')), l = await F.findFaces(b), c = document.createElement('canvas'); c.width = b.width; c.height = b.height; const x = c.getContext('2d')!; x.drawImage(b, 0, 0); b.close(); if (l.length !== 1) throw bad(l.length ? 'ಒಂದು ಮುಖದ ಬದಲು ಹೆಚ್ಚು ಮುಖ ಸಿಕ್ಕಿವೆ.' : 'ಪರೀಕ್ಷೆಯ ಚಿತ್ರದಲ್ಲಿ ಮುಖ ಸಿಗಲಿಲ್ಲ.'); const f = l[0], W = c.width; x.strokeStyle = '#22c55e'; x.lineWidth = 4; x.strokeRect(f.box[0] * W, f.box[1] * W, f.box[2] * W, f.box[3] * W); x.beginPath(); x.ellipse(f.x * W, f.y * W, f.w * W * 0.6, f.w * W * 0.3, f.a, 0, 7); x.stroke(); return drawn(c, 'ಮುಖ ಮತ್ತು ಬಾಯಿ ಸಿಕ್ಕಿತು'); }); } },
-    { id: 'ears', t: 'ಮಾತು ಕೇಳುವ engine', about: 'ನಿಮ್ಮ ಮಾತನ್ನು ಅಕ್ಷರವಾಗಿ ಬರೆಯುತ್ತದೆ. ಇದು browser ನ ಸೇವೆ, ಮಾತು browser ತಯಾರಕರಿಗೆ ಹೋಗಬಹುದು.', page: 'film3d', at: '3D Film Studio', net: true, state: async () => ((await import('./helper')).canHear() ? { s: 'ready', text: 'Browser ನಲ್ಲಿ ಇದೆ. Mic ಬೇಕಾದ್ದರಿಂದ 3D Film Studio ದಲ್ಲಿ ಪರೀಕ್ಷಿಸಿ' } : { s: 'no', text: 'ಈ browser ನಲ್ಲಿ ಇಲ್ಲ. Chrome ಬಳಸಿ' }) }
+    { id: 'mic', t: 'Mic', about: 'ನಿಮ್ಮ ಧ್ವನಿ ಈ ಸಾಧನದ mic ನಲ್ಲಿ ಸರಿಯಾಗಿ ಬರುತ್ತದೆಯೇ ಎಂದು ನೋಡುತ್ತದೆ. ಧ್ವನಿ ಎಲ್ಲೂ ಹೋಗುವುದಿಲ್ಲ, ಉಳಿಯುವುದಿಲ್ಲ.', page: 'audio', at: 'Audio Studio', slow: 'ಇದಕ್ಕೆ ನೀವು ಮಾತನಾಡಬೇಕು', state: () => ('mediaDevices' in navigator && 'MediaRecorder' in window ? READY : { s: 'no', text: 'ಈ browser ನಲ್ಲಿ mic ಬಳಸಲಾಗದು' }), run: mic },
+    { id: 'ears', t: 'ಮಾತು ಕೇಳುವ engine', about: 'ನಿಮ್ಮ ಮಾತನ್ನು ಅಕ್ಷರವಾಗಿ ಬರೆಯುತ್ತದೆ. ಇದು browser ನ ಸೇವೆ, ಮಾತು browser ತಯಾರಕರಿಗೆ ಹೋಗಬಹುದು.', page: 'film3d', at: '3D Film Studio', net: true, slow: 'ಇದಕ್ಕೆ ನೀವು ಮಾತನಾಡಬೇಕು', choose: [['kn-IN', 'ಕನ್ನಡ'], ['en-IN', 'English']], state: async () => ((await import('./helper')).canHear() ? READY : { s: 'no', text: 'ಈ browser ನಲ್ಲಿ ಇಲ್ಲ. Chrome ಅಥವಾ Edge ಬಳಸಿ' }), run: ears }
   ]],
   ['ವಿಡಿಯೋ', [
     { id: 'mp4', t: 'MP4 engine', about: 'ಚಿತ್ರ ಮತ್ತು ಶಬ್ದವನ್ನು MP4 ಮಾಡುತ್ತದೆ. 720p, 1080p, 4K.', page: 'export', at: 'Render & Export', state: codec, run: async ({ tools, signal }) => { const b = await clip(tools, signal), v = await played(b); if (v.w !== 640 || v.d < 0.8) throw bad('ತಯಾರಾದ ವಿಡಿಯೋದ ಗಾತ್ರ ಸರಿಯಿಲ್ಲ.'); return { text: `${secs(v.d)}, ${v.w} × ${v.h}, ${kb(b)} MP4 ತಯಾರಾಯಿತು, ತೆರೆದು ನೋಡಲಾಯಿತು.`, video: b }; } },
@@ -116,9 +147,9 @@ export function why(e: unknown): string {
 }
 const LIMIT = 240e3;
 /** runs one test; stops waiting when the person stops it or when it takes too long */
-export function test(run: NonNullable<Unit['run']>, long: boolean, tools: Tools, say: (s: string) => void, stop: AbortSignal): Promise<Out> {
+export function test(run: NonNullable<Unit['run']>, long: boolean, tools: Tools, say: (s: string) => void, stop: AbortSignal, pick = ''): Promise<Out> {
   const c = new AbortController(); return new Promise<Out>((ok, no) => {
     const end = () => { clearTimeout(t); stop.removeEventListener('abort', halt); }, halt = () => { end(); c.abort(); no(new DOMException('stop', 'AbortError')); }, t = setTimeout(() => { end(); c.abort(); no(bad('ತುಂಬಾ ಸಮಯ ತೆಗೆದುಕೊಂಡಿತು, ಆದ್ದರಿಂದ ನಿಲ್ಲಿಸಲಾಯಿತು.')); }, long ? LIMIT * 5 : LIMIT); if (stop.aborted) { halt(); return; } stop.addEventListener('abort', halt);
-    run({ tools, say: (s) => { if (!c.signal.aborted) say(s); }, signal: c.signal }).then((o) => { end(); ok(o); }, (e) => { end(); no(e); });
+    run({ tools, say: (s) => { if (!c.signal.aborted) say(s); }, signal: c.signal, pick }).then((o) => { end(); ok(o); }, (e) => { end(); no(e); });
   });
 }
