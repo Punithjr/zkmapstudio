@@ -13,6 +13,7 @@ export interface Engine {
   readonly tools: Tools;
   /** set here: the music of the Audio Studio in a 2D story */
   mix?: Tools['mixFilm']; why?: (e: unknown) => string;
+  moments(): { id: string; n: number; text: string; words: string; has: boolean }[]; wordsOf(text: string): { words: string; who: string[] } | null; addPic(id: string, b: Blob): Promise<boolean>;
   readonly video: { blob: Blob; name: string } | null; readonly busy: boolean; readonly title: string;
   list(): Project[]; keep(): boolean; open(i: number): boolean; blank(): boolean; use(text: string): boolean;
   give(blob: Blob, name: string): Promise<void>; onPage(studio: boolean, page: string): void;

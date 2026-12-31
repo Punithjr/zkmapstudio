@@ -24,6 +24,11 @@ export function shotPrompt(P, s, b, K) {
   const who = b.cast.map((id) => P.chars.find((c) => c.id === id)).filter(Boolean), f = P.chars.find((c) => c.id === b.focus);
   return `${STYLE[P.look || 'anim']}. Setting: ${PLACE[s.bg]}, ${TIME[s.time]}${FX[s.fx] ? ', ' + FX[s.fx] : ''}. ${who.length ? 'Characters: ' + who.map((c, i) => `(${i + 1}) ${person(c, K)}`).join('; ') + '. ' : 'Wide establishing shot, no people. '}${f ? `Focus on the ${WHO[f.kind].replace(/^(a|an) /, '').split(',')[0]}, ${EMO[b.emo]}${ACT[b.act] ? ', ' + ACT[b.act] : ''}${b.speaker ? ', speaking, medium close-up' : ''}. ` : ''}Story moment${/[\u0C80-\u0CFF]/.test(b.text) ? ' (in Kannada)' : ''}: "${b.text}". Keep every face, hairstyle and outfit exactly the same as in the attached reference images. ${P.aspect === '9:16' ? 'Vertical 9:16' : 'Wide 16:9'} composition, keep the lower fifth free of faces for subtitles. ${END}`;
 }
+/* what one moment of a story shows, in short English words for a picture service; `who` are the people it knows */
+export function sceneWords(P, s, b, K) {
+  const ids = b.cast.length ? b.cast : [...new Set(s.beats.flatMap((x) => x.cast))].slice(0, 3), who = ids.map((id) => P.chars.find((c) => c.id === id)).filter(Boolean), mood = b.emo !== 'calm' && EMO[b.emo], act = ACT[b.act];
+  return `${who.length ? who.map((c) => person(c, K).replace(/^Indian character, a/, 'an Indian character, a')).join(' and ') + [mood, act].filter(Boolean).map((x) => `, ${x}`).join('') : 'scenery without people'}. ${PLACE[s.bg] || s.bg}, ${TIME[s.time]}${FX[s.fx] ? ', ' + FX[s.fx] : ''}`;
+}
 /* prompts for open-source AI video models (Wan, LTX-Video) run on a GPU: one 5-second shot per scene, same words for a character every time */
 const CAMERA = ['Wide establishing shot, slow pan', 'Medium shot, slow push-in', 'Two-shot at eye level, gentle handheld', 'Close-up on the face, shallow focus'];
 export const videoShots = (P, K) => P.scenes.map((s, i) => {
