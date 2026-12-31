@@ -1,5 +1,7 @@
 // Which work, war or cooking a sentence of the story tells of: the move, the thing in the hand and the place where it is done.
 
+import { isGesture } from './gesture';
+
 export interface Told { move?: string; hold?: string; /** everybody named does it */ all?: boolean }
 /** words of the story and the move they ask for; the first that fits counts */
 export const DO: [string, RegExp][] = [
@@ -41,7 +43,7 @@ export const DO: [string, RegExp][] = [
   ['roll', /(ಚಪಾತಿ|ರೊಟ್ಟಿ|ಹಿಟ್ಟು)\S* .{0,12}(ಲಟ್ಟಿಸ|ತಟ್ಟಿ|ತಟ್ಟು|ಮಾಡಿ|ಮಾಡು)|\b(roll|rolled|rolling|made|making|makes) (the )?(chapatis?|rotis?|dough)\b/i],
   ['cut', /ತರಕಾರಿ\S* .{0,14}(ಹೆಚ್ಚಿ|ಹೆಚ್ಚು|ಕತ್ತರಿಸ)|\b(cut|cuts|cutting|chopp?ed|chopping|chops) (the |some )?vegetables/i],
   ['stir', /(ಅಡುಗೆ|ಅಡಿಗೆ|ಸಾರು|ಪಾಯಸ|ಅನ್ನ|ಊಟ)(ಯನ್ನು|ವನ್ನು)? ?(ತಯಾರಿಸ|ಬೇಯಿಸ|ಸಿದ್ಧಪಡಿಸ)|(ಅಡುಗೆ|ಅಡಿಗೆ|ಸಾರು|ಪಾಯಸ)(ಯನ್ನು|ವನ್ನು)? ?(ಮಾಡಿ|ಮಾಡು)|ಬೇಯಿಸಿದ|ಬೇಯಿಸುತ್ತ|\b(cook(ed|ing|s)|stirr(ed|ing))\b/i],
-  ['chop', /ಕೊಡಲಿ|(ಮರ|ಸೌದೆ|ಕಟ್ಟಿಗೆ)(ವನ್ನು|ಯನ್ನು|ಗಳನ್ನು)? ?(ಕಡಿ|ಒಡೆ)|\b(chop|chopp?ed|chopping|cut|cutting) (the |down |some |a )*(wood|trees?|logs?|firewood)\b|\baxe\b/i],
+  ['chop', /ಕೊಡಲಿ(?!ಲ್ಲ)|(ಮರ|ಸೌದೆ|ಕಟ್ಟಿಗೆ)(ವನ್ನು|ಯನ್ನು|ಗಳನ್ನು)? ?(ಕಡಿ|ಒಡೆ)|\b(chop|chopp?ed|chopping|cut|cutting) (the |down |some |a )*(wood|trees?|logs?|firewood)\b|\baxe\b/i],
   ['dig', /ಗುದ್ದಲಿ|ಅಗೆದ|ಅಗೆಯು|ಅಗೆಯಲು|ಉಳುಮೆ|(ಹೊಲ|ಗದ್ದೆ|ತೋಟ|ಜಮೀನಿ)\S* (ಕಷ್ಟಪಟ್ಟು )?(ಕೆಲಸ ಮಾಡ|ದುಡಿ)|ಬಿತ್ತನೆ|\b(dug|digging|digs|hoe|plough(ed|ing)|plow(ed|ing))\b|work(ed|ing|s) (hard )?(in|on) (the |his |her |their )(field|farm)/i],
   ['hammer', /ಸುತ್ತಿಗೆ|(ಕಮ್ಮಾರ|ಬಡಗಿ|ಅಕ್ಕಸಾಲಿ)\S* .{0,20}(ಕೆಲಸ ಮಾಡ|ತಯಾರಿಸ|ಬಡಿ)|\bhammer(ed|ing|s)?\b/i],
   ['sweep', /ಪೊರಕೆ|ಕಸ ?ಗುಡಿಸ(ಿ|ು|ತ|ಲು)|ಗುಡಿಸಿದ|ಗುಡಿಸುತ್ತ|\b(swept|sweeping|sweeps|broom)\b/i],
@@ -57,7 +59,13 @@ export const DO: [string, RegExp][] = [
   ['laugh', /ನಕ್ಕ(ನು|ಳು|ರು)|ನಗುತ್ತ|\blaugh(ed|ing|s)\b/i],
   ['eat', /ಊಟ ಮಾಡಿ(ದ|ತ)|ಊಟ ಮಾಡುತ್ತ|ತಿಂದ(ನು|ಳು|ರು)|ತಿನ್ನುತ್ತ(ಾ|ಿ)|\b(ate|eating) /i],
   ['wave', /ಕೈ ?ಬೀಸಿ(ದ|\s)|\bwaved\b/i],
-  ['namaste', /ನಮಸ್ಕರಿಸಿ|ನಮಸ್ಕಾರ ಮಾಡಿ|ಕೈ ?ಮುಗಿದ/]
+  ['namaste', /ನಮಸ್ಕರಿಸಿ|ನಮಸ್ಕಾರ ಮಾಡಿ|ಕೈ ?ಮುಗಿದ/],
+  ['cup', /ಬೊಗಸೆ|\bcupped (his |her |their )?hands\b/i],
+  ['pinch', /ಚಿಟಿಕೆ(?! ?ಹೊಡೆ)|\ba pinch of\b/i],
+  ['drop', /(ಅಕ್ಷತೆ|ಹೂ|ಬೀಜ|ಪುಡಿ|ಉಪ್ಪು|ಕಾಳು)\S* ?(\S+ )?(ಉದುರಿಸಿ|ಚಿಮುಕಿಸಿ|ಎರಚಿ)|\bsprinkl(e|es|ed|ing)\b/i],
+  ['raise', /(ಎರಡೂ |ಎರಡು )?ಕೈ(ಗಳನ್ನು|ಗಳು)? ?(ಮೇಲೆತ್ತಿ|ಮೇಲಕ್ಕೆತ್ತಿ|ಮೇಲಕ್ಕೆ ಎತ್ತಿ|ಮೇಲೆ ಎತ್ತಿ)|ಪ್ರಾರ್ಥಿಸಿ|\bpray(s|ed|ing)?\b/i],
+  ['show', /ಸ್ವಾಗತಿಸಿ|ದಾರಿ ?ತೋರಿಸಿ|\bwelcomed\b|showed (\w+ ){0,2}way\b/i],
+  ['give', /ಕೈ ?(\S+ )?ಚಾಚಿ|ಅಂಗೈ|ಕೊಟ್ಟ(ನು|ಳು|ರು)|\b(gave|gives|handed|offered) (him|her|them|the \w+|his \w+|her \w+) (a|an|the|some)\b/i]
 ];
 const CARRY: [string, RegExp][] = [
   ['shield', /ಗುರಾಣಿ|\bshields?\b/i], ['pot', /ಬಿಂದಿಗೆ|ಕೊಡ(ದಲ್ಲಿ|ವನ್ನು)? ?(ಹೊತ್ತ|ತುಂಬ)|ನೀರು ?(ತಂದ|ತರಲು|ತರುತ್ತ)|(carr(y|ied|ying)|fetch(ed|ing)?) (the )?water/i],
@@ -67,9 +75,11 @@ const CARRY: [string, RegExp][] = [
 const NOT = /(ಮಾಡಲಿಲ್ಲ|ಮಾಡುವುದಿಲ್ಲ|ಮಾಡಬಾರದು|ಬೇಡ ಎಂ|ನಿಲ್ಲಿಸಿದ|ನಿಂತಿತು|did not|didn't|never|stopped)/i;
 /** other things that fly */
 const THINGS = /ಗಾಳಿಪಟ|ವಿಮಾನ|ಹಕ್ಕಿ|ಪಕ್ಷಿ|ಡ್ರೋನ್|ಹಾರಿತು|ಹಾರಿದವು|\b(kite|plane|birds?|drone|balloon)\b/i;
+/** given, but not by hand */
+const NO_GIFT = /(ಮಾತು|ಮುತ್ತು|ಭರವಸೆ|ಉತ್ತರ|ಒಪ್ಪಿಗೆ|ಅನುಮತಿ|ಶಿಕ್ಷೆ|ಏಟು|ಬಿಟ್ಟು|ಗಮನ|ಜನ್ಮ|ಸಲಹೆ|ಧೈರ್ಯ)(ಯನ್ನು|ವನ್ನು)? ?ಕೊಟ್ಟ/;
 export function toldOf(text: string): Told {
-  if (NOT.test(text)) return {}; const found = DO.find(([m, r]) => r.test(text) && !(m === 'soar' && THINGS.test(text)))?.[0], move = /^(lift|tickle|hug)$/.test(found || '') && /ಲಿಲ್ಲ|ವುದಿಲ್ಲ|ಬಾರದು/.test(text) ? undefined : found, hold = CARRY.find(([, r]) => r.test(text))?.[0];
-  return { move, hold: hold === 'shield' || !move ? hold : move === 'cheer' ? 'sword' : undefined, all: move === 'sword' || move === 'punch' || (/^(cheer|bow|spear|clap|eat|dig|stir)$/.test(move || '') && /ರು[\s.!।]*$|\b(they|all|everyone|both)\b/i.test(text)) };
+  if (NOT.test(text)) return {}; const found = DO.find(([m, r]) => r.test(text) && !(m === 'soar' && THINGS.test(text)) && !(m === 'give' && NO_GIFT.test(text)))?.[0], move = (/^(lift|tickle|hug)$/.test(found || '') || isGesture(found || '')) && /ಲಿಲ್ಲ|ವುದಿಲ್ಲ|ಬಾರದು/.test(text) ? undefined : found, hold = CARRY.find(([, r]) => r.test(text))?.[0]; if (hold && isGesture(move || '')) return { hold }; /* what is carried is seen, not the empty hand */
+  return { move, hold: hold === 'shield' || !move ? hold : move === 'cheer' ? 'sword' : undefined, all: move === 'sword' || move === 'punch' || (/^(cheer|bow|spear|clap|eat|dig|stir|raise|cup)$/.test(move || '') && /ರು[\s.!।]*$|\b(they|all|everyone|both)\b/i.test(text)) };
 }
 
 /** words that name the new places */
