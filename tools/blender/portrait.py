@@ -109,6 +109,7 @@ KIND = {'hair': combed, 'brows': combed, 'tache': combed, 'beard': combed, 'suit
         'shoe': leather, 'belt': leather, 'face': clay, 'skin': clay, 'ears': clay, 'lids': clay,
         'eyes': lambda m: put(m, Roughness=0.12, Coat_Weight=1, Coat_Roughness=0.02),
         'iris': lambda m: put(m, Roughness=0.25, Coat_Weight=1, Coat_Roughness=0.02)}
+KIND.update({k: woven for k in 'shirt panche pyjama kurta jeans jeans-f shorts tee tee-f towel turban kameez churidar dupatta'.split()})
 for x in body:
     name = x.name.split('.')[0]
     for s in x.material_slots:

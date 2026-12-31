@@ -15,6 +15,8 @@ export const JOBS: Record<string, string> = {
 };
 /** houses with a gas stove */
 const NEWHOME = ['kitchen', 'hall', 'city'];
+/** how much bigger the hands of a cartoon person of clay are */
+export const HANDS = (s: Human['spec']) => (s.toon && s.clay !== false ? 1.3 : 1);
 export const isJob = (m: string) => Object.hasOwn(JOBS, m);
 /** work that is seen best from the side, with the whole body and the tool in the picture */
 export const WHOLE = ['sword', 'bow', 'spear', 'punch', 'dig', 'chop', 'hammer', 'sweep', 'stir', 'cut', 'roll', 'drum'], TURNED = ['sword', 'bow', 'spear', 'punch', 'dig', 'chop', 'sweep'];
@@ -157,14 +159,14 @@ export function equip(m: Human, s: THREE.Group, move: string, t: number, hold = 
   if (!g.r) return !!g.stand;
   m.root.updateMatrixWorld(true); s.updateWorldMatrix(true, false); const fit = TOOLS[tool].fit, k = fit === 'pole' ? stretch(tool, !!m.spec.toon) : m.spec.toon ? 1.12 : 1, sz = S * k, inv = s.getWorldQuaternion(new THREE.Quaternion()).invert(), at = (b: string) => s.worldToLocal(m.bones[b].getWorldPosition(V())), q = new THREE.Quaternion(), bone = (b: string, v: V3) => v.clone().applyQuaternion(m.bones[b].getWorldQuaternion(q)).applyQuaternion(inv);
   /** middle of the fist, where the tool points and where the knuckles look */
-  const hand = (w: 'l' | 'r') => { const h = 'hand_' + w, f0 = R['middle_01_' + w].clone().sub(R[h]).normalize(), u0 = R['index_01_' + w].clone().sub(R['pinky_01_' + w]), up0 = u0.addScaledVector(f0, -u0.dot(f0)).normalize(), p0 = w === 'r' ? f0.clone().cross(up0) : up0.clone().cross(f0), f = bone(h, f0), up = bone(h, up0), palm = bone(h, p0).negate(); return { f, up, palm, at: at('middle_01_' + w).addScaledVector(palm, (m.spec.toon ? 0.028 : 0.03) * sz).addScaledVector(f, (m.spec.toon ? 0.012 : -0.012) * sz) }; };
+  const hand = (w: 'l' | 'r') => { const h = 'hand_' + w, f0 = R['middle_01_' + w].clone().sub(R[h]).normalize(), u0 = R['index_01_' + w].clone().sub(R['pinky_01_' + w]), up0 = u0.addScaledVector(f0, -u0.dot(f0)).normalize(), p0 = w === 'r' ? f0.clone().cross(up0) : up0.clone().cross(f0), f = bone(h, f0), up = bone(h, up0), palm = bone(h, p0).negate(); return { f, up, palm, at: at('middle_01_' + w).addScaledVector(palm, (m.spec.toon ? 0.028 * HANDS(m.spec) : 0.03) * sz).addScaledVector(f, (m.spec.toon ? 0.012 * HANDS(m.spec) : -0.012) * sz) }; };
   const set = (o: THREE.Object3D, p: V3, up: V3, f: V3) => { up = up.clone().normalize(); const z = f.clone().addScaledVector(up, -f.dot(up)).normalize(); o.position.copy(p); o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(up.clone().cross(z), up, z)); o.scale.setScalar(sz); }, r = hand('r'), l = hand('l'), busy = isJob(move);
   if (g.l) { const f = V(0, 0.05, 1); set(g.l, busy ? l.at.clone().add(V(0, 0, 0.05 * sz)) : l.at.clone().add(V(0.05 * sz, 0, 0)), Y, busy ? f : V(1, 0, 0.15)); }
   if (fit === 'pole' && busy && move !== 'cheer') { const a = move === 'spear' ? l.at.clone().sub(r.at) : r.at.clone().sub(l.at); set(g.r, r.at, a, move === 'spear' ? Y : r.f); }
   else if (fit === 'fist' || fit === 'pole') set(g.r, r.at, busy ? r.up : r.up.clone().lerp(Y, 0.6), r.f);
   else if (fit === 'down') set(g.r, r.at, busy ? r.up.clone().negate() : r.up, r.f);
   else if (fit === 'flat') { const p = l.at.clone().add(r.at).multiplyScalar(0.5); if (busy) p.y = sh.y - m.floor + BENCH.roll[0] * L + 0.062 * sz; else p.copy(r.at); g.r.position.copy(p); g.r.rotation.set(busy ? sin(t * 4.2) * 2.5 : 0, 0, busy ? 0 : PI / 2); g.r.scale.setScalar(sz); }
-  else if (fit === 'book') { g.r.position.copy(l.at.clone().add(r.at).multiplyScalar(0.5)).add(V(0, (m.spec.toon ? 0.045 : 0.015) * sz, 0.02 * sz)); g.r.rotation.set(0.62, 0, 0); g.r.scale.setScalar(sz); }
+  else if (fit === 'book') { g.r.position.copy(l.at.clone().add(r.at).multiplyScalar(0.5)).add(V(0, (m.spec.toon ? (HANDS(m.spec) > 1 ? 0.1 : 0.045) : 0.015) * sz, 0.02 * sz)); g.r.rotation.set(0.62, 0, 0); g.r.scale.setScalar(sz); }
   else if (fit === 'belly') { const b = at('spine_01'); g.r.position.set(b.x, b.y + 0.02 * S, sh.z + (m.spec.toon ? 0.34 : 0.31) * S); g.r.rotation.set(0, 0, 0.1); g.r.scale.setScalar(S); }
   else if (fit === 'head') { const p = s.worldToLocal(headTop(m)); g.r.position.copy(p).add(V(0, (m.spec.toon ? 0.03 : -0.012) * S, 0)); g.r.quaternion.copy(m.bones.head.getWorldQuaternion(q)).premultiply(inv).slerp(new THREE.Quaternion(), 0.6); g.r.scale.setScalar(S * (m.spec.toon ? 1.75 : 1)); }
   else { // the bow is in the left hand; the string follows the right one

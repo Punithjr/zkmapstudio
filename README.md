@@ -70,7 +70,7 @@ npm run build
 
 Every person can be a cartoon figure (big head, big eyes, short soft body) or a lifelike one: `spec.toon`. The cartoon is grown by code from the same choices (age, clothes, hair, jewellery) and needs no files. Its bones have the names of the lifelike body, so `pose()`, looks and speech work for both. New people and new films start as cartoon; people and films saved earlier stay lifelike until the user changes them.
 
-`spec.clay` gives the cartoon matte clay skin, combed hair, woven cloth, leather shoes, glassy eyes and bigger hands. The ready character "ಉದ್ಯಮಿ" uses it.
+Cartoon people are of clay: matte skin, combed hair, woven cloth, leather shoes, glassy eyes and bigger hands. `spec.clay: false` (the checkbox in Character Studio) gives the plain figure.
 
 ### A studio picture with Blender (`tools/blender/portrait.py`)
 

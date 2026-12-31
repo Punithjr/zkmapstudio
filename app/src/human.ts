@@ -1,13 +1,13 @@
 // A 3D person built in the browser from the CC0 MakeHuman data in lib/humans (see tools/humans).
 // Every body shape is one mesh plus small stored changes, so face, age and clothes always fit together.
 import { lit } from './look';
-import { carry, isJob, JOBS, work, type Rig } from './jobs';
+import { HANDS, carry, isJob, JOBS, work, type Rig } from './jobs';
 import { coat, lines, Skin3, swept, trimmings, uniform } from './officer';
 import * as THREE from 'three';
 
 export interface Spec {
   id: string; name: string; sex: number; age: number; height: number; weight: number; muscle: number; race: [number, number, number]; face: Record<string, number>;
-  skin: number; eyes: string; brows: number; lips: number; hair: string; hairColor: string; beard: string; outfit: string; cloth: Record<string, Paint>; extras: string[]; feet: string; /** a cartoon figure instead of a lifelike one */ toon?: boolean; /** a drawn figure in flat colours; never together with toon */ anime?: boolean; /** a cartoon with matte clay skin, combed hair, woven cloth, leather shoes and glassy eyes */ clay?: boolean; /** grey hair beside the ears, 0..1 */ grey?: number; /** the lines of a grown face, 0..1 */ lines?: number;
+  skin: number; eyes: string; brows: number; lips: number; hair: string; hairColor: string; beard: string; outfit: string; cloth: Record<string, Paint>; extras: string[]; feet: string; /** a cartoon figure instead of a lifelike one */ toon?: boolean; /** a drawn figure in flat colours; never together with toon */ anime?: boolean; /** a cartoon with matte clay skin, combed hair, woven cloth, leather shoes and glassy eyes */ clay?: boolean /* only false turns it off */; /** grey hair beside the ears, 0..1 */ grey?: number; /** the lines of a grown face, 0..1 */ lines?: number;
 }
 export interface Paint { color: string; edge?: string; print?: string }
 interface Pack { meta: Record<string, any>; a: Record<string, any> }
@@ -69,6 +69,15 @@ export function texture(c: HTMLCanvasElement | ImageBitmap, srgb = true, tile = 
 }
 // image bitmaps cannot be flipped by WebGL, a canvas can
 function flat(im: ImageBitmap) { const c = canvas(im.width, im.height); c.getContext('2d')!.drawImage(im, 0, 0); return c; }
+/** the suit in a chosen colour: its picture is almost black, so the colour is laid on by hand; collar and cuffs stay white, the shoes stay leather */
+function suitPic(im: ImageBitmap, suit: string, tie?: Paint) {
+  const c = flat(im) as HTMLCanvasElement, W = c.width, H = c.height, g = c.getContext('2d')!, m = g.getImageData(0, 0, W, H), d = m.data, rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), own = suit.toLowerCase() !== '#ffffff', S = rgb(suit), A = tie && rgb(tie.color), B = tie && rgb(tie.edge || '#ffffff');
+  const LEFT = [[84, 402], [105, 390], [120, 386], [139, 377], [170, 371], [188, 367]], RIGHT = [[84, 418], [100, 421], [108, 417], [128, 409], [150, 399], [165, 389], [177, 379], [188, 370]], edge = (l: number[][], v: number) => { let j = 0; while (j < l.length - 2 && v > l[j + 1][0]) j++; return l[j][1] + (l[j + 1][1] - l[j][1]) * (v - l[j][0]) / (l[j + 1][0] - l[j][0]); }; // the outline of the tie in the picture
+  for (let i = 0; i < d.length; i += 4) { const x = (i / 4 % W) / W, y = Math.floor(i / 4 / W) / H, l = (d[i] + d[i + 1] + d[i + 2]) / 3; if (x > 0.727 && y > 0.465 && y < 0.71) continue;
+    const px = x * 1024, py = y * 1024, inTie = py > 84 && py < 188 && px > edge(LEFT, py) && px < edge(RIGHT, py); if (inTie) { if (A && B) { const q = smooth((l - 115) / 60); for (let j = 0; j < 3; j++) d[i + j] = A[j] + (B[j] - A[j]) * q; } continue; }
+    if (own) { const white = smooth((l - 70) / 60), q = l / 43, k = q < 0.8 ? q : q > 1.2 ? 1.12 : 1 + (q - 1) * 0.6 - (q < 1 ? (1 - q) * (1 - q) * 2 : 0); /* its small stains stay faint */ for (let j = 0; j < 3; j++) d[i + j] = Math.min(255, S[j] * k) * (1 - white) + d[i + j] * white; } }
+  g.putImageData(m, 0, 0); return c;
+}
 async function skinPic(s: Spec, mark?: (x: CanvasRenderingContext2D, N: number) => void) {
   const g = s.sex > 0.5 ? 'female' : 'male', a = s.age < 38 ? 'young' : s.age < 58 ? 'middle' : 'old', N = 2048, [light, dark, mask, lips] = await Promise.all([pic(`skin-light-${a}-${g}`), pic(`skin-dark-${a}-${g}`), pic('mask'), pic('lips')]), worn = s.lines && a !== 'old' ? await Promise.all([pic(`skin-light-old-${g}`), pic(`skin-dark-old-${g}`)]) : null;
   const c = canvas(N), x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(light, 0, 0, N, N); x.globalAlpha = Math.max(0, Math.min(1, (s.skin - 0.35) * 1.1)); x.drawImage(dark, 0, 0, N, N); if (worn) { const k = Math.min(1, s.lines!), q = x.globalAlpha; x.globalAlpha = k; x.drawImage(worn[0], 0, 0, N, N); x.globalAlpha = q * k; x.drawImage(worn[1], 0, 0, N, N); } /* photographed older skin */ x.globalAlpha = 1;
@@ -235,6 +244,7 @@ if (/^(panche|raitha|saree|langa|pallu|dupatta|towel|kurta|kameez|frock|blouse|c
     const cloth = { sheen: 0.3, sheenRoughness: 0.6, sheenColor: new THREE.Color(c.color).lerp(new THREE.Color('#fff'), 0.4) };
     if (['shirt', 'tee', 'tee-f'].includes(k)) { const st = k === 'shirt' && c.print === 'stripes'; return [M({ map: st ? await T('shirt-stripe') : texture(await soft(k + '-shade')), normalMap: texture(flat(await pic(k + '-bump')), false), color: c.color, roughness: 0.88, ...cloth })]; }
     if (s.outfit === 'officer') { if (k === 'suit') return []; const w = texture(weavePic(), false, 0.12); return [M({ color: this.army(s)[0].color, bumpMap: w, bumpScale: 0.3, roughness: 0.62 })]; }
+    if (k.startsWith('suit') && (c.color.toLowerCase() !== '#ffffff' || s.cloth.tie)) return [M({ map: texture(suitPic(await pic('suit'), c.color, s.cloth.tie)), roughness: 0.9 })];
     if (k === 'jeans' || k === 'jeans-f' || k.startsWith('suit')) return [M({ map: await T(k.startsWith('suit') ? 'suit' : k), color: c.color, roughness: 0.9 })];
     const silk = /^(saree|pallu|langa|blouse)$/.test(k), w = texture(weavePic(), false, 0.12), main = M({ map: texture(print(c.print || 'plain', c.color, c.edge || G), true, 2), bumpMap: w, bumpScale: 0.35, roughness: silk ? 0.55 : 0.88, ...cloth, sheen: silk ? 0.7 : 0.3 });
     return [main, M({ map: texture(zari(c.edge || c.color), true, 0.7), bumpMap: w, bumpScale: 0.35, roughness: 0.42, metalness: silk || k === 'panche' ? 0.55 : 0.1 })];
@@ -297,7 +307,7 @@ export function pose(h: Human, move: string, t: number, feel = 'none', talk: num
     const sw = Math.sin(t * 0.8) * 0.02; turn('pelvis', Z, sw); both((s) => turn('thigh_' + s, Z, -sw)); turn('spine_02', Z, -sw); if (move === 'sad') { turn('spine_02', X, 0.1); turn('spine_03', X, 0.16); turn('neck_01', X, 0.24); turn('head', X, 0.18 + 0.02 * br); }
     both((s, k) => { loose(s, k, 0.06 + 0.01 * br); fingers(s, 0.24); });
   }
-  if (move === 'namaste') { const o = 0.012 * S / 1.7, z = sh.z + 0.19 * S; both((s, k) => { reach(s, new THREE.Vector3(k * o * (T ? 2.1 : 1.6), chest - 0.02 * S, z), new THREE.Vector3(k, -0.55, -0.1), new THREE.Vector3(0, 1, 0.18), new THREE.Vector3(-k, 0, 0)); if (T) fingers(s, -0.46); else straight(s); }); turn('neck_01', X, 0.1 + 0.08 * smooth(Math.sin(t * 1.3))); }
+  if (move === 'namaste') { const o = 0.012 * S / 1.7, z = sh.z + 0.19 * S; both((s, k) => { reach(s, new THREE.Vector3(k * o * (T ? (HANDS(h.spec) > 1 ? 4.2 : 2.1) : 1.6), chest - 0.02 * S, z), new THREE.Vector3(k, -0.55, -0.1), new THREE.Vector3(0, 1, 0.18), new THREE.Vector3(-k, 0, 0)); if (T) fingers(s, HANDS(h.spec) > 1 ? 0.06 : -0.46); else straight(s); }); turn('neck_01', X, 0.1 + 0.08 * smooth(Math.sin(t * 1.3))); }
   if (move === 'lean') { const c = T ? 0.5 : 1; turn('spine_01', X, 0.2 * c); turn('spine_02', X, 0.17 * c + 0.015 * br); turn('spine_03', X, 0.1 * c); turn('neck_01', X, -0.2 * c); turn('head', X, -0.12 * c); both((s, k) => { reach(s, new THREE.Vector3(k * (sh.x + 0.19 * S / 1.7), h.floor + (T ? 0.52 * h.tall : 0.985), sh.z + (T ? 0.34 : 0.4) * S / 1.7), new THREE.Vector3(k, 0.25, -0.5), new THREE.Vector3(-k * 0.25, -0.12, 1), new THREE.Vector3(0, -1, 0)); fingers(s, 0.12); }); }
   if (move === 'wave') { const a = Math.sin(t * 7) * 0.28; reach('r', new THREE.Vector3(-sh.x - (T ? 0.3 : 0.1) * S - a * 0.09 * S, sh.y + (T ? 0.1 : 0.17) * S, sh.z + 0.1 * S), new THREE.Vector3(-0.8, -1, 0), new THREE.Vector3(-a, 1, 0.05), new THREE.Vector3(0, 0, 1)); B.lowerarm_r.updateMatrixWorld(true); for (const f of ['index', 'middle', 'ring', 'pinky']) for (const j of ['01', '02', '03']) B[`${f}_${j}_r`].quaternion.identity(); }
   if (move === 'talk') { const g = 0.5 + 0.5 * Math.sin(t * 1.9), u = 0.5 + 0.5 * Math.sin(t * 1.3 + 1); reach('r', new THREE.Vector3(-sh.x * 0.95 - 0.05 * S * g, chest - 0.13 * S + 0.07 * S * g, sh.z + 0.2 * S), new THREE.Vector3(-0.6, -1, -0.5), new THREE.Vector3(0.35 - 0.3 * g, 0.45, 1), new THREE.Vector3(0.6, 0.5 * g + 0.2, -0.1).normalize()); if (u > 0.02) reach('l', new THREE.Vector3(sh.x * 0.9 + 0.04 * S * u, chest - 0.2 * S + 0.05 * S * u, sh.z + 0.17 * S), new THREE.Vector3(0.6, -1, -0.5), new THREE.Vector3(-0.3, 0.3, 1), new THREE.Vector3(-0.6, 0.4, -0.1).normalize()); turn('head', Y, Math.sin(t * 0.9) * 0.1); turn('head', X, Math.sin(t * 2.3) * 0.04); }
