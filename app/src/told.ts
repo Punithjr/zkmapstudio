@@ -3,6 +3,14 @@
 export interface Told { move?: string; hold?: string; /** everybody named does it */ all?: boolean }
 /** words of the story and the move they ask for; the first that fits counts */
 const DO: [string, RegExp][] = [
+  ['dodge', /(ಗುಂಡು|ಗುಂಡಿನ|ಗುಂಡುಗಳ|ಬಾಣ)\S* ?(\S+ ){0,2}ತಪ್ಪಿಸಿ|ಸ್ಲೋ ?ಮೋಷನ್|slow ?motion|bullet ?time|\bdodg(e|es|ed|ing) (\w+ ){0,3}(bullets?|shots?|arrows?)\b/i],
+  ['vanish', /ಮಾಯವಾದ(ನು|ಳು|ರು)|ಮಾಯವಾಗಿ ಹೋದ|ಅದೃಶ್ಯ(ನಾದ|ಳಾದ|ರಾದ|ವಾದನು|ವಾದಳು)|\b(he|she|wizard|witch|magician|sorcerer|sorceress|ghost) (vanished|vanishes|disappeared|disappears|turned invisible)\b/i],
+  ['appear', /ಪ್ರತ್ಯಕ್ಷ(ನಾದ|ಳಾದ|ರಾದ|ವಾದನು|ವಾದಳು)|appeared (from|out of) (nowhere|thin air|smoke)/i],
+  ['clones', /(ಅನೇಕ|ಹಲವು|ಹಲವಾರು|ಐದು|ನಾಲ್ಕು|ಹತ್ತು|ನೂರು|ನೂರಾರು) ?ರೂಪ\S* ?(ತಾಳಿ|ತಳೆದ|ಪಡೆದ|ಧರಿಸಿ|ಆದ)|copies of (himself|herself)|multipl(ied|ies) (himself|herself)/i],
+  ['portal', /ಮಾಯಾ? ?(ದ್ವಾರ|ಬಾಗಿಲು)|\bportal\b/i],
+  ['heal', /(ಮಂತ್ರ(?!ಿ)|ಮಾಯಾ?|ಶಕ್ತಿ|ಬೆಳಕಿ)\S* (\S+ ){0,3}(ಗುಣಪಡಿಸಿ|ವಾಸಿ ?ಮಾಡಿ|ಗುಣ ?ಮಾಡಿ)|healing (light|magic|spell)|healed (\w+ ){1,3}with (\w+ )?(magic|light|spell)/i],
+  ['ice', /ಮಂಜಿನ ?(ಶಕ್ತಿ|ಬಾಣ|ಚೆಂಡು|ಕಿರಣ)|(ಹಿಮ|ಮಂಜು|ಮಂಜನ್ನು)\S* ?(\S+ ){0,1}(ಎಸೆದ|ಬಿಟ್ಟ|ಚಿಮ್ಮಿಸಿ)|ಹೆಪ್ಪುಗಟ್ಟಿಸಿ|\b(froze|freezes) (him|her|the (giant|demon|monster|enemy))\b|\bice (blast|ball|spell|magic)\b/i],
+  ['spell', /ಮಂತ್ರ(?!ಿ)\S* ?(\S+ ){0,2}(ಹಾಕಿದ|ಪ್ರಯೋಗಿಸಿ|ಬಿಟ್ಟ|ಎಸೆದ|ಬೀಸಿ)|ಜಾದೂ ಮಾಡಿ|(ಮಾಯಾ?|ಮಾಯದ) ?(ಶಕ್ತಿ|ಕಿರಣ)\S* ?(\S+ ){0,1}(ಎಸೆದ|ಬಿಟ್ಟ|ಪ್ರಯೋಗಿಸಿ|ಬಳಸಿ)|\bcasts? (a |the |his |her )?(\w+ )?spell\b|\bused (\w+ )?magic\b/i],
   ['laser', /ಲೇಸರ್|\blasers?\b/i],
   ['blaze', /ಬೆಂಕಿ(ಯನ್ನು|ಯ ಚೆಂಡು|ಚೆಂಡು|ಯುಂಡೆ)?\S* ?(\S+ ){0,2}(ಎಸೆ|ಉಗುಳ|ಹಾರಿಸ|ಬಿಟ್ಟ|ಸುರಿಸ|ಚಿಮ್ಮಿಸ)|\bfire ?balls?\b|\b(threw|throws|shot|shoots|hurled) fire\b/i],
   ['bolt', /ಮಿಂಚ(ು|ನ್ನು|ಿನ ಶಕ್ತಿ)\S* ?(\S+ ){0,2}(ಬಿಟ್ಟ|ಬಿಡು|ಎಸೆದ|ಹಾರಿಸ|ಚಿಮ್ಮಿಸ)|\b(threw|throws|shot|shoots|hurled) lightning\b/i],
@@ -55,6 +63,7 @@ export function toldOf(text: string): Told {
 
 /** words that name the new places */
 export const PLACE_WORDS: [string, RegExp][] = [
+  ['digital', /ಡಿಜಿಟಲ್ ?(ಲೋಕ|ಜಗತ್ತ|ಪ್ರಪಂಚ)|ಮ್ಯಾಟ್ರಿಕ್ಸ್|(ಕೋಡ್|code) ?(ಲೋಕ|ಮಳೆ)|\bthe matrix\b|digital world|cyber ?(space|world)/i],
   ['lab', /ಲ್ಯಾಬ್|ಪ್ರಯೋಗಾಲಯ|ಪ್ರಯೋಗ ?ಶಾಲೆ|\blab(oratory)?\b/i],
   ['battle', /ಯುದ್[ಧದ] ?ಭೂಮಿ|ರಣರಂಗ|ರಣಭೂಮಿ|ಯುದ್[ಧದ] ?ರಂಗ|battle ?(field|ground)/i], ['fort', /ಕೋಟೆ|\bfort(ress)?\b/i],
   ['wedding', /ಮದುವೆ ?ಮಂಟಪ|ಮದುವೆ ?ಮನೆ|ಕಲ್ಯಾಣ ?ಮಂಟಪ|\bwedding\b/i], ['hospital', /ಆಸ್ಪತ್ರೆ|\bhospital\b/i], ['police', /ಠಾಣೆ|police station/i], ['court', /ನ್ಯಾಯಾಲಯ|ಕೋರ್ಟ್|\bcourt ?(room|house)?\b(?!yard)/i], ['haunted', /ಪಾಳು ?(ಮನೆ|ಬಂಗಲೆ|ಬಿದ್ದ)|ಭೂತ ?ಬಂಗಲೆ|haunted|ruined house/i], ['graveyard', /ಸ್ಮಶಾನ|graveyard|cemetery/i],

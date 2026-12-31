@@ -1,0 +1,23 @@
+// A world made of code: letters rain down all round, the floor is dark glass with lines of light. The film time moves everything.
+import * as THREE from 'three';
+interface Ctx { group: THREE.Group; own: { dispose(): void }[]; ticks: ((t: number) => void)[] }
+/** 64 signs in one picture: Kannada letters and digits */
+function letters() {
+  const c = document.createElement('canvas'), n = 8, s = 64; c.width = c.height = n * s; const x = c.getContext('2d')!; x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '700 40px "Noto Sans Kannada","Baloo Tamma 2",sans-serif';
+  const l = [...'ಅಆಇಈಉಊಎಏಐಒಓಔಕಖಗಘಚಛಜಝಟಠಡಢಣತಥದಧನಪಫಬಭಮಯರಲವಶಷಸಹಳ೦೧೨೩೪೫೬೭೮೯0123456789']; for (let i = 0; i < n * n; i++) x.fillText(l[i % l.length], (i % n + 0.5) * s, (Math.floor(i / n) + 0.54) * s); const t = new THREE.CanvasTexture(c); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; return t;
+}
+const END = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}';
+export function digital({ group: g, own, ticks }: Ctx) {
+  const map = letters(); own.push(map);
+  const rain = (cols: number, rows: number, R: number, H: number, lum: number, k: number, clear: boolean) => {
+    const m = new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: clear, depthWrite: !clear, fog: false, blending: clear ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { T: { value: 0 }, map: { value: map } }, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: `uniform float T; uniform sampler2D map; varying vec2 v; float h(vec2 q){ return fract(sin(dot(q, vec2(127.1, 311.7)) + ${k.toFixed(1)}) * 43758.5453); }
+      void main(){ vec2 p = vec2(1. - v.x, v.y) * vec2(${cols}., ${rows}.), c = floor(p), f = fract(p); float sp = 5. + 9. * h(vec2(c.x, 1.)), len = 14. + 22. * h(vec2(c.x, 2.)), per = ${rows}. * (.7 + .8 * h(vec2(c.x, 3.))), head = mod(T * sp + h(vec2(c.x, 4.)) * per, per), y = mod(${rows}. - c.y - 0., per), d = mod(head - y, per); float a = exp(-d / len * 2.6) * step(d, len * 1.6), tip = smoothstep(1.6, 0., d); float ch = floor(h(vec2(c.x, c.y) + floor(T * (.4 + 2.5 * h(c + 5.)) + h(c))) * 64.); vec2 q = (vec2(mod(ch, 8.), 7. - floor(ch / 8.)) + mix(vec2(.1), vec2(.9), f)) / 8.; float ink = textureGrad(map, q, dFdx(p) / 10., dFdy(p) / 10.).r; ink = smoothstep(.2, .7, ink);
+      vec3 col = mix(vec3(.03, .75, .2), vec3(1.5, 3., 1.9), tip) * ink * (a + tip) * ${lum.toFixed(2)}; float e = smoothstep(1., .75, v.y); ${clear ? 'gl_FragColor = vec4(col * step(.55, h(vec2(c.x, 9.))), ink * e);' : 'gl_FragColor = vec4(vec3(.002, .012, .006) + col * e + vec3(0., .02, .008) * a, 1.);'} ${END}` });
+    const geo = new THREE.CylinderGeometry(R, R, H, 96, 1, true); own.push(m, geo); const o = new THREE.Mesh(geo, m); o.position.set(0, H / 2 - 0.05, -1); ticks.push((t) => { m.uniforms.T.value = t; }); g.add(o);
+  };
+  rain(230, 40, 15, 14, 1.15, 0, false); rain(170, 34, 11.5, 12, 0.7, 7, true);
+  const fm = new THREE.ShaderMaterial({ fog: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { T: { value: 0 } }, vertexShader: 'varying vec3 w; void main(){ vec4 q = modelMatrix * vec4(position, 1.); w = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }', fragmentShader: `uniform float T; varying vec3 w; void main(){ vec2 p = w.xz, f = abs(fract(p) - .5), dd = fwidth(p); vec2 l = smoothstep(dd * 1.5 + .006, vec2(0.), .5 - f); float r = length(p - vec2(0., -1.)), wave = smoothstep(.5, 0., abs(r - mod(T * 2.2, 16.))); float a = max(l.x, l.y) * (.3 + .9 * wave) * smoothstep(15., 5., r); gl_FragColor = vec4(vec3(.05, .95, .3), a); ${END}` });
+  const disc = new THREE.CircleGeometry(15, 96).rotateX(-Math.PI / 2), glass = new THREE.MeshStandardMaterial({ color: '#0a1610', roughness: 0.62, metalness: 0 }); own.push(fm, disc, glass); const floor = new THREE.Mesh(disc, glass), net = new THREE.Mesh(disc, fm); floor.position.z = net.position.z = -1; net.position.y = 0.006; floor.receiveShadow = true; ticks.push((t) => { fm.uniforms.T.value = t; }); g.add(floor, net);
+  const key = new THREE.SpotLight('#eafff0', 95, 26, 0.75, 0.7, 1.8); key.position.set(3.4, 6.2, 6); key.target.position.set(0, 0.9, 0); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; const rim = new THREE.PointLight('#38ff7a', 15, 16, 1.7); rim.position.set(-4.4, 3.6, -3.6); const rim2 = new THREE.PointLight('#38ff7a', 10, 16, 1.7); rim2.position.set(4.6, 3.2, -3.6); g.add(key, key.target, rim, rim2); own.push(key, rim, rim2);
+}

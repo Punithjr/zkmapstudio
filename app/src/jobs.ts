@@ -20,7 +20,7 @@ const NEWHOME = ['kitchen', 'hall', 'city'];
 export const HANDS = (s: Human['spec']) => (s.toon && s.clay !== false ? 1.3 : 1);
 export const isJob = (m: string) => Object.hasOwn(JOBS, m);
 /** work that is seen best from the side, with the whole body and the tool in the picture */
-export const WHOLE = ['sword', 'bow', 'spear', 'punch', 'dig', 'chop', 'hammer', 'sweep', 'stir', 'cut', 'roll', 'drum', ...RANGED, 'guard', 'charge', 'force', 'holo'], TURNED = ['sword', 'bow', 'spear', 'punch', 'dig', 'chop', 'sweep', ...RANGED, 'force', 'holo'];
+export const WHOLE = ['sword', 'bow', 'spear', 'punch', 'dig', 'chop', 'hammer', 'sweep', 'stir', 'cut', 'roll', 'drum', ...RANGED, 'guard', 'charge', 'force', 'holo', 'portal', 'vanish', 'appear', 'clones', 'dodge'], TURNED = ['sword', 'bow', 'spear', 'punch', 'dig', 'chop', 'sweep', ...RANGED, 'force', 'holo'];
 /** people who do this look straight at each other */
 export const FIGHT = ['sword', 'bow', 'spear', 'punch', ...RANGED];
 
@@ -153,7 +153,7 @@ interface Gear { front: string; stand?: THREE.Group; base?: THREE.Object3D; tick
 const drop = (o?: THREE.Object3D) => { if (!o) return; o.removeFromParent(); o.traverse((q) => { if ((q as THREE.Mesh).isMesh) (q as THREE.Mesh).geometry.dispose(); }); };
 const made = (f: (k: Kit) => void) => { const k = new Kit(); f(k); return k.done(false); };
 /** shows the bench and the tool of a move; `s` stands where the person stands and turns with them. Returns whether anything is there */
-export function equip(m: Human, s: THREE.Group, move: string, t: number, hold = '', place = '', to?: V3): boolean { const x = tools(m, s, move, t, hold, place); power(m, s, move, t, to); return x; }
+export function equip(m: Human, s: THREE.Group, move: string, t: number, hold = '', place = '', to?: V3, since?: number): boolean { const x = tools(m, s, move, t, hold, place); power(m, s, move, t, to, since); return x; }
 function tools(m: Human, s: THREE.Group, move: string, t: number, hold: string, place: string): boolean {
   const g: Gear = (s.userData.gear ||= { front: '', tool: '', ticks: [] }), front = move === 'stir' && NEWHOME.includes(place) ? 'gas' : Object.hasOwn(FRONT, move) ? move : '', tool = toolOf(move, hold), R = m.rest, L = R.lowerarm_l.distanceTo(R.upperarm_l) + R.hand_l.distanceTo(R.lowerarm_l), S = L / 0.52, sh = R.upperarm_l;
   if (g.front !== front) { drop(g.stand); g.stand = g.base = undefined; g.ticks = []; g.front = front; if (front) { const f = FRONT[front], o = g.stand = new THREE.Group(), top = f.top(); top.name = 'top'; o.add(top); if (f.base) o.add((g.base = f.base())); o.traverse((q) => { if (q.userData.tick) g.ticks.push(q.userData.tick); }); s.add(o); } }

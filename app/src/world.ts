@@ -8,19 +8,20 @@ import { DAY, lampOf, type Mood } from './look';
 import { creeper, GREEN, grove, gust, isPlant, single, wallVine, wind, wound } from './plants';
 import { command, deck, desk } from './space';
 import { lab, TECH } from './tech';
+import { digital } from './digital';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 
 const OPEN = ['battle', 'fort', 'workshop', 'market', 'wedding', 'graveyard'], ROOMS = ['hospital', 'police', 'court', 'haunted'];
-const PLACES2: Record<string, string> = { battle: 'ಯುದ್ಧಭೂಮಿ', fort: 'ಕೋಟೆ', workshop: 'ಕೆಲಸದ ಶಾಲೆ (ಕಮ್ಮಾರ, ಬಡಗಿ)', hearth: 'ಹಳ್ಳಿ ಅಡುಗೆಮನೆ', market: 'ಸಂತೆ, ಮಾರುಕಟ್ಟೆ', wedding: 'ಮದುವೆ ಮಂಟಪ', hospital: 'ಆಸ್ಪತ್ರೆ', police: 'ಪೊಲೀಸ್ ಠಾಣೆ', court: 'ನ್ಯಾಯಾಲಯ', haunted: 'ಪಾಳು ಮನೆ', graveyard: 'ಸ್ಮಶಾನ', lab: 'Technology ಲ್ಯಾಬ್' };
+const PLACES2: Record<string, string> = { battle: 'ಯುದ್ಧಭೂಮಿ', fort: 'ಕೋಟೆ', workshop: 'ಕೆಲಸದ ಶಾಲೆ (ಕಮ್ಮಾರ, ಬಡಗಿ)', hearth: 'ಹಳ್ಳಿ ಅಡುಗೆಮನೆ', market: 'ಸಂತೆ, ಮಾರುಕಟ್ಟೆ', wedding: 'ಮದುವೆ ಮಂಟಪ', hospital: 'ಆಸ್ಪತ್ರೆ', police: 'ಪೊಲೀಸ್ ಠಾಣೆ', court: 'ನ್ಯಾಯಾಲಯ', haunted: 'ಪಾಳು ಮನೆ', graveyard: 'ಸ್ಮಶಾನ', lab: 'Technology ಲ್ಯಾಬ್', digital: 'ಡಿಜಿಟಲ್ ಲೋಕ (Matrix ಶೈಲಿ)' };
 const GREENS: Record<string, string> = { gulmohar: 'ಕೆಂಪು ಹೂವಿನ ಮರ', neem: 'ಬೇವಿನ ಮರ', peepal: 'ಅಶ್ವತ್ಥ ಮರ', hibiscus: 'ದಾಸವಾಳ ಗಿಡ', bougain: 'ಬೋಗನ್‌ವಿಲ್ಲಾ', flowers: 'ಹೂವಿನ ಗಿಡಗಳು', tulsi: 'ತುಳಸಿ ಕಟ್ಟೆ', bower: 'ಬಳ್ಳಿ ಚಪ್ಪರ', creeper: 'ಹೂವಿನ ಬಳ್ಳಿ', fern: 'ಜರಿಗಿಡ', lawn: 'ಹುಲ್ಲು', reeds: 'ಜೊಂಡು', lotus: 'ತಾವರೆ' };
 const PROPS2: Record<string, string> = { ...GREENS, tent: 'ಸೇನಾ ಡೇರೆ', cannon: 'ಫಿರಂಗಿ', rack: 'ಆಯುಧಗಳ ಸಾಲು', banner: 'ಸೇನಾ ಪತಾಕೆ', wall: 'ಕೋಟೆ ಗೋಡೆ', stove: 'ಮಣ್ಣಿನ ಒಲೆ', bigpot: 'ಹಬ್ಬದ ಅಡುಗೆ ಪಾತ್ರೆ', grinder: 'ರುಬ್ಬುವ ಕಲ್ಲು', veggies: 'ತರಕಾರಿ ಬುಟ್ಟಿಗಳು', sacks: 'ಧಾನ್ಯದ ಚೀಲಗಳು', anvil: 'ಅಡಿಗಲ್ಲು', forge: 'ಕಮ್ಮಾರನ ಕುಲುಮೆ', logs: 'ಸೌದೆ ರಾಶಿ', bricks: 'ಇಟ್ಟಿಗೆ ರಾಶಿ', carpentry: 'ಬಡಗಿ ಮೇಜು', loom: 'ಮಗ್ಗ', stall: 'ಅಂಗಡಿ', car: 'ಕಾರು', jeep: 'ಪೊಲೀಸ್ ಕಾರು', auto: 'ಆಟೋ ರಿಕ್ಷಾ', bike: 'ಬೈಕ್', mandapa: 'ಮದುವೆ ಮಂಟಪ', havan: 'ಹೋಮಕುಂಡ', bed: 'ಆಸ್ಪತ್ರೆ ಹಾಸಿಗೆ', drip: 'ಸಲೈನ್ stand', desk: 'ಕಚೇರಿ ಮೇಜು', cell: 'ಜೈಲು ಕಂಬಿ', cupboard: 'ಬೀರು', chest: 'ನಿಧಿ ಪೆಟ್ಟಿಗೆ', grave: 'ಸಮಾಧಿ', robot: 'ರೋಬೋಟ್', drone: 'ಡ್ರೋನ್', screen: 'ಹಾಲೊಗ್ರಾಮ್ ಪರದೆ', servers: 'ಕಂಪ್ಯೂಟರ್ ಸರ್ವರ್', laptop: 'ಲ್ಯಾಪ್‌ಟಾಪ್ ಮೇಜು' };
 export const PLACES: Record<string, string> = { village: 'ಹಳ್ಳಿ', forest: 'ಕಾಡು', home: 'ಮನೆ ಒಳಗೆ', palace: 'ಅರಮನೆ', river: 'ನದಿ ದಡ', field: 'ಹೊಲ', hill: 'ಬೆಟ್ಟ', city: 'ನಗರ', school: 'ಶಾಲೆ', temple: 'ದೇವಸ್ಥಾನ', beach: 'ಸಮುದ್ರ ದಡ', command: 'ಸೇನಾ ನಿಯಂತ್ರಣ ಕೊಠಡಿ', space: 'ಬಾಹ್ಯಾಕಾಶ ವೇದಿಕೆ', hall: 'ಹೊಸ ಮನೆಯ ಹಾಲ್', kitchen: 'ಅಡುಗೆಮನೆ', ...PLACES2 };
 export const TIMES: Record<string, string> = { morning: 'ಬೆಳಿಗ್ಗೆ', day: 'ಹಗಲು', evening: 'ಸಂಜೆ', night: 'ರಾತ್ರಿ' };
 export const WEATHER: Record<string, string> = { none: 'ಸ್ಪಷ್ಟ', rain: 'ಮಳೆ', storm: 'ಗುಡುಗು ಮಿಂಚು', wind: 'ಗಾಳಿ, ಎಲೆಗಳು', fog: 'ಮಂಜು', snow: 'ಹಿಮ' };
 export const PROPS: Record<string, string> = { house: 'ಹೆಂಚಿನ ಮನೆ', hut: 'ಗುಡಿಸಲು', tree: 'ಮರ', palm: 'ತೆಂಗಿನ ಮರ', banana: 'ಬಾಳೆ ಗಿಡ', bush: 'ಪೊದೆ', rock: 'ಬಂಡೆ', well: 'ಬಾವಿ', cart: 'ಎತ್ತಿನ ಗಾಡಿ', hay: 'ಹುಲ್ಲಿನ ಬಣವೆ', fence: 'ಬೇಲಿ', cot: 'ಮಂಚ', table: 'ಮೇಜು', chair: 'ಕುರ್ಚಿ', bench: 'ಬೆಂಚು', pots: 'ಮಡಕೆಗಳು', lamp: 'ದೀಪ', fire: 'ಬೆಂಕಿ', pillar: 'ಕಂಬ', throne: 'ಸಿಂಹಾಸನ', temple: 'ಗೋಪುರ', building: 'ಕಟ್ಟಡ', boat: 'ದೋಣಿ', flag: 'ಧ್ವಜ', console: 'ನಿಯಂತ್ರಣ ಮೇಜು', sofa: 'ಸೋಫಾ', teapoy: 'ಚಿಕ್ಕ ದುಂಡು ಮೇಜು', plant: 'ಕುಂಡದ ಗಿಡ', fridge: 'ಫ್ರಿಜ್', laddus: 'ಚೆಲ್ಲಿದ ಲಡ್ಡುಗಳು', plate: 'ಲಡ್ಡು ತಟ್ಟೆ', ...PROPS2 };
-export const INSIDE = ['home', 'palace', 'command', 'space', 'hall', 'kitchen', 'hearth', 'lab', ...ROOMS];
+export const INSIDE = ['home', 'palace', 'command', 'space', 'hall', 'kitchen', 'hearth', 'lab', 'digital', ...ROOMS];
 /** places with their own light, whatever the time of day */
-const DARK = ['command', 'space'];
+const DARK = ['command', 'space', 'digital'];
 
 type V3 = THREE.Vector3; const { sin, cos, PI, max, min, abs, floor, sqrt } = Math;
 export const rng = (s: number) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -241,7 +242,7 @@ export class World {
   }
   /** a room: three walls, open towards the camera */
   private room(place: string, night: boolean, dir: V3) {
-    if (DARK.includes(place)) { const t: ((t: number) => void)[] = []; (place === 'command' ? command : deck)({ group: this.group, own: this.own, ticks: t }); this.ticks.push(...t); this.sun.intensity = 0; this.sun.castShadow = false; this.hemi.color.set('#6f8fd0'); this.hemi.groundColor.set('#20283a'); this.hemi.intensity = 0.55; dir.set(-0.5, 0.6, 0.62).normalize(); this.scene.environmentIntensity = 0.5; return; }
+    if (DARK.includes(place)) { const t: ((t: number) => void)[] = []; (place === 'command' ? command : place === 'digital' ? digital : deck)({ group: this.group, own: this.own, ticks: t }); this.ticks.push(...t); this.sun.intensity = 0; this.sun.castShadow = false; this.hemi.color.set('#6f8fd0'); this.hemi.groundColor.set('#20283a'); this.hemi.intensity = 0.55; dir.set(-0.5, 0.6, 0.62).normalize(); this.scene.environmentIntensity = 0.5; return; }
     if (place === 'lab') { this.group.add(lab(-3.4)); this.indoor(-3.4, false, night, dir); return; }
     if (place === 'hearth') { this.group.add(hearth(-3.4, night)); this.indoor(-3.4, false, night, dir); return; }
     if (ROOMS.includes(place)) { this.group.add(rooms(place, -3.4, night)); this.indoor(-3.4, false, night, dir); return; }
