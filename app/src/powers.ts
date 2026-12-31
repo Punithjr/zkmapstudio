@@ -2,28 +2,31 @@
 import * as THREE from 'three';
 import type { Human } from './human';
 import type { Rig } from './jobs';
+import { BEGINS, FAR_SIDDHI, grown, risen, SIDDHI, siddhiLight, siddhiPose } from './siddhi';
 
 type V3 = THREE.Vector3;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { sin, cos, PI, min, max, abs, floor } = Math, ez = (x: number) => { x = max(0, min(1, x)); return x * x * (3 - 2 * x); }, X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1);
 const rnd = (n: number) => { const x = sin(n * 127.1 + 311.7) * 43758.5453; return x - floor(x); };
-export const POWERS: Record<string, string> = { soar: 'ಆಕಾಶದಲ್ಲಿ ಹಾರು (super)', dash: 'ಮಿಂಚಿನ ವೇಗದ ಓಟ', blaze: 'ಕೈಯಿಂದ ಬೆಂಕಿ', bolt: 'ಕೈಯಿಂದ ಮಿಂಚು', guard: 'ರಕ್ಷಾ ಕವಚ', charge: 'ಶಕ್ತಿ ಪಡೆ', force: 'ಮನಸ್ಸಿನಿಂದ ಎತ್ತು', laser: 'ಲೇಸರ್ ಕಿರಣ (tech)', holo: 'ಹಾಲೊಗ್ರಾಮ್ ಪರದೆ (tech)', spell: 'ಮಾಯಾ ಮಂತ್ರ ಪ್ರಯೋಗ', ice: 'ಮಂಜಿನ ಶಕ್ತಿ', heal: 'ಗುಣಪಡಿಸುವ ಬೆಳಕು', portal: 'ಮಾಯಾ ದ್ವಾರ ತೆರೆ', vanish: 'ಮಾಯವಾಗು', appear: 'ಪ್ರತ್ಯಕ್ಷವಾಗು', clones: 'ಅನೇಕ ರೂಪ ತಾಳು', dodge: 'ಗುಂಡು ತಪ್ಪಿಸು (slow motion)' };
+export const POWERS: Record<string, string> = { soar: 'ಆಕಾಶದಲ್ಲಿ ಹಾರು (super)', dash: 'ಮಿಂಚಿನ ವೇಗದ ಓಟ', blaze: 'ಕೈಯಿಂದ ಬೆಂಕಿ', bolt: 'ಕೈಯಿಂದ ಮಿಂಚು', guard: 'ರಕ್ಷಾ ಕವಚ', charge: 'ಶಕ್ತಿ ಪಡೆ', force: 'ಮನಸ್ಸಿನಿಂದ ಎತ್ತು', laser: 'ಲೇಸರ್ ಕಿರಣ (tech)', holo: 'ಹಾಲೊಗ್ರಾಮ್ ಪರದೆ (tech)', spell: 'ಮಾಯಾ ಮಂತ್ರ ಪ್ರಯೋಗ', ice: 'ಮಂಜಿನ ಶಕ್ತಿ', heal: 'ಗುಣಪಡಿಸುವ ಬೆಳಕು', portal: 'ಮಾಯಾ ದ್ವಾರ ತೆರೆ', vanish: 'ಮಾಯವಾಗು', appear: 'ಪ್ರತ್ಯಕ್ಷವಾಗು', clones: 'ಅನೇಕ ರೂಪ ತಾಳು', dodge: 'ಗುಂಡು ತಪ್ಪಿಸು (slow motion)', ...SIDDHI };
 export const isPower = (m: string) => Object.hasOwn(POWERS, m);
 /** powers that reach somebody else */
-export const RANGED = ['blaze', 'bolt', 'laser', 'spell', 'ice', 'heal'];
+export const RANGED = ['blaze', 'bolt', 'laser', 'spell', 'ice', 'heal', ...Object.keys(FAR_SIDDHI)];
+/** the whole body, or a wide wheel or ring round it, must be seen */
+export const LARGE = Object.keys(SIDDHI);
 /** magic that happens once, with the moment in seconds at which it is heard */
 export const ONCE: Record<string, number> = { portal: 0.1, vanish: 0.35, appear: 0.15, clones: 0.3 };
 const GONE = 0.95, BACK = 0.6;
 /** powers that carry a person to another place */
 export const TRAVEL = ['soar', 'dash'];
 /** one round in seconds, and the part of it in which the power is let out */
-export const ROUNDS: Record<string, [number, number, number]> = { blaze: [2.8, 0.3, 0.82], bolt: [2.4, 0.32, 0.72], laser: [2.6, 0.26, 0.8], spell: [3, 0.3, 0.82], ice: [2.8, 0.28, 0.8], heal: [3.4, 0.2, 0.88] };
-const part = (m: string, t: number) => ((t / ROUNDS[m][0]) % 1 + 1) % 1;
+export const ROUNDS: Record<string, [number, number, number]> = { blaze: [2.8, 0.3, 0.82], bolt: [2.4, 0.32, 0.72], laser: [2.6, 0.26, 0.8], spell: [3, 0.3, 0.82], ice: [2.8, 0.28, 0.8], heal: [3.4, 0.2, 0.88], ...FAR_SIDDHI };
+export const part = (m: string, t: number) => ((t / ROUNDS[m][0]) % 1 + 1) % 1;
 /** 0 before the power is let out, 1 while it is */
-const out = (m: string, t: number) => { const u = part(m, t), [, a, b] = ROUNDS[m]; return ez((u - a + 0.05) / 0.06) * (1 - ez((u - b) / 0.08)); };
+export const out = (m: string, t: number) => { const u = part(m, t), [, a, b] = ROUNDS[m]; return ez((u - a + 0.05) / 0.06) * (1 - ez((u - b) / 0.08)); };
 
 /* ---------- the body ---------- */
 export function powerPose(move: string, r: Rig) {
-  const { h, t, turn, reach, fingers, sh, L, toon } = r, both = (f: (s: string, k: number) => void) => { f('l', 1); f('r', -1); }, at = (s: string, x: number, y: number, z: number) => V((s === 'l' ? 1 : -1) * (sh.x + x * L), sh.y + y * L, sh.z + z * L), wide = toon ? 0.35 : 0;
+  const { h, t, turn, reach, fingers, sh, L, toon } = r, both = (f: (s: string, k: number) => void) => { f('l', 1); f('r', -1); }, at = (s: string, x: number, y: number, z: number) => V((s === 'l' ? 1 : -1) * (sh.x + x * L), sh.y + y * L, sh.z + z * L), wide = toon ? 0.35 : 0; if (Object.hasOwn(SIDDHI, move)) { siddhiPose(move, r); return; }
   const stand = (w: number, bend: number) => { turn('thigh_l', X, -w - bend); turn('calf_l', X, bend * 1.5 + w * 0.35); turn('foot_l', X, w * 0.65 - bend * 0.5); turn('thigh_r', X, w - bend * 0.6); turn('calf_r', X, bend); turn('foot_r', X, -w - bend * 0.4); }, lean = (a: number) => { turn('spine_01', X, a * 0.4); turn('spine_02', X, a * 0.35); turn('spine_03', X, a * 0.25); turn('head', X, -a * 0.5); };
   if (move === 'soar') {
     if (h.going) { // flat in the air, one fist in front
@@ -62,18 +65,19 @@ export function powerPose(move: string, r: Rig) {
 
 /* ---------- light ---------- */
 const END = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
-const glowing = (vertexShader: string, fragmentShader: string, uniforms: Record<string, unknown> = {}, o: THREE.ShaderMaterialParameters = {}) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: Object.fromEntries(Object.entries({ T: 0, ...uniforms }).map(([k, value]) => [k, { value }])), vertexShader, fragmentShader: fragmentShader.replace(/\}\s*$/, END + '}'), ...o });
-type Look = { T: number; set: (c: Now) => void; o: THREE.Object3D };
-interface Now { t: number; /** seconds since the magic began */ a: number; ground: number; aimed: boolean; on: number; l: V3; r: V3; to: V3; H: number; S: number; sh: V3; m: Human; back: V3; down: V3 }
-const mesh = (g: THREE.BufferGeometry, m: THREE.Material) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 5; return o; }, U = (o: THREE.Mesh) => (o.material as THREE.ShaderMaterial).uniforms;
+export const glowing = (vertexShader: string, fragmentShader: string, uniforms: Record<string, unknown> = {}, o: THREE.ShaderMaterialParameters = {}) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: Object.fromEntries(Object.entries({ T: 0, ...uniforms }).map(([k, value]) => [k, { value }])), vertexShader, fragmentShader: fragmentShader.replace(/\}\s*$/, END + '}'), ...o });
+export type Look = { T: number; set: (c: Now) => void; o: THREE.Object3D };
+export interface Now { /** the move and the place where all this stands */ move: string; o: THREE.Object3D; t: number; /** seconds since the magic began */ a: number; ground: number; aimed: boolean; on: number; l: V3; r: V3; to: V3; H: number; S: number; sh: V3; m: Human; back: V3; down: V3 }
+export const mesh = (g: THREE.BufferGeometry, m: THREE.Material) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 5; return o; };
+export const U = (o: THREE.Mesh) => (o.material as THREE.ShaderMaterial).uniforms;
 /** many small soft lights that always look at the camera; `body` puts p (place), s (size), c (colour) and a (strength) from the seed q and the age g */
-function motes(n: number, body: string, uniforms: Record<string, unknown>, shape = 'a * pow(max(0., 1. - length(v) ), 1.6)') {
+export function motes(n: number, body: string, uniforms: Record<string, unknown>, shape = 'a * pow(max(0., 1. - length(v) ), 1.6)') {
   const b = new THREE.PlaneGeometry(2, 2), g = new THREE.InstancedBufferGeometry(); g.index = b.index; g.setAttribute('position', b.attributes.position); const q = new Float32Array(n * 4); for (let i = 0; i < q.length; i++) q[i] = rnd(i + 1); g.setAttribute('q', new THREE.InstancedBufferAttribute(q, 4)); g.instanceCount = n;
   const decl = Object.entries({ T: 0, ...uniforms }).map(([k, v]) => `uniform ${typeof v === 'number' ? 'float' : 'vec3'} ${k};`).join(' ');
   return mesh(g, glowing(`attribute vec4 q; ${decl} varying vec2 v; varying vec3 c0; varying float a0; void main(){ v = position.xy; vec3 p = vec3(0.), c = vec3(1.); vec2 s = vec2(.05); float a = 1.; ${body} c0 = c; a0 = a; vec4 m = modelViewMatrix * vec4(p, 1.); m.xy += position.xy * s * step(.001, a); gl_Position = projectionMatrix * m; }`, `varying vec2 v; varying vec3 c0; varying float a0; void main(){ float a = a0; gl_FragColor = vec4(c0, ${shape}); }`, uniforms));
 }
 /** broad lines of light through given points, always turned to the camera */
-class Ribbon {
+export class Ribbon {
   o: THREE.Mesh; private p: Float32Array; private d: Float32Array;
   constructor(lines: number, private n: number, c: string, w: number) {
     const N = lines * n * 2, g = new THREE.BufferGeometry(), e = new Float32Array(N), ix: number[] = []; this.p = new Float32Array(N * 3); this.d = new Float32Array(N * 3); for (let i = 0; i < N; i++) e[i] = i % 2 ? 1 : -1; for (let l = 0; l < lines; l++) for (let i = 0; i < n - 1; i++) { const a = (l * n + i) * 2; ix.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
@@ -84,14 +88,14 @@ class Ribbon {
   done() { for (const k of ['position', 'd']) this.o.geometry.attributes[k].needsUpdate = true; }
 }
 /** a soft ball of light */
-const orb = (c: string, r: number) => motes(1, 's = vec2(r); c = C; a = on; p = at;', { r, C: new THREE.Color(c), on: 1, at: V() }, 'a * (pow(max(0., 1. - length(v)), 2.2) + 1.6 * smoothstep(.42, .1, length(v)))');
-const HASH = 'vec3 k = q.yzw - .5;';
+export const orb = (c: string, r: number) => motes(1, 's = vec2(r); c = C; a = on; p = at;', { r, C: new THREE.Color(c), on: 1, at: V() }, 'a * (pow(max(0., 1. - length(v)), 2.2) + 1.6 * smoothstep(.42, .1, length(v)))');
+export const HASH = 'vec3 k = q.yzw - .5;';
 /** a stream of flames from A towards B; only while the hands let it out */
-const flames = (n: number, len: number) => motes(n, `${HASH} float life = .75; float g = fract(q.x + T / life); float born = T - g * life; float ph = fract(born / R); float gate = step(a0b, ph) * step(ph, b0b); p = mix(A, B, g * ${len.toFixed(2)}) + k * 2. * (.04 + .34 * g * g) * S; p.y += .3 * g * g * S; s = vec2(mix(.06, .3, sqrt(g)) * (.6 + .8 * q.y)) * S; c = mix(mix(vec3(3.2, 2.3, 1.1), vec3(2.6, .85, .12), smoothstep(0., .35, g)), vec3(.9, .12, .03), smoothstep(.35, 1., g)); a = gate * .34 * (1. - g) * smoothstep(0., .06, g);`, { A: V(), B: V(), S: 1, R: 1, a0b: 0, b0b: 1 });
+export const flames = (n: number, len: number) => motes(n, `${HASH} float life = .75; float g = fract(q.x + T / life); float born = T - g * life; float ph = fract(born / R); float gate = step(a0b, ph) * step(ph, b0b); p = mix(A, B, g * ${len.toFixed(2)}) + k * 2. * (.04 + .34 * g * g) * S; p.y += .3 * g * g * S; s = vec2(mix(.06, .3, sqrt(g)) * (.6 + .8 * q.y)) * S; c = mix(mix(vec3(3.2, 2.3, 1.1), vec3(2.6, .85, .12), smoothstep(0., .35, g)), vec3(.9, .12, .03), smoothstep(.35, 1., g)); a = gate * .34 * (1. - g) * smoothstep(0., .06, g);`, { A: V(), B: V(), S: 1, R: 1, a0b: 0, b0b: 1 });
 
 const NOISE = 'float h(vec2 q){ return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); } float n(vec2 q){ vec2 i = floor(q), f = fract(q); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); } float F(vec2 q){ return n(q) * .5 + n(q * 2.1) * .27 + n(q * 4.3) * .15 + n(q * 8.7) * .08; }', FLAT = 'varying vec2 v; void main(){ v = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
 /** a magic sign of rings, a star and strokes like letters */
-const sign = (c: string) => mesh(new THREE.PlaneGeometry(2, 2), glowing(FLAT, `uniform float T, on; uniform vec3 C; varying vec2 v; float L(float d){ return smoothstep(.022, 0., abs(d)); } float star(vec2 p, float r, float a){ float m = 1e3; for (int i = 0; i < 3; i++){ float q = a + float(i) * 2.0944; m = min(m, r * .5 - dot(p, vec2(cos(q), sin(q)))); } return m; }
+export const sign = (c: string) => mesh(new THREE.PlaneGeometry(2, 2), glowing(FLAT, `uniform float T, on; uniform vec3 C; varying vec2 v; float L(float d){ return smoothstep(.022, 0., abs(d)); } float star(vec2 p, float r, float a){ float m = 1e3; for (int i = 0; i < 3; i++){ float q = a + float(i) * 2.0944; m = min(m, r * .5 - dot(p, vec2(cos(q), sin(q)))); } return m; }
   void main(){ float r = length(v), an = atan(v.y, v.x); float a = L(r - .95) + L(r - .74) + .7 * L(r - .7) + L(r - .3); float s = an * 5.093 + T * .8, k = floor(s), f = fract(s); vec2 g = vec2((f - .5) * 2., (r - .845) / .07); float b = step(abs(g.y), 1.) * step(abs(g.x), .62); a += .9 * b * step(.45, fract(sin(floor(g.x * 2.5 + 3.) * 12.9 + floor(g.y * 2. + 3.) * 78.2 + k * 37.7) * 4375.85)); a += L(star(v, .72, T * .5)) * step(r, .7) + L(star(v, .72, T * .5 + 3.1416)) * step(r, .7); a += .22 * smoothstep(1., .2, r); gl_FragColor = vec4(C * (1.2 + .5 * a), clamp(a, 0., 1.) * on * step(r, .99)); }`, { on: 1, C: new THREE.Color(c) }));
 /** soft clouds of coloured smoke; k is how thick they are */
 const smoke = (n: number) => motes(n, `${HASH} float an = q.w * 6.283 + T * (1.1 + q.y), g = fract(q.x + T * .42), r = (.1 + .3 * q.z) * H * (1. - .3 * g + spread); p = vec3(sin(an) * r, g * H * 1.12, cos(an) * r); s = vec2(.09 + .1 * q.y) * H; c = mix(vec3(.5, .16, .95), vec3(.12, .5, .95), q.z) * (.6 + .5 * q.w); a = k * .34 * sin(g * 3.1416);`.replace('a = k *', 'a = K *'), { H: 1, K: 0, spread: 0 });
@@ -174,7 +178,8 @@ function wear(m: Human, move: string, t: number): Worn | undefined {
 interface Fx { kind: string; l: Look[] }
 /** shows the power of a move around a person; `s` stands where the person stands and turns with them, `to` is what it is aimed at. An empty move takes everything away */
 export function power(m: Human, s: THREE.Group, move: string, t: number, to?: V3, since?: number) {
-  const a = since ?? (move in ONCE ? t % 4.5 : t); m.root.visible = !(move === 'vanish' ? a > GONE : move === 'appear' && a < BACK); const w = wear(m, move, t), jet = !!w && move === 'soar' && m.spec.extras.includes('jetpack'), kind = (Object.hasOwn(MAKE, move) ? move : '') + (jet ? '+jet' : '') + (move === 'clones' ? m.meshes[0]?.uuid : ''); let f = s.userData.fx as Fx | undefined; if ((f?.kind || '') !== kind) { f?.l.forEach((x) => free(x.o)); f = s.userData.fx = undefined; if (kind) { const l = [...MAKE[move](m), ...(jet ? MAKE.jet(m) : [])]; l.forEach((x) => s.add(x.o)); f = s.userData.fx = { kind, l } as Fx; } } if (!f) return;
+  const a = since ?? (move in ONCE || BEGINS.includes(move) ? t % 5 : t); m.root.visible = !(move === 'vanish' ? a > GONE : move === 'appear' && a < BACK); const w = wear(m, move, t), jet = !!w && move === 'soar' && m.spec.extras.includes('jetpack'), kind = (Object.hasOwn(MAKE, move) || Object.hasOwn(SIDDHI, move) ? move : '') + (jet ? '+jet' : '') + (move === 'clones' ? m.meshes[0]?.uuid : '') + (move === 'mantra' || move === 'tapas' ? m.chant : ''); let f = s.userData.fx as Fx | undefined; if ((f?.kind || '') !== kind) { f?.l.forEach((x) => free(x.o)); f = s.userData.fx = undefined; if (kind) { const l = [...(MAKE[move]?.(m) || siddhiLight(m, move)), ...(jet ? MAKE.jet(m) : [])]; l.forEach((x) => s.add(x.o)); f = s.userData.fx = { kind, l } as Fx; } } if (!f) return;
+  { const k = grown(move, a), y = risen(move, a); if (k !== 1) { m.root.scale.setScalar(k); m.root.position.y = m.root.position.y * k; } if (y) m.root.position.y += y * (m.spec.toon ? m.tall * 0.62 : m.tall / 1.7); }
   m.root.updateMatrixWorld(true); s.updateWorldMatrix(true, false); const at = (b: string) => s.worldToLocal(m.bones[b].getWorldPosition(V())), S = m.spec.toon ? m.tall * 0.62 : m.tall / 1.7, q = s.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(m.bones.spine_03.getWorldQuaternion(new THREE.Quaternion())), chest = at('spine_03'), l = at('middle_01_l'), r = at('middle_01_r');
-  const c: Now = { t, a, ground: 0, aimed: !!to, on: 1, l, r, to: to || V(0, l.y - 0.05, 3.2 * S), H: m.tall, S, sh: V(0, m.rest.upperarm_l.y - m.floor, m.rest.upperarm_l.z), m, back: chest.clone().add((w?.nozzle.clone() || V()).applyQuaternion(q)), down: V(0, -1, 0).applyQuaternion(q) }; for (const x of f.l) { x.set(c); x.o.traverse((o) => { const u = ((o as THREE.Mesh).material as THREE.ShaderMaterial)?.uniforms; if (u?.T) u.T.value = t; }); }
+  const c: Now = { move, o: s, t, a, ground: 0, aimed: !!to, on: 1, l, r, to: to || V(0, l.y - 0.05, 3.2 * S), H: m.tall, S, sh: V(0, m.rest.upperarm_l.y - m.floor, m.rest.upperarm_l.z), m, back: chest.clone().add((w?.nozzle.clone() || V()).applyQuaternion(q)), down: V(0, -1, 0).applyQuaternion(q) }; for (const x of f.l) { x.set(c); x.o.traverse((o) => { const u = ((o as THREE.Mesh).material as THREE.ShaderMaterial)?.uniforms; if (u?.T) u.T.value = t; }); }
 }

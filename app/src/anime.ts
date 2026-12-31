@@ -1,7 +1,7 @@
 // An anime person: a real, slim body in flat colours with a dark outline, and a drawn face on a head of its own.
 // Bones, clothes and moves are those of the lifelike person. Lengths of the head in metres from its middle.
 import * as THREE from 'three';
-import { Human, print, toneOf, type Spec } from './human';
+import { Human, print, skinOf, type Spec } from './human';
 
 type V3 = THREE.Vector3;
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { sin, cos, min, max, abs, PI } = Math;
@@ -90,7 +90,7 @@ export class Anime extends Human {
   }
   async build(s: Spec): Promise<boolean> {
     if (!(await super.build({ ...s, hair: 'none', beard: 'none', lines: undefined, grey: undefined, extras: s.extras.filter((e) => e === 'bangles' || e === 'necklace') }))) return false; this.spec = s;
-    const fem = s.sex > 0.5, kid = s.age < 15, R = this.rest, tone = toneOf(s.skin).lerp(new THREE.Color('#ffd9b8'), 0.22), hc = new THREE.Color(s.hairColor), hairC = hc.clone().lerp(new THREE.Color('#8a5a4c'), hc.getHSL({ h: 0, s: 0, l: 0 }).l < 0.12 ? 0.34 : 0), dark = new THREE.Color('#1d0f10'), G = (kid ? 1.02 : fem ? 1.0 : 1.03), C = v3(0, R.eye_l.y + 0.02 * G, R.eye_l.z + 0.006 - 0.088 * G), skel = this.meshes[0].skeleton, bones = skel.bones.map((b) => b.name), hi = bones.indexOf('head'), chest = bones.indexOf('spine_03');
+    const fem = s.sex > 0.5, kid = s.age < 15, R = this.rest, tone = skinOf(s).lerp(new THREE.Color('#ffd9b8'), 0.22), hc = new THREE.Color(s.hairColor), hairC = hc.clone().lerp(new THREE.Color('#8a5a4c'), hc.getHSL({ h: 0, s: 0, l: 0 }).l < 0.12 ? 0.34 : 0), dark = new THREE.Color('#1d0f10'), G = (kid ? 1.02 : fem ? 1.0 : 1.03), C = v3(0, R.eye_l.y + 0.02 * G, R.eye_l.z + 0.006 - 0.088 * G), skel = this.meshes[0].skeleton, bones = skel.bones.map((b) => b.name), hi = bones.indexOf('head'), chest = bones.indexOf('spine_03');
     // the lifelike head goes, the rest gets flat colours
     jaw = (fem || kid ? 0 : 0.0085) + 0.007 * (s.face.jaw || 0); const keep: THREE.SkinnedMesh[] = [], cut = (_: number) => R.neck_01.y + (fem ? 0.012 : 0.0); for (const m of this.meshes) {
       if (/^(eyes|teeth|tongue|lashes|brows\d)$/.test(m.name)) { this.root.remove(m); m.geometry.dispose(); for (const q of [m.material].flat()) q.dispose(); continue; }

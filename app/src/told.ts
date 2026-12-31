@@ -3,6 +3,16 @@
 export interface Told { move?: string; hold?: string; /** everybody named does it */ all?: boolean }
 /** words of the story and the move they ask for; the first that fits counts */
 const DO: [string, RegExp][] = [
+  ['anima', /ಅಣಿಮಾ|(ಸೂಕ್ಷ್ಮ|ಚಿಕ್ಕ|ಸಣ್ಣ|ಪುಟ್ಟ) ?ರೂಪ\S* ?(ತಾಳಿ|ತಳೆದ|ಪಡೆದ|ಧರಿಸಿ)|ಚಿಕ್ಕ(ವನಾದ|ವಳಾದ|ದಾಗಿ ಬದಲಾ)|\b(shrank|shrinks|became tiny)\b/i],
+  ['mahima', /ಮಹಿಮಾ ?ಸಿದ್ಧಿ|(ಬೃಹತ್|ವಿರಾಟ್|ವಿಶ್ವ|ದೊಡ್ಡ|ಬೃಹದಾಕಾರದ) ?ರೂಪ\S* ?(\S+ )?(ತಾಳಿ|ತಳೆದ|ಪಡೆದ|ಧರಿಸಿ|ತೋರಿಸಿ)|ಬೆಟ್ಟದಷ್ಟು (ದೊಡ್ಡ|ಎತ್ತರ|ಬೆಳೆ)|grew (into a )?(giant|huge|gigantic)/i],
+  ['garima', /ಗರಿಮಾ|(ಬೆಟ್ಟ|ಪರ್ವತ|ಬಂಡೆ)ದಷ್ಟು ಭಾರ|became (as )?heavy/i], ['laghima', /ಲಘಿಮಾ|ಹಗುರವಾಗಿ ತೇಲಿ|(ನೆಲದಿಂದ|ಗಾಳಿಯಲ್ಲಿ) (ಮೇಲಕ್ಕೆ |ಮೇಲೆ )?ತೇಲಿ|levitat/i],
+  ['prapti', /ಪ್ರಾಪ್ತಿ ?ಸಿದ್ಧಿ|ಕೈಗೆ ತಾನಾಗಿ ಬಂ/i], ['prakamya', /ಪ್ರಾಕಾಮ್ಯ|ಇಚ್ಛಾ ?ಸಿದ್ಧಿ/i], ['ishitva', /ಈಶಿತ್ವ|ಪಂಚ ?ಭೂತ|five elements/i], ['vashitva', /ವಶಿತ್ವ|ವಶೀಕರಣ|hypnoti[sz]/i],
+  ['eyefire', /ಮೂರನೇ ?ಕಣ್ಣ\S* ?(\S+ ){0,2}(ತೆರೆ|ತೆಗೆ|ಬಿಟ್ಟ)|third eye/i], ['tandava', /ತಾಂಡವ|\btandava?\b/i],
+  ['chakra', /ಸುದರ್ಶನ ?(ಚಕ್ರ)?|ಚಕ್ರ(ವನ್ನು)? ?(\S+ ){0,2}(ಬಿಟ್ಟ|ಎಸೆದ|ಪ್ರಯೋಗಿಸಿ)|\b(discus|sudarshana)\b/i], ['trishul', /ತ್ರಿಶೂಲ\S* ?(\S+ ){0,2}(ಬಿಟ್ಟ|ಎಸೆದ|ಪ್ರಯೋಗಿಸಿ|ಬೀಸಿ)|(threw|hurled) (\w+ )?trident/i],
+  ['flute', /ಕೊಳಲ\S* ?(\S+ ){0,2}(ನುಡಿಸ|ಊದ|ಬಾರಿಸ)|ಮುರಳಿ ?(ನುಡಿಸ|ಊದ)|play(s|ed|ing) (\w+ )?flute/i],
+  ['tapas', /ತಪಸ್ಸ\S* ?(\S+ ){0,2}(ಮಾಡಿ|ಮಾಡು|ಕುಳಿತ|ಆಚರಿಸ|ಆರಂಭ|ಶುರು)|ಧ್ಯಾನ(ದಲ್ಲಿ|ಕ್ಕೆ|ವನ್ನು)? ?(ಮಾಡಿ|ಮಾಡು|ಕುಳಿತ|ಮಗ್ನ|ಮುಳುಗಿ)|\bmeditat(e|es|ed|ing)\b/i],
+  ['mantra', /^\s*ಓಂ(\s|$)|(ಮಂತ್ರ(?!ಿ)|ಜಪ)\S* ?(\S+ ){0,2}(ಜಪಿಸಿ|ಜಪಿಸು|ಪಠಿಸಿ|ಪಠಿಸು|ಹೇಳಿದ|ಹೇಳುತ್ತ|ಉಚ್ಚರಿಸಿ)|ಜಪ ?ಮಾಡಿ|ಶ್ಲೋಕ\S* ?(ಹೇಳಿದ|ಪಠಿಸಿ)|\bchant(s|ed|ing)?\b/i],
+  ['bless', /ಆಶೀರ್ವದಿಸಿ|ಆಶೀರ್ವಾದ ?(ಮಾಡಿ|ಕೊಟ್ಟ|ನೀಡಿದ)|ಹರಸಿದ|ಅಭಯ ?(ಕೊಟ್ಟ|ನೀಡಿದ)|ವರ(ವನ್ನು)? ?(ಕೊಟ್ಟ|ನೀಡಿದ|ದಯಪಾಲಿಸಿ)|\bblessed\b|granted (\w+ ){0,2}(boon|wish)/i],
   ['dodge', /(ಗುಂಡು|ಗುಂಡಿನ|ಗುಂಡುಗಳ|ಬಾಣ)\S* ?(\S+ ){0,2}ತಪ್ಪಿಸಿ|ಸ್ಲೋ ?ಮೋಷನ್|slow ?motion|bullet ?time|\bdodg(e|es|ed|ing) (\w+ ){0,3}(bullets?|shots?|arrows?)\b/i],
   ['vanish', /ಮಾಯವಾದ(ನು|ಳು|ರು)|ಮಾಯವಾಗಿ ಹೋದ|ಅದೃಶ್ಯ(ನಾದ|ಳಾದ|ರಾದ|ವಾದನು|ವಾದಳು)|\b(he|she|wizard|witch|magician|sorcerer|sorceress|ghost) (vanished|vanishes|disappeared|disappears|turned invisible)\b/i],
   ['appear', /ಪ್ರತ್ಯಕ್ಷ(ನಾದ|ಳಾದ|ರಾದ|ವಾದನು|ವಾದಳು)|appeared (from|out of) (nowhere|thin air|smoke)/i],
@@ -63,6 +73,7 @@ export function toldOf(text: string): Told {
 
 /** words that name the new places */
 export const PLACE_WORDS: [string, RegExp][] = [
+  ['kailasa', /ಕೈಲಾಸ|\bkailash?a?\b/i], ['heaven', /ವೈಕುಂಠ|ಸ್ವರ್ಗ|ದೇವಲೋಕ|ಇಂದ್ರಲೋಕ|ಅಮರಾವತಿ|ಬ್ರಹ್ಮಲೋಕ|\bheavens?\b|vaikunta/i], ['patala', /ಪಾತಾಳ|ನಾಗಲೋಕ|\bpatala\b|nagaloka/i], ['ashrama', /ಆಶ್ರಮ|ಗುರುಕುಲ|\bashram|hermitage/i],
   ['digital', /ಡಿಜಿಟಲ್ ?(ಲೋಕ|ಜಗತ್ತ|ಪ್ರಪಂಚ)|ಮ್ಯಾಟ್ರಿಕ್ಸ್|(ಕೋಡ್|code) ?(ಲೋಕ|ಮಳೆ)|\bthe matrix\b|digital world|cyber ?(space|world)/i],
   ['lab', /ಲ್ಯಾಬ್|ಪ್ರಯೋಗಾಲಯ|ಪ್ರಯೋಗ ?ಶಾಲೆ|\blab(oratory)?\b/i],
   ['battle', /ಯುದ್[ಧದ] ?ಭೂಮಿ|ರಣರಂಗ|ರಣಭೂಮಿ|ಯುದ್[ಧದ] ?ರಂಗ|battle ?(field|ground)/i], ['fort', /ಕೋಟೆ|\bfort(ress)?\b/i],

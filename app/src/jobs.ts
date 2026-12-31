@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Human } from './human';
 import { steam } from './scenes';
-import { isPower, POWERS, power, powerPose, RANGED } from './powers';
+import { isPower, LARGE, POWERS, power, powerPose, RANGED } from './powers';
 import { flat, Kit, mat, thing } from './world';
 
 type V3 = THREE.Vector3;
@@ -20,7 +20,7 @@ const NEWHOME = ['kitchen', 'hall', 'city'];
 export const HANDS = (s: Human['spec']) => (s.toon && s.clay !== false ? 1.3 : 1);
 export const isJob = (m: string) => Object.hasOwn(JOBS, m);
 /** work that is seen best from the side, with the whole body and the tool in the picture */
-export const WHOLE = ['sword', 'bow', 'spear', 'punch', 'dig', 'chop', 'hammer', 'sweep', 'stir', 'cut', 'roll', 'drum', ...RANGED, 'guard', 'charge', 'force', 'holo', 'portal', 'vanish', 'appear', 'clones', 'dodge'], TURNED = ['sword', 'bow', 'spear', 'punch', 'dig', 'chop', 'sweep', ...RANGED, 'force', 'holo'];
+export const WHOLE = ['sword', 'bow', 'spear', 'punch', 'dig', 'chop', 'hammer', 'sweep', 'stir', 'cut', 'roll', 'drum', ...RANGED, 'guard', 'charge', 'force', 'holo', 'portal', 'vanish', 'appear', 'clones', 'dodge', ...LARGE], TURNED = ['sword', 'bow', 'spear', 'punch', 'dig', 'chop', 'sweep', ...RANGED, 'force', 'holo'];
 /** people who do this look straight at each other */
 export const FIGHT = ['sword', 'bow', 'spear', 'punch', ...RANGED];
 

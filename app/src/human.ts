@@ -6,7 +6,7 @@ import { inPair, PAIR, pairFace, pairPose, type Mate } from './pairs';
 import { coat, lines, Skin3, swept, trimmings, uniform } from './officer';
 import * as THREE from 'three';
 
-export interface Spec {
+export interface Spec { /** a skin of another colour, as gods have it */ tint?: string;
   id: string; name: string; sex: number; age: number; height: number; weight: number; muscle: number; race: [number, number, number]; face: Record<string, number>;
   skin: number; eyes: string; brows: number; lips: number; hair: string; hairColor: string; beard: string; outfit: string; cloth: Record<string, Paint>; extras: string[]; feet: string; /** a cartoon figure instead of a lifelike one */ toon?: boolean; /** a drawn figure in flat colours; never together with toon */ anime?: boolean; /** a cartoon with matte clay skin, combed hair, woven cloth, leather shoes and glassy eyes */ clay?: boolean /* only false turns it off */; /** grey hair beside the ears, 0..1 */ grey?: number; /** the lines of a grown face, 0..1 */ lines?: number;
 }
@@ -64,6 +64,8 @@ function hang(p: Pack, v: Float32Array, off = true) {
 const canvas = (w: number, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const lin = (x: number) => (x /= 255, x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
 const TONES = ['#f0cfb4', '#ddb08c', '#c8946c', '#ab7650', '#8d5a3a', '#6b4129', '#4a2c1d'];
+/** the colour of the skin: a natural tone, or the blue, golden or red of the gods */
+export const skinOf = (s: { skin: number; tint?: string }) => (s.tint ? new THREE.Color(s.tint) : toneOf(s.skin));
 export const toneOf = (x: number) => { const p = Math.max(0, Math.min(1, x)) * (TONES.length - 1), i = Math.min(TONES.length - 2, Math.floor(p)); return new THREE.Color(TONES[i]).lerp(new THREE.Color(TONES[i + 1]), p - i); };
 export function texture(c: HTMLCanvasElement | ImageBitmap, srgb = true, tile = 0) {
   const t = new THREE.Texture(c as never); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = tile ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; if (tile) t.repeat.set(1 / tile, 1 / tile); if (c instanceof ImageBitmap) t.flipY = false; t.needsUpdate = true; return t;
@@ -85,7 +87,7 @@ async function skinPic(s: Spec, mark?: (x: CanvasRenderingContext2D, N: number) 
   const d = x.getImageData(0, 0, N, N), p = d.data, m = canvas(N), mx = m.getContext('2d', { willReadFrequently: true })!; mx.drawImage(mask, 0, 0, N, N); const mk = mx.getImageData(0, 0, N, N).data; mx.globalCompositeOperation = 'copy'; mx.drawImage(lips, 0, 0, N, N); const lk = mx.getImageData(0, 0, N, N).data;
   // bring the average of the cheeks and body to the chosen tone, keep all the detail
   let r = 0, gg = 0, b = 0, n = 0; for (let i = 0; i < p.length; i += 4 * 997) { if (p[i] < 20) continue; r += lin(p[i]); gg += lin(p[i + 1]); b += lin(p[i + 2]); n++; }
-  const t = toneOf(s.skin), hair = new THREE.Color(s.hairColor), want = [t.r, t.g, t.b], have = [r / n, gg / n, b / n], hc = [hair.r, hair.g, hair.b], lut = want.map((w, k) => { const o = new Uint8ClampedArray(256), e = Math.min(3, w / have[k]); for (let i = 0; i < 256; i++) { const l = lin(i) * e; o[i] = 255 * (l <= 0.0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - 0.055); } return o; });
+  const t = skinOf(s), hair = new THREE.Color(s.hairColor), want = [t.r, t.g, t.b], have = [r / n, gg / n, b / n], hc = [hair.r, hair.g, hair.b], lut = want.map((w, k) => { const o = new Uint8ClampedArray(256), e = Math.min(3, w / have[k]); for (let i = 0; i < 256; i++) { const l = lin(i) * e; o[i] = 255 * (l <= 0.0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - 0.055); } return o; });
   /* the photographed face is paler than the body: bring its cheeks to the tone of the person too */
   const box = [0.8, 0.95, 0.4, 0.66].map((q) => Math.round(q * N)), fm = [0, 0, 0]; let fn = 0; for (let y = box[2]; y < box[3]; y += 5) for (let u = box[0]; u < box[1]; u += 5) { const i = (y * N + u) * 4; if (p[i] < 90) continue; for (let k = 0; k < 3; k++) fm[k] += lin(p[i + k]) * Math.min(3, want[k] / have[k]); fn++; }
   const fg = want.map((w, k) => Math.max(0.6, Math.min(1.25, (w * 1.05 / (fm[k] / Math.max(1, fn))))) ** (1 / 2.3)); for (let y = Math.round(0.26 * N); y < 0.8 * N; y++) for (let u = Math.round(0.62 * N); u < N; u++) { const e = Math.hypot((u / N - 0.88) * 1.15, y / N - 0.53), w = 1 - smooth((e - 0.12) / 0.13); if (w <= 0) continue; const i = (y * N + u) * 4; for (let k = 0; k < 3; k++) p[i + k] = Math.min(255, p[i + k] * (1 + (fg[k] - 1) * w)); }
@@ -119,6 +121,7 @@ const G = '#d4a02c', slot = (t: string, color: string, edge?: string, print?: st
 export const OUTFITS: Record<string, Outfit> = {
   panche: { t: 'ಅಂಗಿ, ಪಂಚೆ', for: 'm', wear: ['shirt', 'panche'], slots: { shirt: slot('ಅಂಗಿ', '#e9e4d6', undefined, 'plain'), panche: slot('ಪಂಚೆ', '#f4f0e4', G, 'plain') } },
   raitha: { t: 'ಅಂಗಿ, ಪಂಚೆ, ಶಲ್ಯ', for: 'm', wear: ['shirt', 'panche', 'towel'], slots: { shirt: slot('ಅಂಗಿ', '#9db7c9', undefined, 'plain'), panche: slot('ಪಂಚೆ', '#efe9da', '#1f6b3a', 'plain'), towel: slot('ಶಲ್ಯ', '#2f7d43', '#e9d9a0', 'plain') } },
+  divya: { t: 'ರೇಷ್ಮೆ ಪಂಚೆ, ಶಲ್ಯ (ರಾಜ, ದೇವರು)', for: 'm', wear: ['kurta', 'panche', 'towel'], slots: { kurta: slot('ರೇಷ್ಮೆ ಅಂಗಿ', '#e3a21c', G, 'butta'), panche: slot('ಪಂಚೆ', '#e8ab22', G, 'plain'), towel: slot('ಶಲ್ಯ', '#c8321e', G, 'plain') } },
   kurta: { t: 'ಕುರ್ತಾ, ಪೈಜಾಮ', for: 'm', wear: ['kurta', 'pyjama'], slots: { kurta: slot('ಕುರ್ತಾ', '#c46a1d', G, 'plain'), pyjama: slot('ಪೈಜಾಮ', '#f1ece0', undefined, 'plain') } },
   jeans: { t: 'ಅಂಗಿ, ಜೀನ್ಸ್', for: 'm', wear: ['shirt', 'jeans'], slots: { shirt: slot('ಅಂಗಿ', '#8c2f39', undefined, 'stripes'), jeans: slot('ಜೀನ್ಸ್', '#ffffff') } },
   tee: { t: 'T-shirt, ಜೀನ್ಸ್', for: 'm', wear: ['tee', 'jeans'], slots: { tee: slot('T-shirt', '#2a6f6b'), jeans: slot('ಜೀನ್ಸ್', '#ffffff') } },
@@ -161,7 +164,7 @@ function stretch(P: Float32Array, tri: Uint16Array, src: Uint16Array, uv: Float3
 
 /* ---------- the person ---------- */
 export class Human {
-  /** a baby eats, laughs and greets sitting on the floor */ low = false; /** on the way through the air, not hovering */ going = false; /** the other one of two, see pairs.ts */ mate?: Mate; /** the arms are longer than they were made */ arms = false;
+  /** a baby eats, laughs and greets sitting on the floor */ low = false; /** on the way through the air, not hovering */ going = false; /** the other one of two, see pairs.ts */ mate?: Mate; /** the arms are longer than they were made */ arms = false; /** used once for the arms behind the shoulders, see myth.ts */ posing?: (r: Rig) => void; /** the words of the mantra of this line */ chant = '';
   root = new THREE.Group(); bones: Record<string, THREE.Bone> = {}; rest: Record<string, V3> = {}; meshes: THREE.SkinnedMesh[] = []; tall = 1.7; floor = 0; eye = new THREE.Vector3();
   private n = 0; private skin: { k: string; t: THREE.Texture } | null = null;
   constructor(public spec: Spec) {}
@@ -271,8 +274,8 @@ export const MOVES: Record<string, string> = { stand: 'ನಿಂತಿರು', w
 export const FEEL: Record<string, string> = { none: 'ಸಹಜ', smile: 'ನಗು', sad: 'ದುಃಖ', angry: 'ಕೋಪ', surprise: 'ಆಶ್ಚರ್ಯ', fear: 'ಭಯ', disgust: 'ಅಸಹ್ಯ' };
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4();
 /** how high the cloth lies over the knee of a sitting person */
-const LAP: Record<string, number> = { frock: 0.185, school: 0.165, kurta: 0.155, kameez: 0.155, panche: 0.118, raitha: 0.118, saree: 0.118, langa: 0.135, suit: 0.108 };
-const LAP_T: Record<string, number> = { saree: 0.265, langa: 0.255, frock: 0.17, kurta: 0.265, kameez: 0.265, panche: 0.25, raitha: 0.25 }; // the same for cartoon people
+const LAP: Record<string, number> = { frock: 0.185, school: 0.165, kurta: 0.155, kameez: 0.155, panche: 0.118, raitha: 0.118, divya: 0.155, saree: 0.118, langa: 0.135, suit: 0.108 };
+const LAP_T: Record<string, number> = { saree: 0.265, langa: 0.255, frock: 0.17, kurta: 0.265, kameez: 0.265, panche: 0.25, raitha: 0.25, divya: 0.265 }; // the same for cartoon people
 const smooth = (x: number) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 
 /** steps in radians a second */
@@ -280,8 +283,8 @@ export const PACE = (toon: boolean, run: boolean) => (toon ? (run ? 11.5 : 7.6) 
 /** arms back to their own length */
 export const unstretch = (h: Human) => { if (!h.bones.Root || !h.arms) return; h.arms = false; for (const s of ['l', 'r']) { h.bones['lowerarm_' + s].position.copy(h.rest['lowerarm_' + s]).sub(h.rest['upperarm_' + s]); h.bones['hand_' + s].position.copy(h.rest['hand_' + s]).sub(h.rest['lowerarm_' + s]); } };
 export function pose(h: Human, move: string, t: number, feel = 'none', talk: number | Record<string, number> = 0, grip: '' | 'one' | 'two' | 'fist' | 'head' | 'book' | 'belly' = '', hold = '') {
-  const B = h.bones, R = h.rest; if (!B.Root) return; for (const b of Object.values(B)) b.quaternion.identity(); B.Root.position.copy(R.Root); h.root.position.y = 0; unstretch(h); const ext: Record<string, number> = { l: 1, r: 1 };
-  const turn = (b: string, ax: V3, a: number) => B[b].quaternion.premultiply(q1.setFromAxisAngle(ax, a)), dir = (a: string, b: string) => R[b].clone().sub(R[a]).normalize(), wide = /panche|saree|langa|frock|raitha/.test(h.spec.outfit), br = Math.sin(t * 1.7);
+  const B = h.bones, R = h.rest; if (!B.Root) return; for (const b of Object.values(B)) b.quaternion.identity(); B.Root.position.copy(R.Root); h.root.position.y = 0; h.root.scale.setScalar(1); unstretch(h); const ext: Record<string, number> = { l: 1, r: 1 };
+  const turn = (b: string, ax: V3, a: number) => B[b].quaternion.premultiply(q1.setFromAxisAngle(ax, a)), dir = (a: string, b: string) => R[b].clone().sub(R[a]).normalize(), wide = /panche|saree|langa|frock|raitha|divya/.test(h.spec.outfit), br = Math.sin(t * 1.7);
   const both = (f: (s: string, k: number) => void) => { f('l', 1); f('r', -1); };
   // arms hang, elbows and fingers a little bent
   const arm = (s: string, k: number, swing: number, bend: number, out = 0.17) => {
@@ -338,7 +341,7 @@ export function pose(h: Human, move: string, t: number, feel = 'none', talk: num
     both((s, k) => { const a = Math.sin(t * w + (k > 0 ? 0 : Math.PI)) * 0.26; turn('thigh_' + s, X, -tilt - a); turn('calf_' + s, X, 1.5 + a * 0.6); turn('foot_' + s, X, 0.9); }); h.root.updateMatrixWorld(true); const fl = Math.min(...['l', 'r'].map((s) => h.root.worldToLocal(world('calf_' + s)).y)) - 0.045 * S;
     both((s, k) => { const a = Math.sin(t * w + (k > 0 ? Math.PI : 0)), p = h.root.worldToLocal(world('upperarm_' + s)); reach(s, new THREE.Vector3(p.x + k * 0.02 * S, fl + (0.05 + 0.05 * Math.max(0, Math.cos(t * w + (k > 0 ? Math.PI : 0)))) * S, p.z + 0.05 * S + a * 0.09 * S), new THREE.Vector3(k * 0.5, 0, -1), new THREE.Vector3(-k * 0.1, -0.12, 1), new THREE.Vector3(0, -1, 0)); fingers(s, 0.05); });
   }
-  const rig: Rig = { h, t, turn, reach, fingers, straight, sh, L: long, toon: T }; if (isJob(move)) work(move, rig, hold); else if (grip && grip !== 'one' && grip !== 'two') { if (!/crawl|sleep|faint/.test(move)) carry(grip, rig, move !== 'walk' && move !== 'run'); }
+  const rig: Rig = { h, t, turn, reach, fingers, straight, sh, L: long, toon: T }; h.posing?.(rig); if (isJob(move)) work(move, rig, hold); else if (grip && grip !== 'one' && grip !== 'two') { if (!/crawl|sleep|faint/.test(move)) carry(grip, rig, move !== 'walk' && move !== 'run'); }
   else if (grip && !/crawl|sleep|faint|eat/.test(move)) { const b = 0.006 * S * br; if (grip === 'two') both((s, k) => { reach(s, new THREE.Vector3(k * 0.128 * S, chest - 0.07 * S + b, sh.z + 0.25 * S), new THREE.Vector3(k, -0.8, -0.3), new THREE.Vector3(-k * 0.15, 0.1, 1), new THREE.Vector3(-k, 0.15, 0).normalize()); fingers(s, 0.22); }); else { reach('r', new THREE.Vector3(-sh.x * 0.75, chest - 0.02 * S + b, sh.z + 0.23 * S), new THREE.Vector3(-0.8, -1, -0.2), new THREE.Vector3(0.35, 0.15, 1), new THREE.Vector3(0.25, 1, -0.1).normalize()); fingers('r', 0.4); } }
   const two = inPair(move), kneel = move === 'tickle' && !!h.mate?.kneel; if (two) pairPose(move, { t, T, S, sh, long, turn, reach, fingers, longer: (s, to) => { h.root.updateMatrixWorld(true); const k = Math.max(1, Math.min(T ? 1.7 : 1.15, h.root.worldToLocal(world('upperarm_' + s)).distanceTo(to) / (long * 0.96))); if (k === 1) return; ext[s] = k; h.arms = true; for (const b of ['lowerarm_', 'hand_']) B[b + s].position.multiplyScalar(k); } }, h.mate);
   if (move === 'faint') { // sways, the knees give way, falls back and lies
@@ -346,7 +349,7 @@ export function pose(h: Human, move: string, t: number, feel = 'none', talk: num
     h.root.updateMatrixWorld(true); const y0 = h.root.getWorldPosition(new THREE.Vector3()).y, g = (n: string, q: number) => world(n).y - q * S; h.root.position.y = y0 - Math.min(g('pelvis', T ? 0.125 : 0.068), g('spine_03', 0.05), ...['l', 'r'].map((s) => world('foot_' + s).y - (R['foot_' + s].y - h.floor) * (1 - a) - 0.03 * S * a)); if (t > 1.15 && t < 1.45) h.root.position.y += 0.035 * S * Math.sin((t - 1.15) / 0.3 * Math.PI); h.look(t < 0.45 ? { [feel === 'none' ? 'surprise' : feel]: 0.9 } : { blink: Math.min(1, (t - 0.45) / 0.2), aa: 0.25 }); return; }
   if (move === 'sleep') { turn('Root', X, -Math.PI / 2); turn('head', Y, 0.25); both((s, k) => { turn('thigh_' + s, Z, k * 0.05); turn('foot_' + s, X, 0.5); }); h.root.updateMatrixWorld(true); const y0 = h.root.getWorldPosition(new THREE.Vector3()).y; h.root.position.y = y0 + (T ? 0.125 : 0.068) * S - world('pelvis').y; if (T) { turn('neck_01', X, 0.42); turn('head', X, 0.1); } h.look({ blink: 1 }); return; }
   // stand on the floor
-  h.root.updateMatrixWorld(true); const ground = h.root.getWorldPosition(new THREE.Vector3()).y; let low = 1e9; if (two && !kneel) low = h.floor + ground; else if (move === 'crawl' || kneel) both((s) => { low = Math.min(low, world('calf_' + s).y - 0.045 * S); }); else if (down) low = world('pelvis').y - (T ? 0.074 : 0.075) * S; else both((s) => { const f = world('foot_' + s).y - (R['foot_' + s].y - h.floor), b = world('ball_' + s).y - (R['ball_' + s].y - h.floor); low = Math.min(low, f, b); }); if (!/sit|crawl/.test(move) && !down && !two) low = Math.min(low, ground + h.floor + (move === 'run' ? 0.085 : 0.045) * S / 1.7); h.root.position.y = move === 'soar' ? 0.3 * S / 1.7 - h.floor : ground - low; if (move === 'jump') { const p = (t * 0.95) % 1; if (p > 0.36 && p < 0.72) h.root.position.y += 0.4 * S / 1.7 * Math.sin((p - 0.36) / 0.36 * Math.PI); }
+  h.root.updateMatrixWorld(true); const ground = h.root.getWorldPosition(new THREE.Vector3()).y; let low = 1e9; if (two && !kneel) low = h.floor + ground; else if (move === 'crawl' || kneel) both((s) => { low = Math.min(low, world('calf_' + s).y - 0.045 * S); }); else if (down || move === 'tapas') low = world('pelvis').y - (T ? 0.074 : 0.075) * S; else both((s) => { const f = world('foot_' + s).y - (R['foot_' + s].y - h.floor), b = world('ball_' + s).y - (R['ball_' + s].y - h.floor); low = Math.min(low, f, b); }); if (!/sit|crawl|tapas/.test(move) && !down && !two) low = Math.min(low, ground + h.floor + (move === 'run' ? 0.085 : 0.045) * S / 1.7); h.root.position.y = move === 'soar' ? 0.3 * S / 1.7 - h.floor : ground - low; if (move === 'jump') { const p = (t * 0.95) % 1; if (p > 0.36 && p < 0.72) h.root.position.y += 0.4 * S / 1.7 * Math.sin((p - 0.36) / 0.36 * Math.PI); }
   // face
   const w: Record<string, number> = {}, bl = t % 3.7; w.blink = bl < 0.16 ? Math.sin(bl / 0.16 * Math.PI) : 0; const fe = move === 'sad' && feel === 'none' ? 'sad' : feel; if (fe !== 'none') w[fe] = 0.9; if (fe === 'surprise' || fe === 'fear') w.blink *= 0.8; if (fe === 'none') w.calm = 1; // a calm face, not a stern one
   if (move === 'laugh') { w.smile = 1; w.aa = 0.45 + 0.35 * Math.sin(t * 17); w.blink = 0.85; delete w.calm; } if (move === 'eat') { const p = (t * 0.55) % 1; w.aa = 0.75 * smooth((p - 0.1) / 0.12) * (1 - smooth((p - 0.34) / 0.1)); w.mm = p > 0.45 ? 0.5 + 0.4 * Math.sin(t * 13) : 0; }
