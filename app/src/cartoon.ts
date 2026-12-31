@@ -50,7 +50,7 @@ export function turban(): Kit {
     { act: 'ಅಜ್ಜನ ದೊಡ್ಡ ಪೇಟ ಹಾಕಿಕೊಂಡು ಚಿನ್ನು ಗತ್ತಿನಿಂದ ನಡೆದು ಬರುತ್ತಾನೆ', en: 'The boy stomps toward the camera in the huge turban', place: hall, who: [c.id], to: 'pout', cam: 'low', secs: 3 },
     { act: 'ಅಮ್ಮ ನೋಡಿ ಬೆಚ್ಚಿಬೀಳುತ್ತಾಳೆ', en: 'The mother sees him and gasps', place: hall, who: [m.id, c.id], to: 'wow', cam: 'mid', secs: 2.5, by: m.id, say: 'ಚಿನ್ನು! ಅದು ಅಜ್ಜನ ಪೇಟ!' },
     { act: 'ಅಮ್ಮ ಪೇಟ ಕೇಳುತ್ತಾಳೆ, ಚಿನ್ನು ಮುನಿಯುತ್ತಾನೆ', en: 'The mother points at the turban; the boy frowns and refuses', place: hall, who: [c.id, m.id], to: 'pout', cam: 'mid', secs: 2.5, by: c.id, say: 'ಬೇಡ! ಇದು ನಂದು!' },
-    { act: 'ಚಿನ್ನು ನಗುತ್ತಾ ಓಡುತ್ತಾನೆ', en: 'The boy laughs and runs away', place: hall, who: [c.id, m.id], to: 'happy', cam: 'mid', secs: 2 },
+    { act: 'ಚಿನ್ನು ನಗುತ್ತಾ ಓಡುತ್ತಾನೆ', en: 'The boy laughs and runs away', place: hall, who: [c.id, m.id], to: 'happy', cam: 'run', secs: 2 },
     { act: 'ಮನೆ ಮುಂದೆ ಚಿನ್ನು ಮುಂದೆ, ಅಮ್ಮ ಹಿಂದೆ ಓಡುತ್ತಾರೆ', en: 'The boy runs along the street, the mother runs after him', place: yard, who: [c.id, m.id], to: 'happy', cam: 'wide', secs: 3.5 },
     { act: 'ಚಿನ್ನು ನಿಂತು ಗತ್ತಿನಿಂದ ಬೆರಳು ಎತ್ತುತ್ತಾನೆ', en: 'The boy stops and proudly lifts one finger', place: yard, who: [c.id, m.id], to: 'proud', cam: 'low', secs: 2.5, by: c.id, say: 'ನಾನೇ ರಾಜ!' },
     { act: 'ಅಮ್ಮ ಹಿಂದೆಯೇ ಬಂದದ್ದು ಗೊತ್ತಾಗಿ ಚಿನ್ನು ಬೆಚ್ಚುತ್ತಾನೆ', en: 'The boy notices that his mother is right behind him; his eyes go wide', place: yard, who: [c.id, m.id], to: 'wow', cam: 'close', secs: 1.8 },

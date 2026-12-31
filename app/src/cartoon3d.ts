@@ -42,7 +42,9 @@ export function turbanFilm(): Film {
   const a = (move: string, feel = 'none', x?: number, z?: number) => ({ move, feel, ...(x === undefined ? {} : { x, z }) }), at = (id: string, x: number, z: number, rot: number | null = null) => ({ id, x, z, rot }), C = c.id, M = m.id;
   return F.fix(F.film({ title: 'ಅಜ್ಜನ ಪೇಟ', reel: true, cast: [c, m], scenes: [
     F.scene({ place: 'hall', on: [at(C, 0, -1.2)], shots: [F.shot({ cam: 'low', acts: { [C]: a('walk', 'angry', 0, 0.9) } })] }),
-    F.scene({ place: 'hall', on: [at(M, 0.9, -0.6, 0), at(C, -0.8, 0.8, 0.3)], shots: [F.shot({ cam: 'mid', acts: { [M]: a('stand', 'surprise') } }), F.shot({ cam: 'mid', acts: { [C]: a('stand', 'angry'), [M]: a('point', 'none') } }), F.shot({ cam: 'mid', acts: { [C]: a('run', 'smile', -3, 1.6), [M]: a('stand', 'surprise') } })] }),
+    F.scene({ place: 'hall', on: [at(M, 0.9, -0.6, 0), at(C, -0.8, 0.8, 0.3)], shots: [F.shot({ cam: 'mid', acts: { [M]: a('stand', 'surprise') } }), F.shot({ cam: 'mid', acts: { [C]: a('stand', 'angry'), [M]: a('point', 'none') } })] }),
+    /* she stands beside the line he runs along, so that his turban never hides her face, in a tall picture too */
+    F.scene({ place: 'hall', on: [at(C, 0.1, -0.35, 0.25), at(M, -0.78, -2.15)], shots: [F.shot({ cam: 'follow', acts: { [C]: a('run', 'smile', 0.9, 1.6), [M]: a('stand', 'surprise') } })] }),
     F.scene({ place: 'village', on: [at(C, -2.4, 1.2), at(M, -5.2, 0.5)], shots: [F.shot({ cam: 'wide', acts: { [C]: a('run', 'smile', 1.6, 1.2), [M]: a('run', 'surprise', 0.2, 0.5) } })] }),
     F.scene({ place: 'village', on: [at(C, -0.35, 0.5, 0.15), at(M, 0.55, 0.1, -0.2)], shots: [F.shot({ cam: 'low', acts: { [C]: a('idea', 'smile') } }), F.shot({ cam: 'close', acts: { [C]: a('stand', 'surprise') } }), F.shot({ cam: 'mid', acts: { [M]: a('lift', 'smile') } }), F.shot({ cam: 'mid', acts: { [M]: a('tickle', 'smile') } }), F.shot({ cam: 'mid', acts: { [M]: a('hug', 'smile') } })] })
   ] }));
