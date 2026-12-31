@@ -1,10 +1,10 @@
 // The picture maker that runs inside this browser: SD-Turbo with ONNX Runtime Web, on the graphics card (WebGPU) or, slower, on the processor.
-// Words -> text model -> three steps from noise to picture (UNet) -> pixels (VAE). Nothing that is written leaves the computer.
+// Words -> text model -> three steps from noise to picture (UNet) -> pixels (VAE) -> every small face once more, enlarged. Nothing that is written leaves the computer.
 import { reader } from './clip';
 import { FILES, KEPT, PART, SOURCE } from './painter';
 type Sess = { run(f: Record<string, unknown>): Promise<Record<string, { data: Float32Array; dispose?(): void }>>; release(): Promise<void> };
 const say = (text: string, part = 0) => postMessage({ t: 'say', text, part });
-let ort: any, words: ReturnType<typeof reader> | undefined, unet: Sess | undefined, vae: Sess | undefined, tiny: Sess | undefined, on = '';
+let ort: any, words: ReturnType<typeof reader> | undefined, unet: Sess | undefined, vae: Sess | undefined, on = '';
 
 async function fetchPart(url: string, a: number, b: number, got: (n: number) => void): Promise<Uint8Array<ArrayBuffer>> {
   for (let go = 0; ; go++) { let n = 0; try { const r = await fetch(url, { headers: { Range: `bytes=${a}-${b - 1}` } }); if (r.status !== 206 || !r.body) throw new Error(`status ${r.status}`); const u = new Uint8Array(b - a), rd = r.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; u.set(value, n); n += value.length; got(value.length); } if (n !== u.length) throw new Error('short'); return u; } catch (e) { got(-n); if (go > 3) { console.error(e); throw new Error('net'); } await new Promise((r) => setTimeout(r, 1500 * (go + 1))); } }
@@ -23,20 +23,60 @@ async function open(part: string): Promise<Sess> { return ort.InferenceSession.c
 function noise(seed: number) { let s = (seed >>> 0) || 1; const r = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; return () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r()); }
 const TIMES = [999, 666, 333], SIGMA = (() => { const o: number[] = []; let a = 1; for (let i = 0; i < 1000; i++) { const b = (Math.sqrt(0.00085) + (Math.sqrt(0.012) - Math.sqrt(0.00085)) * i / 999) ** 2; a *= 1 - b; o.push(Math.sqrt((1 - a) / a)); } return o; })();
 
-async function paint(text: string, seed: number, base: string, want: string, quick: boolean) {
-  if (!ort) { say('ಚಿತ್ರ ಮಾಡುವ engine ತೆರೆಯುತ್ತಿದೆ…'); ort = await import(/* @vite-ignore */ `${base}lib/paint/ort.webgpu.min.mjs`); ort.env.wasm.wasmPaths = `${base}lib/paint/`; ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(8, navigator.hardwareConcurrency || 4) : 1; ort.env.logLevel = 'error'; }
-  on = want; words ||= reader(await new Response((await fetch(`${base}lib/paint/clip-words.gz`)).body!.pipeThrough(new DecompressionStream('gzip'))).text());
-  const T = (type: string, data: unknown, dims: number[]) => new ort.Tensor(type, data, dims);
-  say('ಪದಗಳನ್ನು ಓದುತ್ತಿದೆ…', 0.05); const reads = await open('text_encoder'), hid = (await reads.run({ input_ids: T('int32', words.ids(text), [1, 77]) })).last_hidden_state, h = Float32Array.from(hid.data); hid.dispose?.(); await reads.release();
-  if (!unet) { say('AI ಕಡತ ತೆರೆಯುತ್ತಿದೆ…', 0.15); unet = await open('unet'); }
-  const rnd = noise(seed), N = 4 * 64 * 64, x = new Float32Array(N), at = [...TIMES.map((t) => SIGMA[t]), 0], first = Math.sqrt(at[0] ** 2 + 1); for (let i = 0; i < N; i++) x[i] = rnd() * first;
-  for (let k = 0; k < TIMES.length; k++) {
-    say(`ಚಿತ್ರ ಬಿಡಿಸುತ್ತಿದೆ: ಹಂತ ${k + 1} / ${TIMES.length}`, 0.3 + k * 0.18); const s = at[k], n = at[k + 1], q = Math.sqrt(s * s + 1), o = (await unet.run({ sample: T('float32', x.map((v) => v / q), [1, 4, 64, 64]), timestep: T('int64', BigInt64Array.from([BigInt(TIMES[k])]), [1]), encoder_hidden_states: T('float32', h, [1, 77, 1024]) })).out_sample, e = o.data, up = n ? Math.sqrt(n * n * (s * s - n * n) / (s * s)) : 0, down = Math.sqrt(n * n - up * up);
+const T = (type: string, data: unknown, dims: number[]) => new ort.Tensor(type, data, dims);
+let home = '', tiny: Sess | undefined, enc: Sess | undefined, finder: Sess | undefined;
+async function ready(base: string, want: string) {
+  home = `${base}lib/paint/`; on = want;
+  if (!ort) { say('ಚಿತ್ರ ಮಾಡುವ engine ತೆರೆಯುತ್ತಿದೆ…'); ort = await import(/* @vite-ignore */ `${home}ort.webgpu.min.mjs`); ort.env.wasm.wasmPaths = home; ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.max(1, Math.min(8, (navigator.hardwareConcurrency || 4))) : 1; ort.env.logLevel = 'error'; }
+  words ||= reader(await new Response((await fetch(`${home}clip-words.gz`)).body!.pipeThrough(new DecompressionStream('gzip'))).text());
+}
+const near = (name: string): Promise<Sess> => ort.InferenceSession.create(`${home}${name}.onnx`, { executionProviders: [on] });
+/** what the text model makes of each line; it is large, so it is closed again before the drawing starts */
+async function understand(lines: string[]) { say('ಪದಗಳನ್ನು ಓದುತ್ತಿದೆ…', 0.05); const m = await open('text_encoder'), o: Float32Array[] = []; for (const l of lines) { const h = (await m.run({ input_ids: T('int32', words!.ids(l), [1, 77]) })).last_hidden_state; o.push(Float32Array.from(h.data)); h.dispose?.(); } await m.release(); if (!unet) { say('AI ಕಡತ ತೆರೆಯುತ್ತಿದೆ…', 0.12); unet = await open('unet'); } return o; }
+const N = 4 * 64 * 64;
+/** from noise (or a noisy picture) to a clean one, in the steps of `times` */
+async function draw(x: Float32Array, h: Float32Array, times: number[], rnd: () => number, step: (k: number) => void) {
+  const at = [...times.map((t) => SIGMA[t]), 0];
+  for (let k = 0; k < times.length; k++) {
+    step(k); const s = at[k], n = at[k + 1], q = Math.sqrt(s * s + 1), o = (await unet!.run({ sample: T('float32', x.map((v) => v / q), [1, 4, 64, 64]), timestep: T('int64', BigInt64Array.from([BigInt(times[k])]), [1]), encoder_hidden_states: T('float32', h, [1, 77, 1024]) })).out_sample, e = o.data, up = n ? Math.sqrt(n * n * (s * s - n * n) / (s * s)) : 0, down = Math.sqrt(n * n - up * up);
     for (let i = 0; i < N; i++) x[i] += (down - s) * e[i] + (up ? up * rnd() : 0); o.dispose?.();
   }
-  say('ಬಣ್ಣ ತುಂಬುತ್ತಿದೆ…', 0.88); // the small decoder (TAESD) takes a second where the full one takes two minutes on a processor
-  const pen = quick ? (tiny ||= await ort.InferenceSession.create(`${base}lib/paint/taesd-decoder.onnx`, { executionProviders: [on] }) as Sess) : (vae ||= await open('vae_decoder')), im = (await pen.run({ latent_sample: T('float32', quick ? x : x.map((v) => v / 0.18215), [1, 4, 64, 64]) })).sample, d = im.data, M = 512 * 512, px = new Uint8ClampedArray(M * 4); let low = 1, high = 0;
-  for (let i = 0; i < M; i++) { for (let c = 0; c < 3; c++) { const v = d[c * M + i] / 2 + 0.5; if (v < low) low = v; if (v > high) high = v; px[i * 4 + c] = v * 255; } px[i * 4 + 3] = 255; } im.dispose?.(); if (!(high - low > 0.05)) throw new Error('blank');
-  const c = new OffscreenCanvas(512, 512); c.getContext('2d')!.putImageData(new ImageData(px, 512, 512), 0, 0); return c.convertToBlob({ type: 'image/webp', quality: 0.95 });
+  return x;
 }
-onmessage = async (e: MessageEvent) => { const m = e.data; try { if (m.t === 'get') { await download(); postMessage({ t: 'ok' }); } else postMessage({ t: 'ok', blob: await paint(m.text, m.seed, m.base, m.on, m.quick) }); } catch (x) { console.error(x); postMessage({ t: 'bad', why: String((x as Error)?.message || x) }); } };
+const sheet = (w: number, h = w) => { const c = new OffscreenCanvas(w, h), g = c.getContext('2d', { willReadFrequently: true })!; g.imageSmoothingQuality = 'high'; return { c, g }; };
+/** the small decoder (TAESD) takes a second where the full one takes minutes on a processor */
+async function show(x: Float32Array, quick: boolean) {
+  const pen = quick ? (tiny ||= await near('taesd-decoder')) : (vae ||= await open('vae_decoder')), im = (await pen.run({ latent_sample: T('float32', quick ? x : x.map((v) => v / 0.18215), [1, 4, 64, 64]) })).sample, d = im.data, M = 512 * 512, px = new Uint8ClampedArray(M * 4); let low = 1, high = 0;
+  for (let i = 0; i < M; i++) { for (let c = 0; c < 3; c++) { const v = d[c * M + i] / 2 + 0.5; if (v < low) low = v; if (v > high) high = v; px[i * 4 + c] = v * 255; } px[i * 4 + 3] = 255; } im.dispose?.(); if (!(high - low > 0.05)) throw new Error('blank');
+  const s = sheet(512); s.g.putImageData(new ImageData(px, 512, 512), 0, 0); return s.c;
+}
+/** faces in a picture, by YuNet: [how sure, x, y, wide, high] in pixels, the largest first */
+async function faces(c: OffscreenCanvas): Promise<number[][]> {
+  finder ||= await ort.InferenceSession.create(`${home}yunet-face.onnx`, { executionProviders: ['wasm'] }) as Sess; const k = 640 / Math.max(c.width, c.height), { g } = sheet(640); g.drawImage(c, 0, 0, c.width * k, c.height * k); const p = g.getImageData(0, 0, 640, 640).data, a = new Float32Array(3 * 409600); for (let i = 0; i < 409600; i++) for (let j = 0; j < 3; j++) a[j * 409600 + i] = p[i * 4 + 2 - j];
+  const o = await finder.run({ input: T('float32', a, [1, 3, 640, 640]) }), l: number[][] = [];
+  for (const s of [8, 16, 32]) { const n = 640 / s, cls = o[`cls_${s}`].data, obj = o[`obj_${s}`].data, b = o[`bbox_${s}`].data; for (let i = 0; i < n * n; i++) { const v = Math.sqrt(Math.max(0, cls[i]) * Math.max(0, obj[i])); if (v < 0.6) continue; const w = Math.exp(b[i * 4 + 2]) * s, h = Math.exp(b[i * 4 + 3]) * s; l.push([v, (i % n + b[i * 4]) * s - w / 2, (Math.floor(i / n) + b[i * 4 + 1]) * s - h / 2, w, h]); } }
+  const out: number[][] = []; for (const f of l.sort((x, y) => y[0] - x[0])) if (out.every((q) => Math.max(0, Math.min(f[1] + f[3], q[1] + q[3]) - Math.max(f[1], q[1])) * Math.max(0, Math.min(f[2] + f[4], q[2] + q[4]) - Math.max(f[2], q[2])) < 0.3 * Math.min(f[3] * f[4], q[3] * q[4]))) out.push(f);
+  return out.map((f) => [f[0], ...f.slice(1).map((v) => v / k)]).sort((x, y) => y[3] * y[4] - x[3] * x[4]);
+}
+/** A small face gets too few pixels to come out right. So each one is enlarged, drawn again in detail and laid back with a soft edge. */
+async function mend(c: OffscreenCanvas, found: number[][], h: Float32Array, seed: number, quick: boolean) {
+  const big = Math.max(1, 1024 / Math.min(c.width, c.height)), W = Math.round(c.width * big), H = Math.round(c.height * big), { c: out, g } = sheet(W, H); g.drawImage(c, 0, 0, W, H);
+  for (const [i, f] of found.entries()) {
+    const [x, y, w, hi] = f.slice(1).map((v) => v * big), n = Math.round(Math.min(W, H, Math.max(w, hi) * 2.1)), x0 = Math.round(Math.max(0, Math.min(W - n, x + w / 2 - n / 2))), y0 = Math.round(Math.max(0, Math.min(H - n, y + hi / 2 - n * 0.54))), cut = sheet(512), M = 512 * 512; cut.g.drawImage(out, x0, y0, n, n, 0, 0, 512, 512);
+    const p = cut.g.getImageData(0, 0, 512, 512).data, a = new Float32Array(3 * M); for (let q = 0; q < M; q++) for (let j = 0; j < 3; j++) a[j * M + q] = p[q * 4 + j] / 127.5 - 1;
+    const tell = (k: number) => say(`ಮುಖ ಸ್ಪಷ್ಟ ಮಾಡುತ್ತಿದೆ: ${i + 1} / ${found.length}, ಹಂತ ${k + 1} / 2`, 0.6 + 0.38 * (i + k / 2) / found.length); tell(0); enc ||= await near('taesd-encoder'); const z = (await enc.run({ sample: T('float32', a, [1, 3, 512, 512]) })).latent_sample, rnd = noise(seed + 7 + i), v = Float32Array.from(z.data, (q) => q + SIGMA[400] * rnd()); z.dispose?.();
+    const face = (await show(await draw(v, h, [400, 200], rnd, tell), quick)).getContext('2d') as OffscreenCanvasRenderingContext2D, d = face.getImageData(0, 0, 512, 512);
+    for (let q = 0; q < M; q++) { const r = Math.pow(Math.abs((q % 512) / 256 - 1) ** 4 + Math.abs(Math.floor(q / 512) / 256 - 1) ** 4, 0.25), m = Math.max(0, Math.min(1, (0.9 - r) / 0.32)); d.data[q * 4 + 3] = 255 * m * m * (3 - 2 * m); } face.putImageData(d, 0, 0); g.drawImage(face.canvas, x0, y0, n, n);
+  }
+  return out;
+}
+const done = (c: OffscreenCanvas) => c.convertToBlob({ type: 'image/webp', quality: 0.95 });
+/** a face that already fills much of the picture has enough detail */
+const poor = async (c: OffscreenCanvas) => (await faces(c)).filter((f) => Math.max(f[3], f[4]) < 0.42 * Math.min(c.width, c.height)).slice(0, 4);
+async function paint(m: { text: string; face: string; seed: number; quick: boolean }) {
+  const h = await understand(m.face ? [m.text, m.face] : [m.text]), rnd = noise(m.seed), x = new Float32Array(N), first = Math.sqrt(SIGMA[TIMES[0]] ** 2 + 1); for (let i = 0; i < N; i++) x[i] = rnd() * first;
+  await draw(x, h[0], TIMES, rnd, (k) => say(`ಚಿತ್ರ ಬಿಡಿಸುತ್ತಿದೆ: ಹಂತ ${k + 1} / ${TIMES.length}`, 0.2 + k * 0.13)); say('ಬಣ್ಣ ತುಂಬುತ್ತಿದೆ…', 0.58); const c = await show(x, m.quick); if (!m.face) return done(c); say('ಮುಖ ಹುಡುಕುತ್ತಿದೆ…', 0.6); const f = await poor(c); return done(f.length ? await mend(c, f, h[1], m.seed, m.quick) : c);
+}
+/** the faces of a picture that is already there */
+async function fix(m: { pic: Blob; face: string; seed: number; quick: boolean }) { const b = await createImageBitmap(m.pic), s = sheet(b.width, b.height); s.g.drawImage(b, 0, 0); b.close(); say('ಮುಖ ಹುಡುಕುತ್ತಿದೆ…', 0.02); const f = await poor(s.c); if (!f.length) throw new Error('noface'); return done(await mend(s.c, f, (await understand([m.face]))[0], m.seed, m.quick)); }
+onmessage = async (e: MessageEvent) => { const m = e.data; try { if (m.t === 'get') { await download(); postMessage({ t: 'ok' }); } else { await ready(m.base, m.on); postMessage({ t: 'ok', blob: m.t === 'fix' ? await fix(m) : await paint(m) }); } } catch (x) { console.error(x); postMessage({ t: 'bad', why: String((x as Error)?.message || x) }); } };

@@ -7,17 +7,30 @@ export const small = () => /Android|iPhone|iPad|Mobile/i.test(navigator.userAgen
 export async function card(): Promise<boolean> { try { const a = await (navigator as any).gpu?.requestAdapter({ powerPreference: 'high-performance' }); return !!a && a.limits.maxStorageBufferBindingSize >= 2 ** 27 && !(a.info?.isFallbackAdapter ?? a.isFallbackAdapter); } catch { return false; } }
 export async function kept(): Promise<boolean> { try { if (!await caches.has(KEPT)) return false; const n = (await (await caches.open(KEPT)).keys()).length; return n === FILES.reduce((s, f) => s + Math.ceil(f[1] / PART), 0); } catch { return false; } }
 export async function forget() { quit(); await caches.delete(KEPT); }
-let w: Worker | undefined;
-export const quit = () => { w?.terminate(); w = undefined; };
+/** the worker, or a hidden page that has it: only on such a page may a program use every core of the processor (see lib/paint/sw.js) */
+interface Hand { send(m: object): void; end(): void; got?: (d: any) => void }
+let w: Hand | undefined;
+export const quit = () => { w?.end(); w = undefined; };
+function plain(): Hand { const k = new Worker(new URL('./painter.worker.ts', import.meta.url), { type: 'module' }), h: Hand = { send: (m) => k.postMessage(m), end: () => k.terminate() }; k.onmessage = (e) => h.got?.(e.data); k.onerror = (e) => { console.error(e.message); h.got?.({ t: 'bad', why: e.message || '' }); }; return h; }
+async function room(): Promise<Hand> {
+  const at = (f: string) => new URL(`lib/paint/${f}`, document.baseURI).href; let f: HTMLIFrameElement | undefined, h: Hand | undefined, hear = (_: MessageEvent) => {}; const end = () => { removeEventListener('message', hear); f?.remove(); };
+  try {
+    const go = (async () => { const r = await navigator.serviceWorker.register(at('sw.js'), { scope: at('') }), s = r.installing || r.waiting || r.active!; if (s.state !== 'activated') await new Promise<void>((ok, no) => { s.onstatechange = () => { if (s.state === 'activated') ok(); else if (s.state === 'redundant') no(new Error('sw')); }; }); f = document.createElement('iframe'); f.hidden = true; f.title = 'painter'; f.src = at('room.html');
+      return new Promise<boolean>((ok) => { hear = (e) => { if (e.source !== f!.contentWindow || e.origin !== location.origin || !e.data?.room) return; if ('open' in e.data) ok(e.data.open); else h?.got?.(e.data.got); }; addEventListener('message', hear); document.body.append(f!); }); })();
+    if (await Promise.race([go, new Promise<boolean>((ok) => { setTimeout(ok, 6000, false); })])) return h = { send: (m) => f!.contentWindow!.postMessage(m, location.origin), end };
+  } catch (e) { console.info('one core only', e); } end(); return plain();
+}
 type Say = (text: string, part: number) => void;
-const WHY: Record<string, string> = { net: 'AI ಕಡತ ಇಳಿಸಲಾಗಲಿಲ್ಲ. Internet ನೋಡಿ ಮತ್ತೆ ಒತ್ತಿ, ಇಳಿದಷ್ಟು ಉಳಿದಿದೆ.', full: 'Browser ನಲ್ಲಿ ಜಾಗ ಸಾಲಲಿಲ್ಲ. Disk ನಲ್ಲಿ ಜಾಗ ಮಾಡಿ ಮತ್ತೆ ಒತ್ತಿ.', missing: 'AI ಕಡತ ಪೂರ್ತಿ ಇಲ್ಲ. ಮತ್ತೆ ಇಳಿಸಿ.', blank: 'ಈ computer ನಲ್ಲಿ ಚಿತ್ರ ಖಾಲಿ ಬಂತು. "Processor" ಆಯ್ಕೆಮಾಡಿ ಪ್ರಯತ್ನಿಸಿ.' };
+const WHY: Record<string, string> = { net: 'AI ಕಡತ ಇಳಿಸಲಾಗಲಿಲ್ಲ. Internet ನೋಡಿ ಮತ್ತೆ ಒತ್ತಿ, ಇಳಿದಷ್ಟು ಉಳಿದಿದೆ.', full: 'Browser ನಲ್ಲಿ ಜಾಗ ಸಾಲಲಿಲ್ಲ. Disk ನಲ್ಲಿ ಜಾಗ ಮಾಡಿ ಮತ್ತೆ ಒತ್ತಿ.', missing: 'AI ಕಡತ ಪೂರ್ತಿ ಇಲ್ಲ. ಮತ್ತೆ ಇಳಿಸಿ.', noface: 'ಈ ಚಿತ್ರದಲ್ಲಿ ಸರಿಪಡಿಸಬೇಕಾದ ಮುಖ ಸಿಗಲಿಲ್ಲ.', blank: 'ಈ computer ನಲ್ಲಿ ಚಿತ್ರ ಖಾಲಿ ಬಂತು. "Processor" ಆಯ್ಕೆಮಾಡಿ ಪ್ರಯತ್ನಿಸಿ.' };
 function ask(m: object, say: Say, signal: AbortSignal): Promise<Blob | undefined> {
   return new Promise((ok, no) => {
     const stop = () => { quit(); no(new DOMException('stop', 'AbortError')); }; if (signal.aborted) return stop(); signal.addEventListener('abort', stop, { once: true });
     const bad = (why: string) => { signal.removeEventListener('abort', stop); quit(); no(new Error(WHY[why] || (/memory|alloc|lost|buffer/i.test(why) ? 'ಈ computer ನ memory ಸಾಲಲಿಲ್ಲ. ಬೇರೆ tab ಗಳನ್ನು ಮುಚ್ಚಿ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ AI Horde ಆಯ್ಕೆಮಾಡಿ.' : 'ಈ computer ನಲ್ಲಿ ಚಿತ್ರ ತಯಾರಾಗಲಿಲ್ಲ. ಬೇರೆ ಆಯ್ಕೆ ಪ್ರಯತ್ನಿಸಿ.'))); };
-    w ||= new Worker(new URL('./painter.worker.ts', import.meta.url), { type: 'module' }); w.onerror = (e) => { console.error(e.message); bad(e.message || ''); };
-    w.onmessage = (e) => { const d = e.data; if (d.t === 'say') say(d.text, d.part); else if (d.t === 'bad') bad(d.why); else { signal.removeEventListener('abort', stop); ok(d.blob); } }; w.postMessage(m);
+    void (async () => { if (!w) { const h = await room(); if (signal.aborted) { h.end(); return; } w = h; }
+    w.got = (d) => { if (d.t === 'say') say(d.text, d.part); else if (d.t === 'bad') bad(d.why); else { signal.removeEventListener('abort', stop); ok(d.blob); } }; w.send(m); })();
   });
 }
 export async function get(say: Say, signal: AbortSignal) { await navigator.storage?.persist?.().catch(() => false); const e = await navigator.storage?.estimate?.().catch(() => undefined); if (e?.quota && e.quota - (e.usage || 0) < SIZE && !await caches.has(KEPT)) throw new Error(WHY.full); await ask({ t: 'get' }, say, signal); quit(); }
-export async function paint(text: string, seed: number, gpu: boolean, quick: boolean, say: Say, signal: AbortSignal): Promise<Blob> { if (!await kept()) throw new Error('ಮೊದಲು ಕೆಳಗಿನ "AI ಕಡತ ಇಳಿಸಿ" ಒತ್ತಿ. ಒಮ್ಮೆ ಮಾತ್ರ ಸಾಕು.'); return (await ask({ t: 'paint', text, seed, base: new URL('.', document.baseURI).href, on: gpu ? 'webgpu' : 'wasm', quick }, say, signal))!; }
+export interface Job { text?: string; pic?: Blob; face: string; seed: number; gpu: boolean; quick: boolean }
+/** a new picture from `text`, or the faces of `pic` drawn again; `face` says what the faces are like, empty leaves them alone */
+export async function paint(j: Job, say: Say, signal: AbortSignal): Promise<Blob> { if (!await kept()) throw new Error('ಮೊದಲು "AI ಕಡತ ಇಳಿಸಿ" ಒತ್ತಿ. ಒಮ್ಮೆ ಮಾತ್ರ ಸಾಕು.'); return (await ask({ t: j.pic ? 'fix' : 'paint', ...j, base: new URL('.', document.baseURI).href, on: j.gpu ? 'webgpu' : 'wasm' }, say, signal))!; }

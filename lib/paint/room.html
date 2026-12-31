@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<meta charset="utf-8"><title>ZKMAP Studio</title>
+<script type="module">
+// a hidden page that only carries messages between the studio and the picture maker, see app/src/painter.ts
+const up = (m) => parent.postMessage({ room: 1, ...m }, location.origin); let w;
+onmessage = (e) => { if (e.source !== parent || e.origin !== location.origin) return; if (!w) { /* a worker made from a blob takes this page's isolation; one from its own address would be refused */ w = new Worker(URL.createObjectURL(new Blob([`import ${JSON.stringify(new URL('../../assets/painter.worker.js', location.href).href)};`], { type: 'text/javascript' })), { type: 'module' }); w.onmessage = (x) => up({ got: x.data }); w.onerror = (x) => up({ got: { t: 'bad', why: x.message || 'worker' } }); } w.postMessage(e.data); };
+up({ open: crossOriginIsolated });
+</script>
