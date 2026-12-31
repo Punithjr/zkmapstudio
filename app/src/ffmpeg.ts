@@ -43,6 +43,13 @@ export function argsFor(j: Job, i: Info, input: string, out: string): string[] {
   return [...a, ...map, '-vf', vf, ...(j.fps ? ['-r', String(j.fps)] : []),
     ...(j.to === 'webm' ? ['-c:v', 'libvpx', '-deadline', 'realtime', '-cpu-used', '6', '-crf', v, '-b:v', `${Math.round(pix * ({ high: 6, normal: 3.5, small: 1.5 }[j.quality]!) / 1000)}k`, '-c:a', 'libopus', '-b:a', '128k'] : ['-c:v', 'libx264', '-preset', 'ultrafast', '-crf', x, '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart']), out];
 }
+/** the pictures of a video stay as they are, the new sound takes the place of the old one */
+export async function dub(file: File, wav: Blob, seconds: number, progress: (p: number) => void): Promise<Blob> {
+  return mounted(file, async (f, path) => {
+    const s = new Uint8Array(await wav.arrayBuffer()), go = (video: string[]) => f.exec(['-hide_banner', '-y', '-i', path, '-i', 'new.wav', '-map', '0:v:0', '-map', '1:a:0', ...video, '-af', 'apad', '-c:a', 'aac', '-b:a', '192k', ...(seconds ? ['-t', seconds.toFixed(3)] : ['-shortest']), '-movflags', '+faststart', 'dub.mp4']); await f.writeFile('new.wav', s); log = []; onTime = (t) => seconds && progress(Math.min(0.99, t / seconds));
+    try { await f.exec(['-hide_banner', '-i', path]); const plain = /Video: (h264|hevc)/.test(log.join('\n')); let code = await go(plain ? ['-c:v', 'copy'] : ['-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '20']); if (code !== 0) { console.error(log.slice(-15).join('\n')); throw new Error('ಈ video ಗೆ ಧ್ವನಿ ಸೇರಿಸಲಾಗಲಿಲ್ಲ. ಮೊದಲು Video Converter ನಲ್ಲಿ MP4 ಮಾಡಿ.'); } const d = await f.readFile('dub.mp4') as Uint8Array; return new Blob([d as BlobPart], { type: 'video/mp4' }); } finally { onTime = null; if (ff === f) { await f.deleteFile('new.wav').catch(() => {}); await f.deleteFile('dub.mp4').catch(() => {}); } }
+  });
+}
 export const canCopy = (to: string, i: Info) => (to === 'mp4' || to === 'mov') && /^(h264|hevc)$/.test(i.video) && /^(aac|mp3|)$/.test(i.audio);
 export async function convert(j: Job, i: Info, progress: (p: number) => void): Promise<Blob> {
   const out = `out.${j.to}`;

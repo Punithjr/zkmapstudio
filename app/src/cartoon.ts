@@ -1,5 +1,6 @@
 // Cartoon videos the way AI cartoon channels make them: the same people in every picture, many short shots with a clear feeling,
 // each picture brought to life by an AI video app, and everything joined here with voices, music and words.
+import { filmMix, GOALS, master } from './audio';
 import { ANIMALS, PARTS, fix, movesOf, type Clip, type Film } from './film';
 import { filmed, stage, told as film3d, turbanFilm } from './cartoon3d';
 import { PLACES } from './world';
@@ -102,9 +103,9 @@ export async function prepare(k: Kit, t: Tools, say: (s: string) => void, halted
 export const release = (l: Ready[]) => { l.find((r) => r.film?.stage)?.film!.stage!.dispose(); for (const r of l) { if (r.url) { r.video!.removeAttribute('src'); r.video!.load(); URL.revokeObjectURL(r.url); } r.image?.close(); } };
 export const lengthOf = (l: Ready[]) => l.reduce((a, r) => a + r.d, 0);
 export async function soundOf(k: Kit, l: Ready[], t: Tools): Promise<AudioBuffer> {
-  const mood: Record<string, string> = { smile: 'happy', proud: 'happy', naughty: 'happy', love: 'happy', pout: 'sad' }, base = await t.mixFilm({ total: lengthOf(l), spans: [], items: l.map((r) => ({ t: r.t, d: r.d, lead: r.lead, clip: r.clip, beat: { emo: mood[r.cut.to] || r.cut.to } })) }, { music: k.music, musicVol: k.vol / 100, sfx: false }); if (!l.some((r) => r.sound)) return base;
+  const mood: Record<string, string> = { smile: 'happy', proud: 'happy', naughty: 'happy', love: 'happy', pout: 'sad' }, base = await filmMix(t, { total: lengthOf(l), spans: [], items: l.map((r) => ({ t: r.t, d: r.d, lead: r.lead, clip: r.clip, beat: { emo: mood[r.cut.to] || r.cut.to } })) }, { music: k.music, musicVol: k.vol / 100, sfx: false }); if (!l.some((r) => r.sound)) return master(base, GOALS.web[1]);
   const x = new OfflineAudioContext(2, base.length, base.sampleRate), put = (b: AudioBuffer, at: number, g: number, end: number) => { const s = x.createBufferSource(), a = x.createGain(); s.buffer = b; a.gain.setValueAtTime(g, at); a.gain.setValueAtTime(g, Math.max(at, end - 0.08)); a.gain.linearRampToValueAtTime(0, end); s.connect(a).connect(x.destination); s.start(at); s.stop(end); };
-  put(base, 0, 0.8, base.duration); for (const r of l) if (r.sound) put(r.sound, r.t, r.clip ? 0.3 : 0.8, r.t + Math.min(r.d, r.sound.duration)); return x.startRendering();
+  put(base, 0, 0.8, base.duration); for (const r of l) if (r.sound) put(r.sound, r.t, r.clip ? 0.3 : 0.8, r.t + Math.min(r.d, r.sound.duration)); return master(await x.startRendering(), GOALS.web[1]);
 }
 /** still pictures get a slow movement of the camera, clips play as they are */
 export async function drawAt(k: Kit, l: Ready[], t: number, cv: HTMLCanvasElement): Promise<HTMLCanvasElement> {
