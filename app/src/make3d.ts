@@ -1,4 +1,5 @@
 // Turns a finished 3D film or movement into pictures and an MP4, away from its editing page. Used by the Video Generator, Render & Export and the studios.
+import { filmMix, GOALS, master, why as whySound } from './audio';
 import { working } from './sounds';
 import { timeline, type Actor, type Clip, type Film, type Line, type Shot } from './film';
 import { FilmStage } from './filmstage';
@@ -22,7 +23,7 @@ const stopped = () => new Error('stop'), breath = () => new Promise((r) => setTi
 /** what went wrong, in words */
 export function why(e: unknown): string {
   const m = (e as Error)?.message || ''; if (m !== 'stop') console.error(e);
-  return m === 'stop' ? 'ವಿಡಿಯೋ ರದ್ದಾಯಿತು.' : /^no-/.test(m) ? 'ಈ browser ನಲ್ಲಿ MP4 ಮಾಡಲು ಆಗುವುದಿಲ್ಲ. ಹೊಸ Chrome ಅಥವಾ Edge ಬಳಸಿ.' : m === 'size' ? 'ಈ ಸಾಧನ ಇಷ್ಟು ದೊಡ್ಡ ವಿಡಿಯೋ ಮಾಡಲಾರದು. ಚಿಕ್ಕ ಗಾತ್ರ ಆಯ್ಕೆಮಾಡಿ.' : m === 'lost' ? 'Graphics ಮೆಮೊರಿ ಸಾಲಲಿಲ್ಲ. ಪುಟ refresh ಮಾಡಿ, ಚಿಕ್ಕ ಗಾತ್ರ ಆಯ್ಕೆಮಾಡಿ.' : m.startsWith('caps:') ? `ವಿಡಿಯೋದಿಂದ ತೆಗೆದ ಈ ಚಲನೆ ಸಿಗಲಿಲ್ಲ: ${m.slice(5)}. Animation Studio ದಲ್ಲಿ ಮತ್ತೆ ಸೇರಿಸಿ.` : /webgl/i.test(m) ? 'ಈ browser ನಲ್ಲಿ 3D (WebGL) ಕೆಲಸ ಮಾಡುತ್ತಿಲ್ಲ. Chrome ಅಥವಾ Edge ನ ಹೊಸ ಆವೃತ್ತಿ ಬಳಸಿ.' : 'ವಿಡಿಯೋ ತಯಾರಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+  return m === 'stop' ? 'ವಿಡಿಯೋ ರದ್ದಾಯಿತು.' : /^no-/.test(m) ? 'ಈ browser ನಲ್ಲಿ MP4 ಮಾಡಲು ಆಗುವುದಿಲ್ಲ. ಹೊಸ Chrome ಅಥವಾ Edge ಬಳಸಿ.' : m === 'size' ? 'ಈ ಸಾಧನ ಇಷ್ಟು ದೊಡ್ಡ ವಿಡಿಯೋ ಮಾಡಲಾರದು. ಚಿಕ್ಕ ಗಾತ್ರ ಆಯ್ಕೆಮಾಡಿ.' : m === 'lost' ? 'Graphics ಮೆಮೊರಿ ಸಾಲಲಿಲ್ಲ. ಪುಟ refresh ಮಾಡಿ, ಚಿಕ್ಕ ಗಾತ್ರ ಆಯ್ಕೆಮಾಡಿ.' : /^(gone|lost|silent)/.test(m) ? whySound(e) : m.startsWith('caps:') ? `ವಿಡಿಯೋದಿಂದ ತೆಗೆದ ಈ ಚಲನೆ ಸಿಗಲಿಲ್ಲ: ${m.slice(5)}. Animation Studio ದಲ್ಲಿ ಮತ್ತೆ ಸೇರಿಸಿ.` : /webgl/i.test(m) ? 'ಈ browser ನಲ್ಲಿ 3D (WebGL) ಕೆಲಸ ಮಾಡುತ್ತಿಲ್ಲ. Chrome ಅಥವಾ Edge ನ ಹೊಸ ಆವೃತ್ತಿ ಬಳಸಿ.' : 'ವಿಡಿಯೋ ತಯಾರಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
 }
 
 /* ---------- the sound of a film ---------- */
@@ -39,8 +40,8 @@ export async function voices(g: Film, t: Tools, clips: Clips, say: (s: string, p
     if (clip?.data.length) clips.set(x.id, { key, clip }); else clips.delete(x.id);
   }
 }
-/** music, voices, sounds of nature and the deep sounds of the 4D moments */
-export const filmSound = async (f: Film, l: Line, t: Tools) => deepen(await working(await t.mixFilm(l, { music: f.music, musicVol: f.vol / 100, sfx: f.sfx }), f, l), f, l);
+/** music, voices, sounds of nature and the deep sounds of the 4D moments, as loud as video sites want it */
+export const filmSound = async (f: Film, l: Line, t: Tools) => master(await deepen(await working(await filmMix(t, l as never, { music: f.music, musicVol: f.vol / 100, sfx: f.sfx }), f, l), f, l), GOALS.web[1]);
 /** a story where the viewer chooses becomes one video: the first way through it */
 export const oneWay = (f: Film): Film => (branched(f) ? only(f, route(f, {})) : f);
 
