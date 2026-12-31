@@ -6,10 +6,11 @@ export const KINDS = {
   farmer: { l: 'ರೈತ', g: 'm' }, king: { l: 'ರಾಜ', g: 'm' }, queen: { l: 'ರಾಣಿ', g: 'f' }, prince: { l: 'ರಾಜಕುಮಾರ', g: 'm' }, princess: { l: 'ರಾಜಕುಮಾರಿ', g: 'f' },
   minister: { l: 'ಮಂತ್ರಿ', g: 'm' }, soldier: { l: 'ಸೈನಿಕ', g: 'm' }, officer: { l: 'ಸೇನಾಧಿಕಾರಿ', g: 'm' }, general: { l: 'ಸೇನಾಪತಿ', g: 'm', age: 'old' }, pilot: { l: 'ಪೈಲಟ್', g: 'm' }, grandpa: { l: 'ಅಜ್ಜ', g: 'm', age: 'old' }, grandma: { l: 'ಅಜ್ಜಿ', g: 'f', age: 'old' },
   sage: { l: 'ಗುರು / ಋಷಿ', g: 'm', age: 'old' }, merchant: { l: 'ವ್ಯಾಪಾರಿ', g: 'm' }, teacher: { l: 'ಶಿಕ್ಷಕ', g: 'm' }, teacherF: { l: 'ಶಿಕ್ಷಕಿ', g: 'f' },
-  business: { l: 'ಉದ್ಯಮಿ', g: 'm' }, doctor: { l: 'ವೈದ್ಯ', g: 'm' }, police: { l: 'ಪೊಲೀಸ್', g: 'm' }, thief: { l: 'ಕಳ್ಳ', g: 'm' }, demon: { l: 'ರಾಕ್ಷಸ', g: 'm', age: 'giant' },
+  business: { l: 'ಉದ್ಯಮಿ', g: 'm' }, hero: { l: 'ಸೂಪರ್ ಹೀರೋ', g: 'm' }, heroF: { l: 'ಸೂಪರ್ ಹೀರೋ (ಮಹಿಳೆ)', g: 'f' }, robot: { l: 'ರೋಬೋಟ್', g: 'm' }, scientist: { l: 'ವಿಜ್ಞಾನಿ', g: 'm' }, wizard: { l: 'ಮಾಯಾವಿ / ಮಾಂತ್ರಿಕ', g: 'm' }, witch: { l: 'ಮಾಯಾವಿನಿ', g: 'f' }, coder: { l: 'ಡಿಜಿಟಲ್ ಯೋಧ', g: 'm' }, doctor: { l: 'ವೈದ್ಯ', g: 'm' }, police: { l: 'ಪೊಲೀಸ್', g: 'm' }, thief: { l: 'ಕಳ್ಳ', g: 'm' }, demon: { l: 'ರಾಕ್ಷಸ', g: 'm', age: 'giant' },
   lion: { l: 'ಸಿಂಹ', g: 'm', a: 1 }, tiger: { l: 'ಹುಲಿ', g: 'm', a: 1 }, fox: { l: 'ನರಿ', g: 'm', a: 1 }, rabbit: { l: 'ಮೊಲ', g: 'f', a: 1, age: 'child' }, bear: { l: 'ಕರಡಿ', g: 'm', a: 1 },
   monkey: { l: 'ಕೋತಿ', g: 'm', a: 1, age: 'child' }, elephant: { l: 'ಆನೆ', g: 'm', a: 1 }, dog: { l: 'ನಾಯಿ', g: 'm', a: 1, age: 'child' }, cat: { l: 'ಬೆಕ್ಕು', g: 'f', a: 1, age: 'child' }, mouse: { l: 'ಇಲಿ', g: 'f', a: 1, age: 'child' },
-  cow: { l: 'ಹಸು', g: 'f', a: 1 }, turtle: { l: 'ಆಮೆ', g: 'm', a: 1, age: 'child' }, crow: { l: 'ಕಾಗೆ', g: 'f', a: 1, age: 'child' }, parrot: { l: 'ಗಿಳಿ', g: 'f', a: 1, age: 'child' }
+  cow: { l: 'ಹಸು', g: 'f', a: 1 }, turtle: { l: 'ಆಮೆ', g: 'm', a: 1, age: 'child' }, crow: { l: 'ಕಾಗೆ', g: 'f', a: 1, age: 'child' }, parrot: { l: 'ಗಿಳಿ', g: 'f', a: 1, age: 'child' },
+  horse: { l: 'ಕುದುರೆ', g: 'm', a: 1 }, deer: { l: 'ಜಿಂಕೆ', g: 'f', a: 1 }, buffalo: { l: 'ಕೋಣ', g: 'm', a: 1 }, boar: { l: 'ಹಂದಿ', g: 'm', a: 1 }, eagle: { l: 'ಹದ್ದು', g: 'm', a: 1, age: 'child' }, peacock: { l: 'ನವಿಲು', g: 'm', a: 1, age: 'child' }, swan: { l: 'ಹಂಸ', g: 'f', a: 1, age: 'child' }, snake: { l: 'ಹಾವು', g: 'm', a: 1, age: 'child' }, crocodile: { l: 'ಮೊಸಳೆ', g: 'm', a: 1 }
 };
 export const BGS = { village: 'ಹಳ್ಳಿ', forest: 'ಕಾಡು', home: 'ಮನೆ', palace: 'ಅರಮನೆ', river: 'ನದಿ / ಕೆರೆ', field: 'ಹೊಲ', hill: 'ಬೆಟ್ಟ', city: 'ನಗರ', school: 'ಶಾಲೆ', temple: 'ದೇವಸ್ಥಾನ', beach: 'ಸಮುದ್ರ' };
 export const TIMES = { morning: 'ಬೆಳಿಗ್ಗೆ', day: 'ಹಗಲು', evening: 'ಸಂಜೆ', night: 'ರಾತ್ರಿ' };
@@ -19,17 +20,19 @@ export const ACT = { stand: 'ನಿಂತು', walk: 'ನಡಿಗೆ', run: '�
 
 const words = (o) => Object.entries(o).flatMap(([k, v]) => v.split(' ').map((s) => [s, k])).sort((a, b) => b[0].length - a[0].length);
 const ROLE = words({
-  prince: 'ರಾಜಕುಮಾರ ಯುವರಾಜ', princess: 'ರಾಜಕುಮಾರಿ ಯುವರಾಣಿ', king: 'ರಾಜ ಮಹಾರಾಜ ದೊರೆ', queen: 'ರಾಣಿ ಮಹಾರಾಣಿ', minister: 'ಮಂತ್ರಿ', soldier: 'ಸೈನಿಕ ಯೋಧ', officer: 'ಸೇನಾಧಿಕಾರಿ ಕಮಾಂಡರ್ ಕರ್ನಲ್ ಮೇಜರ್ ಕ್ಯಾಪ್ಟನ್', general: 'ಸೇನಾಪತಿ ಜನರಲ್', pilot: 'ಪೈಲಟ್',
+  prince: 'ರಾಜಕುಮಾರ ಯುವರಾಜ ಗಂಧರ್ವ ಯಕ್ಷ ಕಿನ್ನರ', princess: 'ರಾಜಕುಮಾರಿ ಯುವರಾಣಿ ಅಪ್ಸರೆ ದೇವತೆ ನಾಗಕನ್ಯೆ', king: 'ರಾಜ ಮಹಾರಾಜ ದೊರೆ', queen: 'ರಾಣಿ ಮಹಾರಾಣಿ', minister: 'ಮಂತ್ರಿ', soldier: 'ಸೈನಿಕ ಯೋಧ', officer: 'ಸೇನಾಧಿಕಾರಿ ಕಮಾಂಡರ್ ಕರ್ನಲ್ ಮೇಜರ್ ಕ್ಯಾಪ್ಟನ್', general: 'ಸೇನಾಪತಿ ಜನರಲ್', pilot: 'ಪೈಲಟ್',
   farmer: 'ರೈತ ಕೃಷಿಕ', grandpa: 'ಅಜ್ಜ ತಾತ ಮುದುಕ ವೃದ್ಧ', grandma: 'ಅಜ್ಜಿ ಮುದುಕಿ ವೃದ್ಧೆ', sage: 'ಗುರು ಋಷಿ ಮುನಿ ಸನ್ಯಾಸಿ ಸಾಧು ಪೂಜಾರಿ', merchant: 'ವ್ಯಾಪಾರಿ ಶ್ರೀಮಂತ ಅಂಗಡಿಯವ ಮಾಲೀಕ', teacherF: 'ಶಿಕ್ಷಕಿ', teacher: 'ಶಿಕ್ಷಕ ಮೇಷ್ಟ್ರು',
-  business: 'ಉದ್ಯಮಿ ಬಿಸಿನೆಸ್‌ಮನ್ ಬಿಸಿನೆಸ್ಮನ್', doctor: 'ವೈದ್ಯ ಡಾಕ್ಟರ್', police: 'ಪೊಲೀಸ್ ಪೋಲೀಸ್', thief: 'ಕಳ್ಳ ದರೋಡೆಕೋರ', demon: 'ರಾಕ್ಷಸ ಭೂತ ದೆವ್ವ', man: 'ಯುವಕ ತಂದೆ ಅಪ್ಪ ಗಂಡ ಮನುಷ್ಯ ಬೇಟೆಗಾರ ಮರಕಡಿಯುವವ ಅಣ್ಣ ಸೇವಕ', woman: 'ಯುವತಿ ತಾಯಿ ಅಮ್ಮ ಹೆಂಡತಿ ಮಹಿಳೆ ಹೆಂಗಸು ಅಕ್ಕ',
-  boy: 'ಹುಡುಗ ಬಾಲಕ ಮಗ ಮಗು ತಮ್ಮ', girl: 'ಹುಡುಗಿ ಬಾಲಕಿ ಮಗಳು ಮಗಳ ತಂಗಿ', lion: 'ಸಿಂಹ', tiger: 'ಹುಲಿ ಚಿರತೆ', fox: 'ನರಿ ತೋಳ', rabbit: 'ಮೊಲ', bear: 'ಕರಡಿ', monkey: 'ಕೋತಿ ಮಂಗ ವಾನರ ಕಪಿ', elephant: 'ಆನೆ', dog: 'ನಾಯಿ', cat: 'ಬೆಕ್ಕು ಬೆಕ್ಕಿ', mouse: 'ಇಲಿ',
-  cow: 'ಹಸು ಆಕಳು ಆಕಳ ಎತ್ತು', turtle: 'ಆಮೆ', crow: 'ಕಾಗೆ', parrot: 'ಗಿಳಿ ಹಕ್ಕಿ ಪಕ್ಷಿ ಗುಬ್ಬ'
+  hero: 'ಸೂಪರ್‌ಹೀರೋ ಸೂಪರ್ಹೀರೋ ಸೂಪರ್‌ಮ್ಯಾನ್ ಮಹಾವೀರ', heroF: 'ಸೂಪರ್‌ವುಮನ್ ಸೂಪರ್‌ಗರ್ಲ್ ಮಹಾವೀರೆ', robot: 'ರೋಬೋಟ್ ರೋಬೊಟ್ ರೋಬೋ ಯಂತ್ರಮಾನವ', scientist: 'ವಿಜ್ಞಾನಿ', wizard: 'ಮಾಯಾವಿ ಮಾಂತ್ರಿಕ ಮಂತ್ರವಾದಿ ಜಾದೂಗಾರ', witch: 'ಮಾಯಾವಿನಿ ಮಾಂತ್ರಿಕಿ ಜಾದೂಗಾರ್ತಿ ರಾಕ್ಷಸಿ', coder: 'ಹ್ಯಾಕರ್',
+  business: 'ಉದ್ಯಮಿ ಬಿಸಿನೆಸ್‌ಮನ್ ಬಿಸಿನೆಸ್ಮನ್', doctor: 'ವೈದ್ಯ ಡಾಕ್ಟರ್', police: 'ಪೊಲೀಸ್ ಪೋಲೀಸ್', thief: 'ಕಳ್ಳ ದರೋಡೆಕೋರ', demon: 'ರಾಕ್ಷಸ ಭೂತ ದೆವ್ವ ಅಸುರ ದೈತ್ಯ ದಾನವ', man: 'ಯುವಕ ತಂದೆ ಅಪ್ಪ ಗಂಡ ಮನುಷ್ಯ ಬೇಟೆಗಾರ ಮರಕಡಿಯುವವ ಅಣ್ಣ ಸೇವಕ', woman: 'ಯುವತಿ ತಾಯಿ ಅಮ್ಮ ಹೆಂಡತಿ ಮಹಿಳೆ ಹೆಂಗಸು ಅಕ್ಕ',
+  boy: 'ಹುಡುಗ ಬಾಲಕ ಮಗ ಮಗು ತಮ್ಮ', girl: 'ಹುಡುಗಿ ಬಾಲಕಿ ಮಗಳು ಮಗಳ ತಂಗಿ', lion: 'ಸಿಂಹ ಶರಭ ಯಾಳಿ', tiger: 'ಹುಲಿ ಚಿರತೆ', fox: 'ನರಿ ತೋಳ', rabbit: 'ಮೊಲ', bear: 'ಕರಡಿ', monkey: 'ಕೋತಿ ಮಂಗ ವಾನರ ಕಪಿ', elephant: 'ಆನೆ ಐರಾವತ', dog: 'ನಾಯಿ', cat: 'ಬೆಕ್ಕು ಬೆಕ್ಕಿ', mouse: 'ಇಲಿ',
+  cow: 'ಹಸು ಆಕಳು ಆಕಳ ಎತ್ತು ನಂದಿ ಕಾಮಧೇನು', turtle: 'ಆಮೆ', crow: 'ಕಾಗೆ', parrot: 'ಗಿಳಿ ಹಕ್ಕಿ ಪಕ್ಷಿ ಗುಬ್ಬ',
+  horse: 'ಕುದುರೆ ಉಚ್ಚೈಃಶ್ರವ', deer: 'ಜಿಂಕೆ', buffalo: 'ಕೋಣ ಎಮ್ಮೆ', boar: 'ಹಂದಿ', eagle: 'ಹದ್ದು ಹದ್ದಿ ಗರುಡ ಜಟಾಯು ಗಂಡಭೇರುಂಡ', peacock: 'ನವಿಲು ನವಿಲಿ', swan: 'ಹಂಸ', snake: 'ಹಾವು ಹಾವಿ ಸರ್ಪ ನಾಗರಹಾವು ಆದಿಶೇಷ ವಾಸುಕಿ', crocodile: 'ಮೊಸಳೆ'
 });
-const FULL = ['ಚಿರತೆ', 'ತೋಳ', 'ಎತ್ತು']; // animals drawn as a close relative but called by their own name
-const NOTROLE = /^(ಎತ್ತುತ್ತ|ಸಿಂಹಾಸನ|ಮಂಗಳ|ಗುರುತ|ಗುರುವಾರ|ಕಳ್ಳತನ|ರಾಜಧಾನಿ|ರಾಜಕೀಯ|ರಾಜಕಾರಣ|ಅಪ್ಪಣೆ|ಅಪ್ಪಿ|ಗಂಡಾಂತರ|ಅಮ್ಮನವರ|ತಮ್ಮನ್ನು|ತಮ್ಮದ|ತಮ್ಮೊ|ತಾತ್ಕ|ಮಗ್ಗ|ಅಕ್ಕಪಕ್ಕ|ಅಕ್ಕಿ|ಭೂತಕಾಲ)|^(ತಮ್ಮ|ಗುಬ್ಬ)$/;
+const FULL = 'ಚಿರತೆ ತೋಳ ಎತ್ತು ಉಚ್ಚೈಃಶ್ರವ ಗರುಡ ಜಟಾಯು ಗಂಡಭೇರುಂಡ ಆದಿಶೇಷ ವಾಸುಕಿ ಶರಭ ಯಾಳಿ ಐರಾವತ ನಂದಿ ಕಾಮಧೇನು ರಾಕ್ಷಸಿ ಅಸುರ ದೈತ್ಯ ದಾನವ ಅಪ್ಸರೆ ದೇವತೆ ನಾಗಕನ್ಯೆ ಗಂಧರ್ವ ಯಕ್ಷ ಕಿನ್ನರ'.split(' '); // animals drawn as a close relative but called by their own name
+const NOTROLE = /^(ಎತ್ತುತ್ತ|ಸಿಂಹಾಸನ|ಮಂಗಳ|ಗುರುತ|ಗುರುವಾರ|ಕಳ್ಳತನ|ರಾಜಧಾನಿ|ರಾಜಕೀಯ|ರಾಜಕಾರಣ|ಅಪ್ಪಣೆ|ಅಪ್ಪಿ|ಗಂಡಾಂತರ|ಅಮ್ಮನವರ|ತಮ್ಮನ್ನು|ತಮ್ಮದ|ತಮ್ಮೊ|ತಾತ್ಕ|ಮಗ್ಗ|ಅಕ್ಕಪಕ್ಕ|ಅಕ್ಕಿ|ಭೂತಕಾಲ|ಕೋಣೆ|ಯಕ್ಷಗಾನ|ಯಕ್ಷಪ್ರಶ್ನೆ|ನಂದಿಬೆಟ್ಟ|ನಂದಿಗ್ರಾಮ|ನಂದಿಸ|ನಂದಿಹೋ|ಹಂಸ(ಲೇಖ|ವೇಣಿ|ರಾಜ|ಗೀತೆ)|ಗರುಡ(ಗಂಬ|ಪುರಾಣ)|ದೇವತೆಗಳ)|^(ತಮ್ಮ|ಗುಬ್ಬ)$/;
 const PLACE = words({
-  forest: 'ಕಾಡು ಕಾಡಿ ಕಾಡಲ್ಲಿ ಕಾನನ ಅರಣ್ಯ', village: 'ಹಳ್ಳಿ ಊರು ಊರಿ ಊರಲ್ಲಿ ಗ್ರಾಮ', home: 'ಮನೆ ಗುಡಿಸಲು ಗುಡಿಸಲಿ', palace: 'ಅರಮನೆ ಆಸ್ಥಾನ', river: 'ನದಿ ಕೆರೆ ಹೊಳೆ ಬಾವಿ ಸರೋವರ', field: 'ಹೊಲ ಗದ್ದೆ ತೋಟ ಜಮೀನು ಜಮೀನಿ',
-  hill: 'ಬೆಟ್ಟ ಗುಡ್ಡ ಪರ್ವತ ಗುಹೆ', city: 'ನಗರ ಪಟ್ಟಣ ಪೇಟೆ ಬೆಂಗಳೂರು ಬೆಂಗಳೂರಿ ರಸ್ತೆ ಮಾರುಕಟ್ಟೆ', school: 'ಶಾಲೆ ತರಗತಿ', temple: 'ದೇವಸ್ಥಾನ ದೇವಾಲಯ ಗುಡಿಗೆ ಗುಡಿಯ', beach: 'ಸಮುದ್ರ ಕಡಲ'
+  forest: 'ಕಾಡು ಕಾಡಿ ಕಾಡಲ್ಲಿ ಕಾನನ ಅರಣ್ಯ ಆಶ್ರಮ ಪಾತಾಳ ನಾಗಲೋಕ', village: 'ಹಳ್ಳಿ ಊರು ಊರಿ ಊರಲ್ಲಿ ಗ್ರಾಮ', home: 'ಮನೆ ಗುಡಿಸಲು ಗುಡಿಸಲಿ', palace: 'ಅರಮನೆ ಆಸ್ಥಾನ ಸ್ವರ್ಗ ವೈಕುಂಠ ದೇವಲೋಕ ಇಂದ್ರಲೋಕ', river: 'ನದಿ ಕೆರೆ ಹೊಳೆ ಬಾವಿ ಸರೋವರ', field: 'ಹೊಲ ಗದ್ದೆ ತೋಟ ಜಮೀನು ಜಮೀನಿ ಯುದ್ಧಭೂಮಿ ರಣರಂಗ ರಣಭೂಮಿ',
+  hill: 'ಬೆಟ್ಟ ಗುಡ್ಡ ಪರ್ವತ ಗುಹೆ ಕೈಲಾಸ', city: 'ನಗರ ಪಟ್ಟಣ ಪೇಟೆ ಬೆಂಗಳೂರು ಬೆಂಗಳೂರಿ ರಸ್ತೆ ಮಾರುಕಟ್ಟೆ', school: 'ಶಾಲೆ ತರಗತಿ', temple: 'ದೇವಸ್ಥಾನ ದೇವಾಲಯ ಗುಡಿಗೆ ಗುಡಿಯ', beach: 'ಸಮುದ್ರ ಕಡಲ'
 });
 const TIME = words({ night: 'ರಾತ್ರಿ ಮಧ್ಯರಾತ್ರಿ ಕತ್ತಲ', evening: 'ಸಂಜೆ ಸಾಯಂಕಾಲ', morning: 'ಬೆಳಿಗ್ಗೆ ಬೆಳಗ್ಗೆ ಮುಂಜಾನೆ ಮರುದಿನ', day: 'ಮಧ್ಯಾಹ್ನ ಹಗಲು' });
 const FXW = words({ storm: 'ಗುಡುಗು ಗುಡುಗಿ ಮಿಂಚು ಮಿಂಚಿ ಬಿರುಗಾಳಿ', rain: 'ಮಳೆ', wind: 'ಗಾಳಿ', fire: 'ಬೆಂಕಿ', magic: 'ಮಾಯ ಮಾಂತ್ರಿಕ ಜಾದೂ ವರ ದೇವರು ದೇವತೆ', party: 'ಹಬ್ಬ ಮದುವೆ ಜಾತ್ರೆ ಉತ್ಸವ ಸಂಭ್ರಮ', speed: 'ಯುದ್ಧ ಹೋರಾಟ ಹೋರಾಡಿ', snow: 'ಹಿಮ' });
@@ -43,19 +46,30 @@ const VIRAMA = '\u0CCD';
 const starts = (w, s) => w.startsWith(s) && w[s.length] !== VIRAMA;
 const split = (t) => t.split(/[\s,;:"“”'‘’()\-–.!?।]+/).filter(Boolean);
 const find = (ws, table) => { for (const w of ws) if (!/^(ಹೊಳೆಯಿ|ಹೊಳೆಯು|ಹೆದರಬೇಡ|ಭಯಪಡಬೇಡ|ಅಳಬೇಡ|ಕಾಡುವ|ಕಾಡುತ್ತ)/.test(w)) for (const [s, k] of table) if (starts(w, s)) return k; return null; };
-const NAME = /^(ರಾಜು|ರಾಜೇ|ರಾಜಣ್ಣ|ರಾಜಮ್ಮ|ರಾಜೀವ|ರಾಜಶೇ|ರಾಜಪ್ಪ|ಮಂಗಮ್ಮ|ಗುರುರಾಜ|ಗುರುಪ್ರ|ಅಣ್ಣಪ್ಪ|ಅಕ್ಕಮ್ಮ|ಸಿಂಹಾದ್ರಿ)/; // people's names that begin like a role
-const roleOf = (w) => { if (NOTROLE.test(w) || NAME.test(w)) return null; for (const [s, k] of ROLE) if (starts(w, s)) return { k, s }; return null; };
+const NAME = /^(ರಾಜು|ರಾಜೇ|ರಾಜಣ್ಣ|ರಾಜಮ್ಮ|ರಾಜೀವ|ರಾಜಶೇ|ರಾಜಪ್ಪ|ಮಂಗಮ್ಮ|ಗುರುರಾಜ|ಗುರುಪ್ರ|ಅಣ್ಣಪ್ಪ|ಅಕ್ಕಮ್ಮ|ಸಿಂಹಾದ್ರಿ|ನಂದಿನಿ)/; // people's names that begin like a role
+/* names of the gods and of others in the puranas: those that are always so, and those that a neighbour may have too */
+const SIGNS = /ಕೈಲಾಸ|ವೈಕುಂಠ|ಸ್ವರ್ಗ|ಪಾತಾಳ|ನಾಗಲೋಕ|ದೇವಲೋಕ|ದೇವರು|ದೇವತೆ|ಭಗವಂತ|ಅವತಾರ|ವರ ?(ಕೊಟ್ಟ|ನೀಡಿದ|ಕೇಳಿದ)|ತಪಸ್ಸು|ರಾವಣ|ಹನುಮಂತ|ಲಂಕೆ|ಅಯೋಧ್ಯೆ|ಅಸುರ|ಾಸುರ|ರಾಕ್ಷಸ|ಸುದರ್ಶನ|ತ್ರಿಶೂಲ|ಗೋವರ್ಧನ|ಗೋಕುಲ|ವೃಂದಾವನ|ದ್ವಾರಕೆ|ಕುರುಕ್ಷೇತ್ರ|ಪುರಾಣ|ರಾಮಾಯಣ|ಮಹಾಭಾರತ|ನಂದಿ(?!ನ|ಸ|ಹ)|ಐರಾವತ|ಆದಿಶೇಷ|ಕಾಮಧೇನು|ಅಮೃತ|ಸಮುದ್ರ ?ಮಂಥನ|ಬ್ರಹ್ಮದೇವ|ಚಕ್ರ ಬಿಟ್ಟ|ಮಹಿಮಾ ಸಿದ್ಧಿ|ಅಣಿಮಾ|ತಾಂಡವ|ಮೂರನೇ ಕಣ್ಣು|ಮೂಷಿಕ|ನಾರದ|\bdemon\b|heaven|mytholog|avatar|kailas|asura|trident/gi;
+/** does this story speak of the gods? Two different signs are asked for: ರಾಮ and ಲಕ್ಷ್ಮಿ live next door as well */
+export const divine = (text) => new Set((text.match(SIGNS) || []).map((x) => x.toLowerCase().trim())).size >= 2;
+const ALWAYS = words({ king: 'ರಾವಣ ಸೂರ್ಯದೇವ ಚಂದ್ರದೇವ ಅಗ್ನಿದೇವ ವಾಯುದೇವ ವರುಣದೇವ ಯಮಧರ್ಮರಾಯ ಯಮಧರ್ಮ ಯಮರಾಜ ಕುಬೇರ ಬ್ರಹ್ಮದೇವ ದೇವೇಂದ್ರ ಶ್ರೀರಾಮ ಶ್ರೀಕೃಷ್ಣ ಮಹಾವಿಷ್ಣು ವರಾಹಸ್ವಾಮಿ ಹಯಗ್ರೀವ ಗರುಡದೇವ', sage: 'ನಾರದ', demon: 'ಮಹಿಷಾಸುರ ಭಸ್ಮಾಸುರ ನರಕಾಸುರ ಬಕಾಸುರ ಕುಂಭಕರ್ಣ ಹಿರಣ್ಯಕಶಿಪು ಹಿರಣ್ಯಾಕ್ಷ', witch: 'ಶೂರ್ಪನಖಿ ತಾಟಕಿ ಪೂತನಿ', queen: 'ಮಹಾಲಕ್ಷ್ಮಿ ಚಾಮುಂಡೇಶ್ವರಿ ಮಹಾಕಾಳಿ', princess: 'ಊರ್ವಶಿ ಮೇನಕೆ' }),
+  HOLY = words({ king: 'ಗಣೇಶ ಗಣಪತಿ ಗಣಪ ವಿನಾಯಕ ಶಿವ ಮಹಾದೇವ ಶಂಕರ ಪರಮೇಶ್ವರ ಈಶ್ವರ ನಟರಾಜ ವಿಷ್ಣು ನಾರಾಯಣ ಬ್ರಹ್ಮ ರಾಮ ಲಕ್ಷ್ಮಣ ಕೃಷ್ಣ ಹನುಮಂತ ಆಂಜನೇಯ ಮಾರುತಿ ಸುಬ್ರಹ್ಮಣ್ಯ ಷಣ್ಮುಖ ಕಾರ್ತಿಕೇಯ ಮುರುಗ ನರಸಿಂಹ ವರಾಹ ವೆಂಕಟೇಶ್ವರ ಶ್ರೀನಿವಾಸ ಅಯ್ಯಪ್ಪ ಇಂದ್ರ ಯಮ ವೀರಭದ್ರ ದತ್ತಾತ್ರೇಯ ಪರಶುರಾಮ ಬುದ್ಧ', queen: 'ಸೀತ ರಾಧ ಲಕ್ಷ್ಮಿ ಸರಸ್ವತಿ ಶಾರದೆ ಪಾರ್ವತಿ ಗಿರಿಜೆ ದುರ್ಗೆ ದುರ್ಗಾ ಚಾಮುಂಡಿ ಕಾಳಿ' }),
+  UNHOLY = /^(ಶಿವ(ಣ್ಣ|ಪ್ಪ|ಮ್ಮ|ಕುಮಾರ|ರಾಜ|ರಾಮ|ಲಿಂಗ|ಮೊಗ್ಗ|ರಾತ್ರಿ|ಾಯ|ಯೋಗ|ಭಕ್ತ|ಧನು)|ರಾಮ(ಾಯ|ರಾಜ್ಯ|ನಗರ|ಣ್ಣ|ಪ್ಪ|ಯ್ಯ|ಮ್ಮ|ಬಾಣ)|ಕೃಷ್ಣ(ಾಯ|ಮೃಗ|ರಾಜ|ದೇವರಾಯ|ಾಷ್ಟಮಿ|ಪ್ಪ|ಮೂರ್ತಿ)|ಬ್ರಹ್ಮ(ಚಾರಿ|ಾಂಡ|ಾಸ್ತ್ರ|ಣ|ಗಿರಿ|ರಾಕ್ಷಸ|ಪುತ್ರ)|ಇಂದ್ರ(ಿಯ|ಜಾಲ|ಧನು|ಪ್ರಸ್ಥ|ಜಿತ್)|ಯಮ(ಲ|ಗಂಡ|ುನ)|ಯಮುನ|ವಿಷ್ಣುವರ್ಧನ|ನರಸಿಂಹ(ಯ್ಯ|ರಾಜು|ಮೂರ್ತಿ)|ನಾರಾಯಣ(ಪ್ಪ|ಮ್ಮ|ಾಯ)|ಹನುಮಂತ(ಪ್ಪ|ಯ್ಯ)|ಗಣೇಶೋ|ಲಕ್ಷ್ಮಣ(ಪ್ಪ|ರಾವ್)|ಕಾಳಿ(ಂಗ|ದಾಸ|ನ)|ಬುದ್ಧಿ|ಶಂಕರಾ)/;
+const holy = (w, all) => (UNHOLY.test(w) ? null : (ALWAYS.find(([s]) => starts(w, s)) || (all && HOLY.find(([s]) => starts(w, s))) || null));
+/** a mantra, a temple or a worship names a god who does not come; "ನಾರದ ಮುನಿ" and "ಪಾರ್ವತಿ ದೇವಿ" are one person */
+const bare = (t, all) => t.replace(/ಓಂ [^.!?।"“”\n]*(ನಮಃ|ಾಯ|ಸ್ವಃ|ಹೇ)(?=[\s.!?।"“”]|$)/g, 'ಓಂ').replace(/(\S+) (ಮಂತ್ರ(?!ಿ)|ಪೂಜೆ|ದೇವಸ್ಥಾನ|ದೇವಾಲಯ|ಗುಡಿ(?!ಸ)|ವಿಗ್ರಹ|ಮೂರ್ತಿ|ಭಕ್ತ|ಧ್ಯಾನ|ಜಪ|ಹೆಸರಿ(?!ನ)|ನಾಮ|ಸಂಕ್ರಾಂತಿ)/g, (m, a, b) => { const h = holy(a, true); /* "ನಾರದ ಮಂತ್ರ ಜಪಿಸಿದನು": he says it himself; "ಶಿವನ ಮಂತ್ರ" is about Shiva */ return a === 'ಮಕರ' || (h && (a.length > h[0].length || !/^(ಮಂತ್ರ|ಪೂಜೆ|ಧ್ಯಾನ|ಜಪ)/.test(b))) ? b : m; }).replace(/(\S+) (ಮುನಿ|ಮಹರ್ಷಿ|ದೇವರು|ದೇವರ|ದೇವಿ|ದೇವ|ಸ್ವಾಮಿ|ಮಾತೆ)(\S*)/g, (m, a, b, c) => (holy(a, all) ? a + c : m));
+const roleOf = (w) => { if (NOTROLE.test(w) || NAME.test(w) || holy(w)) return null; for (const [s, k] of ROLE) if (starts(w, s)) return { k, s }; return null; };
 
 /* names used without "ಎಂಬ": common ones, ones ending in -ಅಪ್ಪ -ಅಮ್ಮ -ಅಣ್ಣ -ಅಯ್ಯ, and any word that opens a sentence about one person and comes back later */
 const MALE = 'ರಾಮು ರಾಮ ಕಿರಣ್ ರವಿ ರಾಜು ಸೋಮು ಸೋಮ ಗೋಪಾಲ ಗೋಪಿ ಕೃಷ್ಣ ಅರ್ಜುನ ಮಂಜುನಾಥ ಮಂಜು ಸುರೇಶ ರಮೇಶ ಮಹೇಶ ಗಣೇಶ ದಿನೇಶ ಮೋಹನ ಸಚಿನ್ ಬಸವ ಶಿವು ಚಂದ್ರು ನಾಗರಾಜ ಅಜಯ ವಿನಯ ಭೀಮ ತಿಮ್ಮ ಚಿಂಟು ಪುಟ್ಟಣ್ಣ'.split(' '), GIRLS = 'ಸೀತ ಗೀತಾ ಲಕ್ಷ್ಮಿ ರಾಧ ಗೌರಿ ಲತಾ ಸರಸ್ವತಿ ಪಾರ್ವತಿ ಮೀರಾ ಪೂಜಾ ಕವಿತಾ ಸುಮಾ ಚೈತ್ರಾ ದಿವ್ಯಾ ಅನಿತಾ ಸುನಿತಾ ಮಮತಾ ರಮ್ಯಾ ನಂದಿನಿ ಭಾಗ್ಯಾ ಮಾಲಾ'.split(' ');
 const KIN = /^((?:[ಅ-ಔ]|[ಕ-ಹ](?:್[ಕ-ಹ])*[ಾ-ೌ]?ಂ?){2,}?(ಮ್ಮ|ಣ್ಣ|ಪ್ಪ|ಯ್ಯ))(?!್)/, CHILD = /(ಶಾಲೆ|ತರಗತಿ|ಆಟವಾಡ|ಆಟ ಆಡ|ಆಟಿಕೆ)/;
-const COMMON = /^(ಅವ|ಇವ|ಆತ|ಆಕೆ|ಈತ|ಈಕೆ|ನಾನು|ನೀನು|ನಮ್ಮ|ನಿಮ್ಮ|ತನ್ನ|ನನ್ನ|ನಿನ್ನ|ಆಗ|ಈಗ|ಒಂದು|ಒಬ್ಬ|ಒಮ್ಮೆ|ಇನ್ನ|ಮತ್ತ|ನಂತರ|ಬಳಿಕ|ಆದರೆ|ಕೊನೆ|ತಕ್ಷಣ|ಹೀಗೆ|ಅಂದು|ಇಂದು|ಅಲ್ಲಿ|ಇಲ್ಲಿ|ಯಾರ|ಎಲ್ಲ|ಬಡ|ದೊಡ್ಡ|ಚಿಕ್ಕ|ಪುಟ್ಟ|ಸಣ್ಣ|ಒಳ್ಳೆ|ಕೆಟ್ಟ|ಸುಂದರ|ಸೂರ್ಯ|ಚಂದ್ರ|ದೇವ|ಜೋರ|ಬೇಗ|ತುಂಬ|ಪ್ರತಿ|ಕೂಡಲೇ|ಏಕೆ|ಏನು|ಹಾಗ|ಸ್ನೇಹಿತ|ಗೆಳ)/;
-function findNames(text) {
+const COMMON = /^(ಅವ|ಇವ|ಆತ|ಆಕೆ|ಈತ|ಈಕೆ|ನಾನು|ನೀನು|ನಮ್ಮ|ನಿಮ್ಮ|ತನ್ನ|ನನ್ನ|ನಿನ್ನ|ಆಗ|ಈಗ|ಒಂದು|ಒಬ್ಬ|ಒಮ್ಮೆ|ಇನ್ನ|ಮತ್ತ|ನಂತರ|ಬಳಿಕ|ಆದರೆ|ಕೊನೆ|ತಕ್ಷಣ|ಹೀಗೆ|ಅಂದು|ಇಂದು|ಅಲ್ಲಿ|ಇಲ್ಲಿ|ಯಾರ|ಎಲ್ಲ|ಬಡ|ದೊಡ್ಡ|ಚಿಕ್ಕ|ಪುಟ್ಟ|ಸಣ್ಣ|ಒಳ್ಳೆ|ಕೆಟ್ಟ|ಸುಂದರ|ಸೂರ್ಯ|ಚಂದ್ರ|ದೇವ|ಜೋರ|ಬೇಗ|ತುಂಬ|ಪ್ರತಿ|ಕೂಡಲೇ|ಏಕೆ|ಏನು|ಹಾಗ|ಸ್ನೇಹಿತ|ಗೆಳ|ಡಿಜಿಟಲ್|ಮ್ಯಾಟ್ರಿಕ್ಸ್|ಮಾಯಾ|ಮಂತ್ರ|ಜಾದೂ)/;
+function findNames(text, all0) {
   const names = new Map(), all = split(text), said = new Set(all.filter((_, i) => /^(ಎಂಬ|ಹೆಸರಿನ)/.test(all[i + 1] || '')));
-  const add = (stem, name, f, s) => { if ([...said].some((x) => starts(x, stem)) || names.has(stem)) return; names.set(stem, { name, kind: CHILD.test(s) ? (f ? 'girl' : 'boy') : f ? 'woman' : 'man' }); };
+  const add = (stem, name, f, s, k) => { if ([...said].some((x) => starts(x, stem)) || names.has(stem)) return; names.set(stem, { name, kind: CHILD.test(s) ? (f ? 'girl' : 'boy') : f ? 'woman' : 'man' }); if (k) names.get(stem).kind = k; };
   for (const s of text.replace(/["“][^"”]*["”]/g, ' ').match(/[^.!?।\n]+/g) || []) {
     const ws = split(s), verb = ws.at(-1) || '';
     ws.forEach((w, i) => {
+      const g = holy(w, all0); if (g) return add(g[0], g[0] === 'ಸೀತ' || g[0] === 'ರಾಧ' ? g[0] + 'ೆ' : g[0], false, s, g[1]);
       if (roleOf(w)) return;
       const m = MALE.find((x) => starts(w, x)), f = GIRLS.find((x) => starts(w, x)), k = w.match(KIN);
       if (m) return add(m, m, false, s); if (f) return add(f, f === 'ಸೀತ' || f === 'ರಾಧ' ? f + 'ಾ' : f, true, s);
@@ -81,14 +95,14 @@ export function makeChar(name, kind, n) {
 }
 
 export function parseStory(text) {
-  const names = findNames(text), chars = [], alias = [], add = (name, kind) => { const c = makeChar(name, kind, chars.length); chars.push(c); return c; };
+  const gods = divine(text), names = findNames(bare(text, gods), gods), chars = [], alias = [], add = (name, kind) => { const c = makeChar(name, kind, chars.length); if (gods && /^(ಶಿವ|ಮಹಾದೇವ|ಪರಮೇಶ್ವರ|ವಿಷ್ಣು|ಮಹಾವಿಷ್ಣು|ನಾರಾಯಣ|ಶ್ರೀ?ರಾಮ|ರಾಮ|ಕೃಷ್ಣ|ಶ್ರೀಕೃಷ್ಣ|ಕಾಳಿ)$/.test(name)) c.skin = '#7fa9dc'; chars.push(c); return c; };
   const link = (stem, c) => { alias.push([stem, c.id]); alias.sort((a, b) => b[0].length - a[0].length); };
   const who = (w) => { for (const [s, id] of alias) if (starts(w, s) && !NOTROLE.test(w) && (!NAME.test(w) || NAME.test(s))) return id; return null; };
   const byName = (nm, kind) => { const got = who(nm); if (got) return got; const c = add(nm, kind || (FEMALE.test(nm) ? 'woman' : 'man')); link(nm.replace(/ಾ$/, ''), c); return c.id; };
 
   // register "X ಎಂಬ ರೈತ", then plain roles, and return the ids mentioned in order
-  const scan = (t) => {
-    const ids = [], ws = split(t), i = ws.findIndex((w) => /^(ಎಂಬ|ಹೆಸರಿನ)/.test(w));
+  const scan = (t0) => {
+    const t = bare(t0, gods), ids = [], ws = split(t), i = ws.findIndex((w) => /^(ಎಂಬ|ಹೆಸರಿನ)/.test(w));
     if (i > 0) {
       const next = ws.slice(i + 1, i + 5), r = next.map(roleOf).find(Boolean), place = find(next.slice(0, 2), PLACE);
       if (r || !place) {

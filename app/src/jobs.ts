@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Human } from './human';
 import { steam } from './scenes';
+import { isPower, LARGE, POWERS, power, powerPose, RANGED } from './powers';
 import { flat, Kit, mat, thing } from './world';
 
 type V3 = THREE.Vector3;
@@ -11,15 +12,17 @@ export const JOBS: Record<string, string> = {
   sword: 'ಕತ್ತಿ ಯುದ್ಧ', bow: 'ಬಾಣ ಬಿಡು', spear: 'ಈಟಿ ಯುದ್ಧ', punch: 'ಗುದ್ದಾಟ', cheer: 'ಜಯಘೋಷ',
   dig: 'ಗುದ್ದಲಿಯಿಂದ ಅಗೆ', chop: 'ಮರ ಕಡಿ', hammer: 'ಸುತ್ತಿಗೆ ಕೆಲಸ', sweep: 'ಕಸ ಗುಡಿಸು',
   stir: 'ಅಡುಗೆ ಮಾಡು', cut: 'ತರಕಾರಿ ಹೆಚ್ಚು', roll: 'ಚಪಾತಿ ಲಟ್ಟಿಸು', read: 'ಪುಸ್ತಕ ಓದು', drum: 'ಡೋಲು ಬಾರಿಸು', clap: 'ಚಪ್ಪಾಳೆ ತಟ್ಟು',
-  cry: 'ಅಳು', think: 'ಯೋಚಿಸು', phone: 'ಫೋನ್ ನಲ್ಲಿ ಮಾತು', salute: 'ಸೆಲ್ಯೂಟ್', afraid: 'ಭಯದಿಂದ ನಡುಗು'
+  cry: 'ಅಳು', think: 'ಯೋಚಿಸು', phone: 'ಫೋನ್ ನಲ್ಲಿ ಮಾತು', salute: 'ಸೆಲ್ಯೂಟ್', afraid: 'ಭಯದಿಂದ ನಡುಗು', ...POWERS
 };
 /** houses with a gas stove */
 const NEWHOME = ['kitchen', 'hall', 'city'];
+/** how much bigger the hands of a cartoon person of clay are */
+export const HANDS = (s: Human['spec']) => (s.toon && s.clay !== false ? 1.3 : 1);
 export const isJob = (m: string) => Object.hasOwn(JOBS, m);
 /** work that is seen best from the side, with the whole body and the tool in the picture */
-export const WHOLE = ['sword', 'bow', 'spear', 'punch', 'dig', 'chop', 'hammer', 'sweep', 'stir', 'cut', 'roll', 'drum'], TURNED = ['sword', 'bow', 'spear', 'punch', 'dig', 'chop', 'sweep'];
+export const WHOLE = ['sword', 'bow', 'spear', 'punch', 'dig', 'chop', 'hammer', 'sweep', 'stir', 'cut', 'roll', 'drum', ...RANGED, 'guard', 'charge', 'force', 'holo', 'portal', 'vanish', 'appear', 'clones', 'dodge', ...LARGE], TURNED = ['sword', 'bow', 'spear', 'punch', 'dig', 'chop', 'sweep', ...RANGED, 'force', 'holo'];
 /** people who do this look straight at each other */
-export const FIGHT = ['sword', 'bow', 'spear', 'punch'];
+export const FIGHT = ['sword', 'bow', 'spear', 'punch', ...RANGED];
 
 /* ---------- things for the hand ---------- */
 const iron = () => flat('#cfcfcc', 0.28, 0.65), dull = () => flat('#57565a', 0.5, 0.45), brass = () => flat('#c9973a', 0.3, 0.9), W = () => mat('wood', { rep: 0.5, bump: 1 }), dark = () => flat('#4a2d1b', 0.7), straw = () => flat('#c8a45a', 0.95), leather = () => flat('#5a2f1e', 0.75);
@@ -70,6 +73,7 @@ const part = (m: string, t: number) => ((t / ROUND[m]) % 1 + 1) % 1;
 const BENCH: Record<string, [number, number]> = { stir: [-1.72, 0.95], cut: [-0.86, 0.86], roll: [-0.86, 0.86], hammer: [-0.95, 0.95] };
 
 export function work(move: string, r: Rig, hold = '') {
+  if (isPower(move)) return powerPose(move, r);
   const { h, t, turn, reach, fingers, sh, L, toon } = r, both = (f: (s: string, k: number) => void) => { f('l', 1); f('r', -1); };
   /** a place from the shoulder in arm lengths: out to the side, up, forward */
   const at = (s: string, x: number, y: number, z: number) => V((s === 'l' ? 1 : -1) * (sh.x + x * L), sh.y + y * L, sh.z + z * L);
@@ -149,7 +153,8 @@ interface Gear { front: string; stand?: THREE.Group; base?: THREE.Object3D; tick
 const drop = (o?: THREE.Object3D) => { if (!o) return; o.removeFromParent(); o.traverse((q) => { if ((q as THREE.Mesh).isMesh) (q as THREE.Mesh).geometry.dispose(); }); };
 const made = (f: (k: Kit) => void) => { const k = new Kit(); f(k); return k.done(false); };
 /** shows the bench and the tool of a move; `s` stands where the person stands and turns with them. Returns whether anything is there */
-export function equip(m: Human, s: THREE.Group, move: string, t: number, hold = '', place = ''): boolean {
+export function equip(m: Human, s: THREE.Group, move: string, t: number, hold = '', place = '', to?: V3, since?: number): boolean { const x = tools(m, s, move, t, hold, place); power(m, s, move, t, to, since); return x; }
+function tools(m: Human, s: THREE.Group, move: string, t: number, hold: string, place: string): boolean {
   const g: Gear = (s.userData.gear ||= { front: '', tool: '', ticks: [] }), front = move === 'stir' && NEWHOME.includes(place) ? 'gas' : Object.hasOwn(FRONT, move) ? move : '', tool = toolOf(move, hold), R = m.rest, L = R.lowerarm_l.distanceTo(R.upperarm_l) + R.hand_l.distanceTo(R.lowerarm_l), S = L / 0.52, sh = R.upperarm_l;
   if (g.front !== front) { drop(g.stand); g.stand = g.base = undefined; g.ticks = []; g.front = front; if (front) { const f = FRONT[front], o = g.stand = new THREE.Group(), top = f.top(); top.name = 'top'; o.add(top); if (f.base) o.add((g.base = f.base())); o.traverse((q) => { if (q.userData.tick) g.ticks.push(q.userData.tick); }); s.add(o); } }
   if (g.stand) { const b = BENCH[move], y = b ? sh.y + b[0] * L - m.floor : 0; g.stand.scale.setScalar(S); g.stand.position.set(0, 0, sh.z + (b ? b[1] : front === 'chop' ? 1.55 : 1.45) * L); g.stand.getObjectByName('top')!.position.y = y / S; if (g.base) g.base.scale.y = max(0.05, y / S - 0.02); g.ticks.forEach((f) => f(t)); if (front === 'dig') g.stand.position.z = sh.z + (m.spec.toon ? 1.85 : 2) * L; }
@@ -157,14 +162,14 @@ export function equip(m: Human, s: THREE.Group, move: string, t: number, hold = 
   if (!g.r) return !!g.stand;
   m.root.updateMatrixWorld(true); s.updateWorldMatrix(true, false); const fit = TOOLS[tool].fit, k = fit === 'pole' ? stretch(tool, !!m.spec.toon) : m.spec.toon ? 1.12 : 1, sz = S * k, inv = s.getWorldQuaternion(new THREE.Quaternion()).invert(), at = (b: string) => s.worldToLocal(m.bones[b].getWorldPosition(V())), q = new THREE.Quaternion(), bone = (b: string, v: V3) => v.clone().applyQuaternion(m.bones[b].getWorldQuaternion(q)).applyQuaternion(inv);
   /** middle of the fist, where the tool points and where the knuckles look */
-  const hand = (w: 'l' | 'r') => { const h = 'hand_' + w, f0 = R['middle_01_' + w].clone().sub(R[h]).normalize(), u0 = R['index_01_' + w].clone().sub(R['pinky_01_' + w]), up0 = u0.addScaledVector(f0, -u0.dot(f0)).normalize(), p0 = w === 'r' ? f0.clone().cross(up0) : up0.clone().cross(f0), f = bone(h, f0), up = bone(h, up0), palm = bone(h, p0).negate(); return { f, up, palm, at: at('middle_01_' + w).addScaledVector(palm, (m.spec.toon ? 0.028 : 0.03) * sz).addScaledVector(f, (m.spec.toon ? 0.012 : -0.012) * sz) }; };
+  const hand = (w: 'l' | 'r') => { const h = 'hand_' + w, f0 = R['middle_01_' + w].clone().sub(R[h]).normalize(), u0 = R['index_01_' + w].clone().sub(R['pinky_01_' + w]), up0 = u0.addScaledVector(f0, -u0.dot(f0)).normalize(), p0 = w === 'r' ? f0.clone().cross(up0) : up0.clone().cross(f0), f = bone(h, f0), up = bone(h, up0), palm = bone(h, p0).negate(); return { f, up, palm, at: at('middle_01_' + w).addScaledVector(palm, (m.spec.toon ? 0.028 * HANDS(m.spec) : 0.03) * sz).addScaledVector(f, (m.spec.toon ? 0.012 * HANDS(m.spec) : -0.012) * sz) }; };
   const set = (o: THREE.Object3D, p: V3, up: V3, f: V3) => { up = up.clone().normalize(); const z = f.clone().addScaledVector(up, -f.dot(up)).normalize(); o.position.copy(p); o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(up.clone().cross(z), up, z)); o.scale.setScalar(sz); }, r = hand('r'), l = hand('l'), busy = isJob(move);
   if (g.l) { const f = V(0, 0.05, 1); set(g.l, busy ? l.at.clone().add(V(0, 0, 0.05 * sz)) : l.at.clone().add(V(0.05 * sz, 0, 0)), Y, busy ? f : V(1, 0, 0.15)); }
   if (fit === 'pole' && busy && move !== 'cheer') { const a = move === 'spear' ? l.at.clone().sub(r.at) : r.at.clone().sub(l.at); set(g.r, r.at, a, move === 'spear' ? Y : r.f); }
   else if (fit === 'fist' || fit === 'pole') set(g.r, r.at, busy ? r.up : r.up.clone().lerp(Y, 0.6), r.f);
   else if (fit === 'down') set(g.r, r.at, busy ? r.up.clone().negate() : r.up, r.f);
   else if (fit === 'flat') { const p = l.at.clone().add(r.at).multiplyScalar(0.5); if (busy) p.y = sh.y - m.floor + BENCH.roll[0] * L + 0.062 * sz; else p.copy(r.at); g.r.position.copy(p); g.r.rotation.set(busy ? sin(t * 4.2) * 2.5 : 0, 0, busy ? 0 : PI / 2); g.r.scale.setScalar(sz); }
-  else if (fit === 'book') { g.r.position.copy(l.at.clone().add(r.at).multiplyScalar(0.5)).add(V(0, (m.spec.toon ? 0.045 : 0.015) * sz, 0.02 * sz)); g.r.rotation.set(0.62, 0, 0); g.r.scale.setScalar(sz); }
+  else if (fit === 'book') { g.r.position.copy(l.at.clone().add(r.at).multiplyScalar(0.5)).add(V(0, (m.spec.toon ? (HANDS(m.spec) > 1 ? 0.1 : 0.045) : 0.015) * sz, 0.02 * sz)); g.r.rotation.set(0.62, 0, 0); g.r.scale.setScalar(sz); }
   else if (fit === 'belly') { const b = at('spine_01'); g.r.position.set(b.x, b.y + 0.02 * S, sh.z + (m.spec.toon ? 0.34 : 0.31) * S); g.r.rotation.set(0, 0, 0.1); g.r.scale.setScalar(S); }
   else if (fit === 'head') { const p = s.worldToLocal(headTop(m)); g.r.position.copy(p).add(V(0, (m.spec.toon ? 0.03 : -0.012) * S, 0)); g.r.quaternion.copy(m.bones.head.getWorldQuaternion(q)).premultiply(inv).slerp(new THREE.Quaternion(), 0.6); g.r.scale.setScalar(S * (m.spec.toon ? 1.75 : 1)); }
   else { // the bow is in the left hand; the string follows the right one

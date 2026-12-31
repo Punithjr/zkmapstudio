@@ -29,6 +29,27 @@ AI video ಮಾಡಲು (GPU ಬೇಕು: Colab, Kaggle ಅಥವಾ ಸ್ವ
 ## Film Studio
 ಮೊದಲು `film-studio/` ನಲ್ಲಿ ಬೇರೆ page ಆಗಿತ್ತು. ಈಗ ಈ studio ಜೊತೆ ಸೇರಿದೆ. ಹಳೆಯ link ಇಲ್ಲಿಗೆ ಬರುತ್ತದೆ, ಹಳೆಯ ಕಥೆ Projects ನಲ್ಲಿ ಸಿಗುತ್ತದೆ.
 
+## Super power ಮತ್ತು technology (`app/src/powers.ts`, `app/src/tech.ts`)
+
+- **ಶಕ್ತಿಗಳು**: ಆಕಾಶದಲ್ಲಿ ಹಾರಾಟ, ಮಿಂಚಿನ ವೇಗದ ಓಟ, ಕೈಯಿಂದ ಬೆಂಕಿ ಮತ್ತು ಮಿಂಚು, ರಕ್ಷಾ ಕವಚ, ಶಕ್ತಿ ಪಡೆಯುವುದು, ಮನಸ್ಸಿನಿಂದ ಎತ್ತುವುದು, ಲೇಸರ್, ಹಾಲೊಗ್ರಾಮ್. ಮೂರೂ ರೂಪದ ಪಾತ್ರಗಳಿಗೆ ಕೆಲಸ ಮಾಡುತ್ತವೆ, ಶಬ್ದವೂ ಇದೆ.
+- **ಕಥೆಯಿಂದ ತಾನಾಗಿ**: "ಆಕಾಶದಲ್ಲಿ ಹಾರಿದನು", "ಬೆಂಕಿ ಎಸೆದನು", "ಮಿಂಚು ಬಿಟ್ಟನು", "ರಕ್ಷಾ ಕವಚ", "ಲೇಸರ್", "ಮಿಂಚಿನ ವೇಗ" (ಪದಗಳು `told.ts` ನಲ್ಲಿ). ಸಾಲಿನಲ್ಲಿ ಹೆಸರಿರುವ ಇನ್ನೊಂದು ಪಾತ್ರದ ಮೇಲೆ ಗುರಿ ಇಡುತ್ತದೆ; ಕೈಯಿಂದಲೂ ಆರಿಸಬಹುದು.
+- **ಪಾತ್ರಗಳು**: ಸೂಪರ್ ಹೀರೋ (ಗಂಡು, ಹೆಣ್ಣು), ರೋಬೋಟ್, ವಿಜ್ಞಾನಿ. Character Studio ದಲ್ಲಿ cape ಮತ್ತು jet pack.
+- **ಜಾಗ ಮತ್ತು ವಸ್ತು**: Technology ಲ್ಯಾಬ್, ರೋಬೋಟ್, ಡ್ರೋನ್, ಹಾಲೊಗ್ರಾಮ್ ಪರದೆ, ಸರ್ವರ್, ಲ್ಯಾಪ್‌ಟಾಪ್.
+
+## ಪುರಾಣ (`app/src/gods.ts`, `myth.ts`, `emblem.ts`, `siddhi.ts`, `realms.ts`)
+
+- **ದೇವರು ಮತ್ತು ಇತರರು** (43 ರೂಪ): ಗಣೇಶ, ಶಿವ, ವಿಷ್ಣು, ಬ್ರಹ್ಮ, ರಾಮ, ಸೀತೆ, ಕೃಷ್ಣ, ಹನುಮಂತ, ಸುಬ್ರಹ್ಮಣ್ಯ, ಲಕ್ಷ್ಮಿ, ಸರಸ್ವತಿ, ಪಾರ್ವತಿ, ದುರ್ಗೆ, ಕಾಳಿ, ನರಸಿಂಹ, ಅಯ್ಯಪ್ಪ, ಇಂದ್ರ, ಯಮ, ನಾರದ, ರಾವಣ, ಮಹಿಷಾಸುರ, ಅಪ್ಸರೆ, ಗಂಧರ್ವ, ಯಕ್ಷ. ಯಾರು ಏನು ಹಿಡಿದಿದ್ದಾರೆ ಎಂಬುದು `gods.ts` ನಲ್ಲಿ, ಆಕಾರ `myth.ts` ನಲ್ಲಿ.
+- **ಸಿದ್ಧಿಗಳು**: ಅಣಿಮಾ, ಮಹಿಮಾ, ಗರಿಮಾ, ಲಘಿಮಾ, ಪ್ರಾಪ್ತಿ, ಪ್ರಾಕಾಮ್ಯ, ಈಶಿತ್ವ, ವಶಿತ್ವ. ಜೊತೆಗೆ ಮಂತ್ರ ಜಪ (ಕಥೆಯ ದೇವರಿಗೆ ತಕ್ಕ ಮಂತ್ರ ಸುತ್ತ ತಿರುಗುತ್ತದೆ), ತಪಸ್ಸು, ಆಶೀರ್ವಾದ, ಕೊಳಲು, ತಾಂಡವ, ಸುದರ್ಶನ ಚಕ್ರ, ತ್ರಿಶೂಲ, ಮೂರನೇ ಕಣ್ಣು.
+- **ಪ್ರಾಣಿಗಳು** (`beast.ts`): ಕುದುರೆ, ಜಿಂಕೆ, ಕೋಣ, ಹಂದಿ, ಹದ್ದು, ನವಿಲು, ಹಂಸ, ಹಾವು, ಮೊಸಳೆ. ವಿಚಿತ್ರ ಪ್ರಾಣಿಗಳು: ನಂದಿ, ಕಾಮಧೇನು, ಐರಾವತ, ಉಚ್ಚೈಃಶ್ರವಸ್, ಶರಭ, ಯಾಳಿ, ಗಂಡಭೇರುಂಡ, ಗರುಡ, ಆದಿಶೇಷ, ಮಕರ.
+- **ಸ್ಥಳಗಳು**: ಕೈಲಾಸ, ಸ್ವರ್ಗ, ಪಾತಾಳ, ಋಷಿ ಆಶ್ರಮ. **ವಸ್ತುಗಳು**: ಶಿವಲಿಂಗ, ತ್ರಿಶೂಲ, ಯಜ್ಞಕುಂಡ, ಕಲ್ಪವೃಕ್ಷ, ರಥ, ಅಮೃತ ಕಲಶ, ಪುಷ್ಪಕ ವಿಮಾನ, ಗಂಟೆ, ತಾವರೆ ಪೀಠ.
+- **ಹೆಸರು**: ಕಥೆ ಪುರಾಣದ್ದಾದಾಗ ಮಾತ್ರ ರಾಮ, ಲಕ್ಷ್ಮಿ, ಕೃಷ್ಣ ದೇವರ ರೂಪದಲ್ಲಿ ಬರುತ್ತಾರೆ. "ರಾಮ ಎಂಬ ರೈತ" ಸಾಮಾನ್ಯ ವ್ಯಕ್ತಿಯಾಗಿಯೇ ಇರುತ್ತಾನೆ.
+
+## ಮಾಯಾವಿ ಶಕ್ತಿಗಳು ಮತ್ತು ಡಿಜಿಟಲ್ ಲೋಕ (`app/src/powers.ts`, `app/src/digital.ts`)
+
+- **ಮಾಯೆ**: ಮಂತ್ರ ಪ್ರಯೋಗ, ಮಂಜಿನ ಶಕ್ತಿ, ಗುಣಪಡಿಸುವ ಬೆಳಕು, ಮಾಯಾ ದ್ವಾರ, ಮಾಯವಾಗುವುದು, ಪ್ರತ್ಯಕ್ಷವಾಗುವುದು, ಅನೇಕ ರೂಪ. ಮಾಯವಾದ ಪಾತ್ರ ಮತ್ತೆ ಮಾತನಾಡುವವರೆಗೆ ಅಥವಾ ಏನಾದರೂ ಮಾಡುವವರೆಗೆ ಕಾಣುವುದಿಲ್ಲ.
+- **ಡಿಜಿಟಲ್ ಲೋಕ**: ಕನ್ನಡ ಅಕ್ಷರಗಳ code ಮಳೆ, slow motion ನಲ್ಲಿ ಗುಂಡು ತಪ್ಪಿಸುವುದು, ಹಸಿರು ಬಣ್ಣ.
+- **ಪಾತ್ರಗಳು**: ಮಾಯಾವಿ, ಮಾಯಾವಿನಿ, ಡಿಜಿಟಲ್ ಯೋಧ (ಕಪ್ಪು ಕನ್ನಡಕ). ಕಥೆಯ ಪದಗಳು `told.ts` ನಲ್ಲಿ, ಮಾದರಿ ಕಥೆಗಳು `genres.ts` ನಲ್ಲಿ.
+
 ## ಚಿತ್ರದ ಬಾಯಿ ಚಲನೆ (`js/face.js`)
 ಮುಖ ಗುರುತಿಸಲು `lib/face-api.js` ಮತ್ತು `lib/face-data.js` (@vladmandic/face-api 1.7.15, MIT, `lib/face-api-LICENSE.txt`). ಚಿತ್ರ ಯಾವ server ಗೂ ಹೋಗುವುದಿಲ್ಲ. ತುಟಿ, ಹಲ್ಲು, ನಾಲಿಗೆಯ ವಿಧಾನ Film-and-video-studio- ದ `mouth.mjs` ನಿಂದ.
 
@@ -70,7 +91,9 @@ npm run build
 
 Every person can be a cartoon figure (big head, big eyes, short soft body) or a lifelike one: `spec.toon`. The cartoon is grown by code from the same choices (age, clothes, hair, jewellery) and needs no files. Its bones have the names of the lifelike body, so `pose()`, looks and speech work for both. New people and new films start as cartoon; people and films saved earlier stay lifelike until the user changes them.
 
-`spec.clay` gives the cartoon matte clay skin, combed hair, woven cloth, leather shoes, glassy eyes and bigger hands. The ready character "ಉದ್ಯಮಿ" uses it.
+Cartoon people are of clay: matte skin, combed hair, woven cloth, leather shoes, glassy eyes and bigger hands. `spec.clay: false` (the checkbox in Character Studio) gives the plain figure.
+
+People made for a story have Indian faces, skin tones and builds (`INDIAN` in `app/src/people.ts`), and women can wear jasmine in the hair (`flowers`). Outdoor places have green hills with trees and granite domes around them (`ghats` in `app/src/world.ts`).
 
 ### A studio picture with Blender (`tools/blender/portrait.py`)
 

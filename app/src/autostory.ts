@@ -296,7 +296,7 @@ export function autoStory(kind = ''): { text: string; kind: string } {
 /* ---------- 2: from the person's details ---------- */
 export const ROLES: Record<string, [string, 'm' | 'f' | 'n']> = {
   man: ['ಗಂಡಸು', 'm'], woman: ['ಮಹಿಳೆ', 'f'], youth: ['ಯುವಕ', 'm'], miss: ['ಯುವತಿ', 'f'], boy: ['ಹುಡುಗ', 'm'], girl: ['ಹುಡುಗಿ', 'f'], grandpa: ['ಅಜ್ಜ', 'm'], grandma: ['ಅಜ್ಜಿ', 'f'], farmer: ['ರೈತ', 'm'], king: ['ರಾಜ', 'm'], queen: ['ರಾಣಿ', 'f'], soldier: ['ಸೈನಿಕ', 'm'], police: ['ಪೊಲೀಸ್', 'm'], thief: ['ಕಳ್ಳ', 'm'], teacher: ['ಶಿಕ್ಷಕ', 'm'], teacherF: ['ಶಿಕ್ಷಕಿ', 'f'], doctor: ['ವೈದ್ಯ', 'm'], sage: ['ಗುರು', 'm'], merchant: ['ವ್ಯಾಪಾರಿ', 'm'], business: ['ಉದ್ಯಮಿ', 'm'], demon: ['ರಾಕ್ಷಸ', 'm'],
-  lion: ['ಸಿಂಹ', 'n'], tiger: ['ಹುಲಿ', 'n'], elephant: ['ಆನೆ', 'n'], bear: ['ಕರಡಿ', 'n'], fox: ['ನರಿ', 'n'], monkey: ['ಕೋತಿ', 'n'], rabbit: ['ಮೊಲ', 'n'], dog: ['ನಾಯಿ', 'n'], cat: ['ಬೆಕ್ಕು', 'n'], cow: ['ಹಸು', 'n'], mouse: ['ಇಲಿ', 'n'], turtle: ['ಆಮೆ', 'n'], crow: ['ಕಾಗೆ', 'n'], parrot: ['ಗಿಳಿ', 'n']
+  lion: ['ಸಿಂಹ', 'n'], tiger: ['ಹುಲಿ', 'n'], elephant: ['ಆನೆ', 'n'], bear: ['ಕರಡಿ', 'n'], fox: ['ನರಿ', 'n'], monkey: ['ಕೋತಿ', 'n'], rabbit: ['ಮೊಲ', 'n'], dog: ['ನಾಯಿ', 'n'], cat: ['ಬೆಕ್ಕು', 'n'], cow: ['ಹಸು', 'n'], mouse: ['ಇಲಿ', 'n'], turtle: ['ಆಮೆ', 'n'], crow: ['ಕಾಗೆ', 'n'], parrot: ['ಗಿಳಿ', 'n'], horse: ['ಕುದುರೆ', 'n'], deer: ['ಜಿಂಕೆ', 'n'], buffalo: ['ಕೋಣ', 'n'], boar: ['ಹಂದಿ', 'n'], eagle: ['ಹದ್ದು', 'n'], peacock: ['ನವಿಲು', 'n'], swan: ['ಹಂಸ', 'n'], snake: ['ಹಾವು', 'n'], crocodile: ['ಮೊಸಳೆ', 'n']
 };
 /** the place, and the words that open the story there */
 export const WHERE: Record<string, [string, string]> = {

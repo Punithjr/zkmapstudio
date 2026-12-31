@@ -3,6 +3,33 @@
 export interface Told { move?: string; hold?: string; /** everybody named does it */ all?: boolean }
 /** words of the story and the move they ask for; the first that fits counts */
 const DO: [string, RegExp][] = [
+  ['anima', /ಅಣಿಮಾ|(ಸೂಕ್ಷ್ಮ|ಚಿಕ್ಕ|ಸಣ್ಣ|ಪುಟ್ಟ) ?ರೂಪ\S* ?(ತಾಳಿ|ತಳೆದ|ಪಡೆದ|ಧರಿಸಿ)|ಚಿಕ್ಕ(ವನಾದ|ವಳಾದ|ದಾಗಿ ಬದಲಾ)|\b(shrank|shrinks|became tiny)\b/i],
+  ['mahima', /ಮಹಿಮಾ ?ಸಿದ್ಧಿ|(ಬೃಹತ್|ವಿರಾಟ್|ವಿಶ್ವ|ದೊಡ್ಡ|ಬೃಹದಾಕಾರದ) ?ರೂಪ\S* ?(\S+ )?(ತಾಳಿ|ತಳೆದ|ಪಡೆದ|ಧರಿಸಿ|ತೋರಿಸಿ)|ಬೆಟ್ಟದಷ್ಟು (ದೊಡ್ಡ|ಎತ್ತರ|ಬೆಳೆ)|grew (into a )?(giant|huge|gigantic)/i],
+  ['garima', /ಗರಿಮಾ|(ಬೆಟ್ಟ|ಪರ್ವತ|ಬಂಡೆ)ದಷ್ಟು ಭಾರ|became (as )?heavy/i], ['laghima', /ಲಘಿಮಾ|ಹಗುರವಾಗಿ ತೇಲಿ|(ನೆಲದಿಂದ|ಗಾಳಿಯಲ್ಲಿ) (ಮೇಲಕ್ಕೆ |ಮೇಲೆ )?ತೇಲಿ|levitat/i],
+  ['prapti', /ಪ್ರಾಪ್ತಿ ?ಸಿದ್ಧಿ|ಕೈಗೆ ತಾನಾಗಿ ಬಂ/i], ['prakamya', /ಪ್ರಾಕಾಮ್ಯ|ಇಚ್ಛಾ ?ಸಿದ್ಧಿ/i], ['ishitva', /ಈಶಿತ್ವ|ಪಂಚ ?ಭೂತ|five elements/i], ['vashitva', /ವಶಿತ್ವ|ವಶೀಕರಣ|hypnoti[sz]/i],
+  ['eyefire', /ಮೂರನೇ ?ಕಣ್ಣ\S* ?(\S+ ){0,2}(ತೆರೆ|ತೆಗೆ|ಬಿಟ್ಟ)|third eye/i], ['tandava', /ತಾಂಡವ|\btandava?\b/i],
+  ['chakra', /ಸುದರ್ಶನ ?(ಚಕ್ರ)?|ಚಕ್ರ(ವನ್ನು)? ?(\S+ ){0,2}(ಬಿಟ್ಟ|ಎಸೆದ|ಪ್ರಯೋಗಿಸಿ)|\b(discus|sudarshana)\b/i], ['trishul', /ತ್ರಿಶೂಲ\S* ?(\S+ ){0,2}(ಬಿಟ್ಟ|ಎಸೆದ|ಪ್ರಯೋಗಿಸಿ|ಬೀಸಿ)|(threw|hurled) (\w+ )?trident/i],
+  ['flute', /ಕೊಳಲ\S* ?(\S+ ){0,2}(ನುಡಿಸ|ಊದ|ಬಾರಿಸ)|ಮುರಳಿ ?(ನುಡಿಸ|ಊದ)|play(s|ed|ing) (\w+ )?flute/i],
+  ['tapas', /ತಪಸ್ಸ\S* ?(\S+ ){0,2}(ಮಾಡಿ|ಮಾಡು|ಕುಳಿತ|ಆಚರಿಸ|ಆರಂಭ|ಶುರು)|ಧ್ಯಾನ(ದಲ್ಲಿ|ಕ್ಕೆ|ವನ್ನು)? ?(ಮಾಡಿ|ಮಾಡು|ಕುಳಿತ|ಮಗ್ನ|ಮುಳುಗಿ)|\bmeditat(e|es|ed|ing)\b/i],
+  ['mantra', /^\s*ಓಂ(\s|$)|(ಮಂತ್ರ(?!ಿ)|ಜಪ)\S* ?(\S+ ){0,2}(ಜಪಿಸಿ|ಜಪಿಸು|ಪಠಿಸಿ|ಪಠಿಸು|ಹೇಳಿದ|ಹೇಳುತ್ತ|ಉಚ್ಚರಿಸಿ)|ಜಪ ?ಮಾಡಿ|ಶ್ಲೋಕ\S* ?(ಹೇಳಿದ|ಪಠಿಸಿ)|\bchant(s|ed|ing)?\b/i],
+  ['bless', /ಆಶೀರ್ವದಿಸಿ|ಆಶೀರ್ವಾದ ?(ಮಾಡಿ|ಕೊಟ್ಟ|ನೀಡಿದ)|ಹರಸಿದ|ಅಭಯ ?(ಕೊಟ್ಟ|ನೀಡಿದ)|ವರ(ವನ್ನು)? ?(ಕೊಟ್ಟ|ನೀಡಿದ|ದಯಪಾಲಿಸಿ)|\bblessed\b|granted (\w+ ){0,2}(boon|wish)/i],
+  ['dodge', /(ಗುಂಡು|ಗುಂಡಿನ|ಗುಂಡುಗಳ|ಬಾಣ)\S* ?(\S+ ){0,2}ತಪ್ಪಿಸಿ|ಸ್ಲೋ ?ಮೋಷನ್|slow ?motion|bullet ?time|\bdodg(e|es|ed|ing) (\w+ ){0,3}(bullets?|shots?|arrows?)\b/i],
+  ['vanish', /ಮಾಯವಾದ(ನು|ಳು|ರು)|ಮಾಯವಾಗಿ ಹೋದ|ಅದೃಶ್ಯ(ನಾದ|ಳಾದ|ರಾದ|ವಾದನು|ವಾದಳು)|\b(he|she|wizard|witch|magician|sorcerer|sorceress|ghost) (vanished|vanishes|disappeared|disappears|turned invisible)\b/i],
+  ['appear', /ಪ್ರತ್ಯಕ್ಷ(ನಾದ|ಳಾದ|ರಾದ|ವಾದನು|ವಾದಳು)|appeared (from|out of) (nowhere|thin air|smoke)/i],
+  ['clones', /(ಅನೇಕ|ಹಲವು|ಹಲವಾರು|ಐದು|ನಾಲ್ಕು|ಹತ್ತು|ನೂರು|ನೂರಾರು) ?ರೂಪ\S* ?(ತಾಳಿ|ತಳೆದ|ಪಡೆದ|ಧರಿಸಿ|ಆದ)|copies of (himself|herself)|multipl(ied|ies) (himself|herself)/i],
+  ['portal', /ಮಾಯಾ? ?(ದ್ವಾರ|ಬಾಗಿಲು)|\bportal\b/i],
+  ['heal', /(ಮಂತ್ರ(?!ಿ)|ಮಾಯಾ?|ಶಕ್ತಿ|ಬೆಳಕಿ)\S* (\S+ ){0,3}(ಗುಣಪಡಿಸಿ|ವಾಸಿ ?ಮಾಡಿ|ಗುಣ ?ಮಾಡಿ)|healing (light|magic|spell)|healed (\w+ ){1,3}with (\w+ )?(magic|light|spell)/i],
+  ['ice', /ಮಂಜಿನ ?(ಶಕ್ತಿ|ಬಾಣ|ಚೆಂಡು|ಕಿರಣ)|(ಹಿಮ|ಮಂಜು|ಮಂಜನ್ನು)\S* ?(\S+ ){0,1}(ಎಸೆದ|ಬಿಟ್ಟ|ಚಿಮ್ಮಿಸಿ)|ಹೆಪ್ಪುಗಟ್ಟಿಸಿ|\b(froze|freezes) (him|her|the (giant|demon|monster|enemy))\b|\bice (blast|ball|spell|magic)\b/i],
+  ['spell', /ಮಂತ್ರ(?!ಿ)\S* ?(\S+ ){0,2}(ಹಾಕಿದ|ಪ್ರಯೋಗಿಸಿ|ಬಿಟ್ಟ|ಎಸೆದ|ಬೀಸಿ)|ಜಾದೂ ಮಾಡಿ|(ಮಾಯಾ?|ಮಾಯದ) ?(ಶಕ್ತಿ|ಕಿರಣ)\S* ?(\S+ ){0,1}(ಎಸೆದ|ಬಿಟ್ಟ|ಪ್ರಯೋಗಿಸಿ|ಬಳಸಿ)|\bcasts? (a |the |his |her )?(\w+ )?spell\b|\bused (\w+ )?magic\b/i],
+  ['laser', /ಲೇಸರ್|\blasers?\b/i],
+  ['blaze', /ಬೆಂಕಿ(ಯನ್ನು|ಯ ಚೆಂಡು|ಚೆಂಡು|ಯುಂಡೆ)?\S* ?(\S+ ){0,2}(ಎಸೆ|ಉಗುಳ|ಹಾರಿಸ|ಬಿಟ್ಟ|ಸುರಿಸ|ಚಿಮ್ಮಿಸ)|\bfire ?balls?\b|\b(threw|throws|shot|shoots|hurled) fire\b/i],
+  ['bolt', /ಮಿಂಚ(ು|ನ್ನು|ಿನ ಶಕ್ತಿ)\S* ?(\S+ ){0,2}(ಬಿಟ್ಟ|ಬಿಡು|ಎಸೆದ|ಹಾರಿಸ|ಚಿಮ್ಮಿಸ)|\b(threw|throws|shot|shoots|hurled) lightning\b/i],
+  ['guard', /ರಕ್ಷಾ ?ಕವಚ|ಶಕ್ತಿ ?ಕವಚ|\bforce ?field\b|energy shield/i],
+  ['charge', /ಶಕ್ತಿ(ಯನ್ನು)? ?(ಪಡೆದ|ಪಡೆಯು|ಒಟ್ಟುಗೂಡಿಸ|ತುಂಬಿಕೊಂಡ)|ಶಕ್ತಿ (ಬಂತು|ಬಂದಿತು|ಸಿಕ್ಕಿತು)|power(ed)? up|gained (his |her |the |super )*powers?/i],
+  ['force', /ಮನಸ್ಸಿನ ?ಶಕ್ತಿ|ಮನಸ್ಸಿನಿಂದ\S* .{0,20}ಎತ್ತಿ|telekinesis|with (his|her|the) mind/i],
+  ['dash', /ಮಿಂಚಿನ ?(ವೇಗ|ಓಟ|ಹಾಗೆ ಓಡ|ಂತೆ ಓಡ)|ಮಿಂಚಿನಂತೆ ಓಡ|super ?speed|lightning speed/i],
+  ['soar', /ಆಕಾಶ(ಕ್ಕೆ|ದಲ್ಲಿ|ದೆಡೆಗೆ|ದ ಕಡೆಗೆ)? ?(\S+ ){0,2}(ಹಾರಿ|ಹಾರು|ನೆಗೆದ)|ಗಾಳಿಯಲ್ಲಿ (ತೇಲ|ಹಾರಿ|ಹಾರು)|\b(flew|flies|flying|soared) (\w+ ){0,3}(sky|air|away|up)\b/i],
+  ['holo', /ಹಾಲೊ?ೋ?ಗ್ರಾ(ಮ್|ಂ)|\bholograms?\b/i],
   ['tickle', /ಕಚಗುಳಿ|ಕಚಕುಳಿ|\btickl(e|es|ed|ing)\b/i],
   ['hug', /ಅಪ್ಪಿ(ಕೊ|ದ|\s)|ತಬ್ಬಿ(ಕೊ|ದ)|ಅಪ್ಪುಗೆ|ಆಲಿಂಗ|ಮುದ್ದಾಡಿ|\bhug(s|ged|ging)?\b|\bembrac(e|es|ed|ing)\b/i],
   ['lift', /(ಮಗು|ಮಗಳ|ಮಗನ|ಕಂದ|ಹುಡುಗ|\S(ನನ್ನು|ಳನ್ನು)(?=\s))\S*( \S+)? ಎತ್ತಿ(ಕೊ|ದ|\s)|\b(lift|lifts|lifted|pick|picks|picked) (up )?(the |her |his )?(child|baby|boy|girl|son|daughter|toddler)\b/i],
@@ -37,13 +64,18 @@ const CARRY: [string, RegExp][] = [
 ];
 /** said of something that did not happen */
 const NOT = /(ಮಾಡಲಿಲ್ಲ|ಮಾಡುವುದಿಲ್ಲ|ಮಾಡಬಾರದು|ಬೇಡ ಎಂ|ನಿಲ್ಲಿಸಿದ|ನಿಂತಿತು|did not|didn't|never|stopped)/i;
+/** other things that fly */
+const THINGS = /ಗಾಳಿಪಟ|ವಿಮಾನ|ಹಕ್ಕಿ|ಪಕ್ಷಿ|ಡ್ರೋನ್|ಹಾರಿತು|ಹಾರಿದವು|\b(kite|plane|birds?|drone|balloon)\b/i;
 export function toldOf(text: string): Told {
-  if (NOT.test(text)) return {}; const found = DO.find(([, r]) => r.test(text))?.[0], move = /^(lift|tickle|hug)$/.test(found || '') && /ಲಿಲ್ಲ|ವುದಿಲ್ಲ|ಬಾರದು/.test(text) ? undefined : found, hold = CARRY.find(([, r]) => r.test(text))?.[0];
+  if (NOT.test(text)) return {}; const found = DO.find(([m, r]) => r.test(text) && !(m === 'soar' && THINGS.test(text)))?.[0], move = /^(lift|tickle|hug)$/.test(found || '') && /ಲಿಲ್ಲ|ವುದಿಲ್ಲ|ಬಾರದು/.test(text) ? undefined : found, hold = CARRY.find(([, r]) => r.test(text))?.[0];
   return { move, hold: hold === 'shield' || !move ? hold : move === 'cheer' ? 'sword' : undefined, all: move === 'sword' || move === 'punch' || (/^(cheer|bow|spear|clap|eat|dig|stir)$/.test(move || '') && /ರು[\s.!।]*$|\b(they|all|everyone|both)\b/i.test(text)) };
 }
 
 /** words that name the new places */
 export const PLACE_WORDS: [string, RegExp][] = [
+  ['kailasa', /ಕೈಲಾಸ|\bkailash?a?\b/i], ['heaven', /ವೈಕುಂಠ|ಸ್ವರ್ಗ|ದೇವಲೋಕ|ಇಂದ್ರಲೋಕ|ಅಮರಾವತಿ|ಬ್ರಹ್ಮಲೋಕ|\bheavens?\b|vaikunta/i], ['patala', /ಪಾತಾಳ|ನಾಗಲೋಕ|\bpatala\b|nagaloka/i], ['ashrama', /ಆಶ್ರಮ|ಗುರುಕುಲ|\bashram|hermitage/i],
+  ['digital', /ಡಿಜಿಟಲ್ ?(ಲೋಕ|ಜಗತ್ತ|ಪ್ರಪಂಚ)|ಮ್ಯಾಟ್ರಿಕ್ಸ್|(ಕೋಡ್|code) ?(ಲೋಕ|ಮಳೆ)|\bthe matrix\b|digital world|cyber ?(space|world)/i],
+  ['lab', /ಲ್ಯಾಬ್|ಪ್ರಯೋಗಾಲಯ|ಪ್ರಯೋಗ ?ಶಾಲೆ|\blab(oratory)?\b/i],
   ['battle', /ಯುದ್[ಧದ] ?ಭೂಮಿ|ರಣರಂಗ|ರಣಭೂಮಿ|ಯುದ್[ಧದ] ?ರಂಗ|battle ?(field|ground)/i], ['fort', /ಕೋಟೆ|\bfort(ress)?\b/i],
   ['wedding', /ಮದುವೆ ?ಮಂಟಪ|ಮದುವೆ ?ಮನೆ|ಕಲ್ಯಾಣ ?ಮಂಟಪ|\bwedding\b/i], ['hospital', /ಆಸ್ಪತ್ರೆ|\bhospital\b/i], ['police', /ಠಾಣೆ|police station/i], ['court', /ನ್ಯಾಯಾಲಯ|ಕೋರ್ಟ್|\bcourt ?(room|house)?\b(?!yard)/i], ['haunted', /ಪಾಳು ?(ಮನೆ|ಬಂಗಲೆ|ಬಿದ್ದ)|ಭೂತ ?ಬಂಗಲೆ|haunted|ruined house/i], ['graveyard', /ಸ್ಮಶಾನ|graveyard|cemetery/i],
   ['workshop', /ಕುಲುಮೆ|ಕಮ್ಮಾರ|ಬಡಗಿ|ಕಾರ್ಯಾಗಾರ|ಕೆಲಸದ ಶಾಲೆ|\b(workshop|smithy|blacksmith|carpenter)\b/i], ['hearth', /ಹಳ್ಳಿ ?ಅಡುಗೆ|ಒಲೆ(ಯ|ಯಲ್ಲಿ|\s)|village kitchen|\bhearth\b/i], ['market', /ಸಂತೆ|ಮಾರುಕಟ್ಟೆ|\bmarket\b|\bbazaar\b/i]

@@ -45,7 +45,7 @@ export default function People3D() {
   };
   const drop = (p: Person) => { if (!confirm(`"${p.spec.name}" ಪಾತ್ರವನ್ನು ಅಳಿಸಲೇ? ಇದನ್ನು ಮರಳಿ ತರಲಾಗುವುದಿಲ್ಲ.`)) return; const now = all().filter((x) => x.spec.id !== p.spec.id); save(now); setList(now); if (p.spec.id === s.id) setClean('null'); setMsg(['ಪಾತ್ರ ಅಳಿಸಲಾಗಿದೆ.', '']); };
   const out = async (k: string) => { setBusy(k); setMsg([k === 'glb' ? '3D file ತಯಾರಾಗುತ್ತಿದೆ…' : 'ಚಿತ್ರ ತಯಾರಾಗುತ್ತಿದೆ…', '']); await new Promise((r) => setTimeout(r, 50)); try { const b = k === 'glb' ? await stage.current!.glb(file(s.name)) : await stage.current!.photo(1536, 2048, 'now'); down(b, `${file(s.name)}.${k}`); setMsg([`Download ಆಯಿತು, ${(b.size / 1e6).toFixed(1)} MB.`, 'ok']); } catch (e) { console.error(e); setMsg(['ಆಗಲಿಲ್ಲ: ' + (e as Error).message, 'err']); } setBusy(''); };
-  const paint = (k: string, d: Paint, o: Partial<Paint>) => up({ cloth: { ...s.cloth, [k]: { ...d, ...s.cloth[k], ...o } } }), slots = (Object.entries(OUTFITS[s.outfit].slots) as [string, [string, Paint]][]).filter(([k]) => k !== 'tie' || s.toon); if (s.extras.includes('turban')) slots.push(['turban', ['ಪೇಟ', { color: '#d8602a', edge: '#d4a02c', print: 'plain' }]]);
+  const paint = (k: string, d: Paint, o: Partial<Paint>) => up({ cloth: { ...s.cloth, [k]: { ...d, ...s.cloth[k], ...o } } }), slots = (Object.entries(OUTFITS[s.outfit].slots) as [string, [string, Paint]][]); if (s.extras.includes('turban')) slots.push(['turban', ['ಪೇಟ', { color: '#d8602a', edge: '#d4a02c', print: 'plain' }]]); if (s.extras.includes('cape')) slots.push(['cape', ['Cape', { color: '#b3122e', edge: '#d9a62e', print: 'plain' }]]);
   return (
     <section className="page p3" id="people3d"><h1>Character Studio</h1><p className="lead">Cartoon, anime ಅಥವಾ ನಿಜ ಮನುಷ್ಯರ ಆಕಾರದ 3D ಪಾತ್ರ ಮಾಡಿ, ಮುಖ ಮತ್ತು ಉಡುಪು ಬದಲಿಸಿ, ನಡೆಸಿ ನೋಡಿ.</p>
       <div className="p3-grid">
@@ -62,7 +62,7 @@ export default function People3D() {
             {tab === 'body' && <>
               <div className="row" role="group" aria-label="ಪಾತ್ರದ ರೂಪ">{(Object.keys(STYLES) as Style[]).map((k) => <button type="button" key={k} id={`p3-${k}`} aria-pressed={styleOf(s) === k} onClick={() => up(flags(k))}>{STYLES[k]}</button>)}</div>
               <div className="row" role="group" aria-label="ಲಿಂಗ"><button type="button" aria-pressed={g === 'm'} onClick={() => sex(0)}>ಗಂಡು</button><button type="button" id="p3-f" aria-pressed={g === 'f'} onClick={() => sex(1)}>ಹೆಣ್ಣು</button></div>
-              {s.toon && <label className="row chk"><input type="checkbox" id="p3-clay" checked={!!s.clay} onChange={(e) => up({ clay: e.target.checked || undefined })} /><span>ಜೇಡಿಮಣ್ಣಿನ ನೋಟ (clay)</span></label>}
+              {s.toon && <label className="row chk"><input type="checkbox" id="p3-clay" checked={s.clay !== false} onChange={(e) => up({ clay: e.target.checked ? undefined : false })} /><span>ಜೇಡಿಮಣ್ಣಿನ ನೋಟ (clay)</span></label>}
               <Range t="ವಯಸ್ಸು" v={s.age} lo={5} hi={85} step={1} show={`${s.age}`} set={(n) => up({ age: n })} /><Range t="ಎತ್ತರ" v={s.height} set={(n) => up({ height: n })} /><Range t="ತೂಕ" v={s.weight} set={(n) => up({ weight: n })} /><Range t="ಗಟ್ಟಿ ದೇಹ" v={s.muscle} set={(n) => up({ muscle: n })} />
               <Range t="ಚರ್ಮದ ಬಣ್ಣ" v={s.skin} lo={0} hi={1} step={0.02} set={(n) => up({ skin: n })} /><i className="tone" style={{ background: `linear-gradient(90deg, ${[0, 0.17, 0.33, 0.5, 0.67, 0.83, 1].map((x) => '#' + toneOf(x).getHexString()).join()})` }} />
             </>}

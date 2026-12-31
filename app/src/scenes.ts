@@ -65,6 +65,9 @@ type Put = (k: string | THREE.Object3D, x: number, z: number, ry?: number, s?: n
 /** what stands in an open place, behind and beside the actors */
 export function openPlace(place: string, put: Put, H: (x: number, z: number) => number, night: boolean, g: THREE.Group) {
   const r = rng(11);
+  if (place === 'ashrama') { // huts of the rishis round a sacred fire, under the peepal
+    put('hut', -6.4, -7.2, 0.55, 0.85); put('hut', 6.6, -8, -0.5, 0.8); put('hut', -13, -14, 0.8, 0.85); put('peepal', 1.2, -13.5, 0, 0.9); put('yajna', 0, -4.2, 0, 0.9); put('tulsi', 3.6, -4.6, 0, 0.85); put('linga', -3.5, -5, 0.35, 0.62); put('flowers', -8.6, -4.4); put('flowers', 8.6, -5, 1); put('deer', 5.4, -5.6, -0.7); put('peacock', -5, -4.2, 0.6); put('lamp', -1.5, -4.6, 0, 0.7); put('lamp', 1.5, -4.6, 0, 0.7); return;
+  }
   if (place === 'battle') {
     const men = (n: number, x0: number, x1: number, z0: number, z1: number) => Array.from({ length: n }, (_, i) => [x0 + (x1 - x0) * ((i % 9) + r() * 0.6) / 9, z0 + (z1 - z0) * (floor(i / 9) + r() * 0.4) / Math.ceil(n / 9), r()] as [number, number, number]); g.add(army(men(40, -22, -4.8, -8.5, -17), '#a8391f', PI / 2 - 0.3, H), army(men(40, 5.6, 23, -9, -17.5), '#2f4a6b', -PI / 2 + 0.3, H));
     for (const [x, z, c, e] of [[-6.2, -7.4, '#c8641c', '#f0c35a'], [-13, -9, '#b8321f', '#f0c35a'], [-9.5, -14, '#c8641c', '#f0c35a'], [8, -8, '#274d7a', '#d9dfe6'], [14, -10, '#274d7a', '#d9dfe6'], [11, -15, '#1f3a5c', '#d9dfe6']] as [number, number, string, string][]) put(bannerOf(c, e, 4.6), x, z, 0.1);

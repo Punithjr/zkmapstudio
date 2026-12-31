@@ -1,7 +1,7 @@
 // An anime person: a real, slim body in flat colours with a dark outline, and a drawn face on a head of its own.
 // Bones, clothes and moves are those of the lifelike person. Lengths of the head in metres from its middle.
 import * as THREE from 'three';
-import { Human, print, toneOf, type Spec } from './human';
+import { Human, print, skinOf, type Spec } from './human';
 
 type V3 = THREE.Vector3;
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { sin, cos, min, max, abs, PI } = Math;
@@ -90,7 +90,7 @@ export class Anime extends Human {
   }
   async build(s: Spec): Promise<boolean> {
     if (!(await super.build({ ...s, hair: 'none', beard: 'none', lines: undefined, grey: undefined, extras: s.extras.filter((e) => e === 'bangles' || e === 'necklace') }))) return false; this.spec = s;
-    const fem = s.sex > 0.5, kid = s.age < 15, R = this.rest, tone = toneOf(s.skin).lerp(new THREE.Color('#ffd9b8'), 0.22), hc = new THREE.Color(s.hairColor), hairC = hc.clone().lerp(new THREE.Color('#8a5a4c'), hc.getHSL({ h: 0, s: 0, l: 0 }).l < 0.12 ? 0.34 : 0), dark = new THREE.Color('#1d0f10'), G = (kid ? 1.02 : fem ? 1.0 : 1.03), C = v3(0, R.eye_l.y + 0.02 * G, R.eye_l.z + 0.006 - 0.088 * G), skel = this.meshes[0].skeleton, bones = skel.bones.map((b) => b.name), hi = bones.indexOf('head'), chest = bones.indexOf('spine_03');
+    const fem = s.sex > 0.5, kid = s.age < 15, R = this.rest, tone = skinOf(s).lerp(new THREE.Color('#ffd9b8'), 0.22), hc = new THREE.Color(s.hairColor), hairC = hc.clone().lerp(new THREE.Color('#8a5a4c'), hc.getHSL({ h: 0, s: 0, l: 0 }).l < 0.12 ? 0.34 : 0), dark = new THREE.Color('#1d0f10'), G = (kid ? 1.02 : fem ? 1.0 : 1.03), C = v3(0, R.eye_l.y + 0.02 * G, R.eye_l.z + 0.006 - 0.088 * G), skel = this.meshes[0].skeleton, bones = skel.bones.map((b) => b.name), hi = bones.indexOf('head'), chest = bones.indexOf('spine_03');
     // the lifelike head goes, the rest gets flat colours
     jaw = (fem || kid ? 0 : 0.0085) + 0.007 * (s.face.jaw || 0); const keep: THREE.SkinnedMesh[] = [], cut = (_: number) => R.neck_01.y + (fem ? 0.012 : 0.0); for (const m of this.meshes) {
       if (/^(eyes|teeth|tongue|lashes|brows\d)$/.test(m.name)) { this.root.remove(m); m.geometry.dispose(); for (const q of [m.material].flat()) q.dispose(); continue; }
@@ -143,6 +143,7 @@ export class Anime extends Human {
           for (let i = 0; i < 26; i++) { const t = 0.02 + i / 26 * 0.3, a = c.getPointAt(t), T = c.getTangentAt(t), u = v3(0.3, 0.9, 0.4).cross(T).normalize(), w = T.clone().cross(u), g = i * 2.4, o = u.multiplyScalar(cos(g)).addScaledVector(w, sin(g)), m = a.clone().addScaledVector(o, th(t) * 1.45), x = T.clone(), y = o.clone().cross(x), le = L(t); for (let k = 0; k < 5; k++) { const z = k * 1.2566, d = x.clone().multiplyScalar(cos(z)).addScaledVector(y, sin(z)); J.lock([m, m.clone().addScaledVector(d, 0.006).addScaledVector(o, 0.002), m.clone().addScaledVector(d, 0.0115).addScaledVector(o, 0.0005)], 0.0042, 0.0016, { from: a, low: () => le, tip: 0.35 }); } }
         }
       }
+      if (s.extras.includes('flowers')) { if (st === 'bun') { const b = on(PI, 0.035, 0.026); for (let i = 0; i < 40; i++) { const a = i / 20 * PI; J.ball(v3(cos(a) * 0.05, sin(a) * 0.048, (i % 2) * -0.01).add(b), v3(0.0072, 0.0072, 0.0072), 8); } } else for (let i = 0; i < 80; i++) { const q = i / 79 * 2 - 1; J.ball(on(PI + q * 1.2, 0.055 - 0.03 * q * q + ((i % 2) - 0.5) * 0.01, 0.034), v3(0.0072, 0.0072, 0.0072), 8); } }
       put('hair', H, flat({ map: shine(hairC) }));
     }
     if (turban) { const T = new Net(), q = s.cloth.turban || { color: '#d8602a' }; for (let i = 0; i < 4; i++) { const y = 0.05 + i * 0.017, k = i % 2 ? 1 : -1; T.add(64, 12, (u, v) => { const a = u * 2 * PI, b = v * 2 * PI, w = 0.0165 * (1 - 0.12 * (0.5 + 0.5 * cos(a * 3 + b))), p = skull(a, min(y, 0.1), 0.014 - i * 0.001); return v3(p.x + sin(a) * cos(b) * w, y + k * 0.009 * cos(a + i * 0.5) + sin(b) * w, p.z + cos(a) * cos(b) * w); }); } T.add(40, 10, (u, v) => { const a = u * 2 * PI, y = mix(0.128, 0.09, v * v); return v3(sin(a) * 0.088 * Math.sqrt(v), y + 0.003 * cos(a * 10) * v, -0.008 + cos(a) * 0.094 * Math.sqrt(v)); }); const m = new THREE.CanvasTexture(print(q.print || 'plain', q.color, q.edge || '#d4a02c')); m.colorSpace = THREE.SRGBColorSpace; m.wrapS = m.wrapT = THREE.RepeatWrapping; m.repeat.set(4, 0.6); put('turban', T, flat({ map: m })); }
