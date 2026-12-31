@@ -14,6 +14,7 @@ export const BUSINESS: Partial<Spec> = { toon: true, anime: undefined, sex: 0, a
 /** a character ready to use, and how it stands when it is opened */
 export const READY: [string, Partial<Spec>, { move: string; feel: string; back: string }?][] = [
   ['ಉದ್ಯಮಿ (ಐಡಿಯಾ!)', BUSINESS, { move: 'idea', feel: 'smile', back: 'light' }],
+  ['ಸೂಪರ್ ಹೀರೋ', { toon: true, anime: undefined, sex: 0, age: 27, muscle: 0.75, height: 0.35, weight: -0.05, outfit: 'tee', feet: 'shoes', beard: 'none', hair: 'swept', extras: ['cape'], face: { ...INDIAN, jaw: 0.35 }, cloth: { tee: { color: '#17408f' }, jeans: { color: '#2b3f78' }, cape: { color: '#b3122e', edge: '#e0b040' } } }, { move: 'soar', feel: 'none', back: '' }],
   ['ಸೇನಾಧಿಕಾರಿ (ಸಿನಿಮಾ ರೂಪ)', { toon: undefined, anime: undefined, sex: 0, age: 50, skin: 0.3, race: [0.6, 0.35, 0.05], muscle: 0.8, weight: 0.1, height: 0.4, lips: 0, hair: 'swept', hairColor: '#17130f', beard: 'none', outfit: 'officer', feet: 'shoes', grey: 0.7, lines: 0.8, face: { jaw: 0.8, chinWide: 0.6, cheekBone: 0.5, lipFull: -0.5, eyeSize: -0.35, noseWidth: 0.25 } }],
   ['ರೈತ', { sex: 0, age: 46, skin: 0.68, weight: -0.1, muscle: 0.15, beard: 'tache2', outfit: 'raitha', extras: ['turban'], face: { cheekBone: 0.4, noseWidth: 0.25 } }],
   ['ತಾಯಿ', { sex: 1, age: 38, skin: 0.5, weight: 0.12, beard: 'none', brows: 3, lips: 0.4, hair: 'bun', outfit: 'saree', extras: ['bindi', 'necklace', 'earrings', 'bangles', 'flowers'], face: { ...INDIAN, faceFat: 0.2, eyeSize: 0.35 } }],

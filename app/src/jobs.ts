@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Human } from './human';
 import { steam } from './scenes';
+import { isPower, POWERS, power, powerPose, RANGED } from './powers';
 import { flat, Kit, mat, thing } from './world';
 
 type V3 = THREE.Vector3;
@@ -11,7 +12,7 @@ export const JOBS: Record<string, string> = {
   sword: 'ಕತ್ತಿ ಯುದ್ಧ', bow: 'ಬಾಣ ಬಿಡು', spear: 'ಈಟಿ ಯುದ್ಧ', punch: 'ಗುದ್ದಾಟ', cheer: 'ಜಯಘೋಷ',
   dig: 'ಗುದ್ದಲಿಯಿಂದ ಅಗೆ', chop: 'ಮರ ಕಡಿ', hammer: 'ಸುತ್ತಿಗೆ ಕೆಲಸ', sweep: 'ಕಸ ಗುಡಿಸು',
   stir: 'ಅಡುಗೆ ಮಾಡು', cut: 'ತರಕಾರಿ ಹೆಚ್ಚು', roll: 'ಚಪಾತಿ ಲಟ್ಟಿಸು', read: 'ಪುಸ್ತಕ ಓದು', drum: 'ಡೋಲು ಬಾರಿಸು', clap: 'ಚಪ್ಪಾಳೆ ತಟ್ಟು',
-  cry: 'ಅಳು', think: 'ಯೋಚಿಸು', phone: 'ಫೋನ್ ನಲ್ಲಿ ಮಾತು', salute: 'ಸೆಲ್ಯೂಟ್', afraid: 'ಭಯದಿಂದ ನಡುಗು'
+  cry: 'ಅಳು', think: 'ಯೋಚಿಸು', phone: 'ಫೋನ್ ನಲ್ಲಿ ಮಾತು', salute: 'ಸೆಲ್ಯೂಟ್', afraid: 'ಭಯದಿಂದ ನಡುಗು', ...POWERS
 };
 /** houses with a gas stove */
 const NEWHOME = ['kitchen', 'hall', 'city'];
@@ -19,9 +20,9 @@ const NEWHOME = ['kitchen', 'hall', 'city'];
 export const HANDS = (s: Human['spec']) => (s.toon && s.clay !== false ? 1.3 : 1);
 export const isJob = (m: string) => Object.hasOwn(JOBS, m);
 /** work that is seen best from the side, with the whole body and the tool in the picture */
-export const WHOLE = ['sword', 'bow', 'spear', 'punch', 'dig', 'chop', 'hammer', 'sweep', 'stir', 'cut', 'roll', 'drum'], TURNED = ['sword', 'bow', 'spear', 'punch', 'dig', 'chop', 'sweep'];
+export const WHOLE = ['sword', 'bow', 'spear', 'punch', 'dig', 'chop', 'hammer', 'sweep', 'stir', 'cut', 'roll', 'drum', ...RANGED, 'guard', 'charge', 'force', 'holo'], TURNED = ['sword', 'bow', 'spear', 'punch', 'dig', 'chop', 'sweep', ...RANGED, 'force', 'holo'];
 /** people who do this look straight at each other */
-export const FIGHT = ['sword', 'bow', 'spear', 'punch'];
+export const FIGHT = ['sword', 'bow', 'spear', 'punch', ...RANGED];
 
 /* ---------- things for the hand ---------- */
 const iron = () => flat('#cfcfcc', 0.28, 0.65), dull = () => flat('#57565a', 0.5, 0.45), brass = () => flat('#c9973a', 0.3, 0.9), W = () => mat('wood', { rep: 0.5, bump: 1 }), dark = () => flat('#4a2d1b', 0.7), straw = () => flat('#c8a45a', 0.95), leather = () => flat('#5a2f1e', 0.75);
@@ -72,6 +73,7 @@ const part = (m: string, t: number) => ((t / ROUND[m]) % 1 + 1) % 1;
 const BENCH: Record<string, [number, number]> = { stir: [-1.72, 0.95], cut: [-0.86, 0.86], roll: [-0.86, 0.86], hammer: [-0.95, 0.95] };
 
 export function work(move: string, r: Rig, hold = '') {
+  if (isPower(move)) return powerPose(move, r);
   const { h, t, turn, reach, fingers, sh, L, toon } = r, both = (f: (s: string, k: number) => void) => { f('l', 1); f('r', -1); };
   /** a place from the shoulder in arm lengths: out to the side, up, forward */
   const at = (s: string, x: number, y: number, z: number) => V((s === 'l' ? 1 : -1) * (sh.x + x * L), sh.y + y * L, sh.z + z * L);
@@ -151,7 +153,8 @@ interface Gear { front: string; stand?: THREE.Group; base?: THREE.Object3D; tick
 const drop = (o?: THREE.Object3D) => { if (!o) return; o.removeFromParent(); o.traverse((q) => { if ((q as THREE.Mesh).isMesh) (q as THREE.Mesh).geometry.dispose(); }); };
 const made = (f: (k: Kit) => void) => { const k = new Kit(); f(k); return k.done(false); };
 /** shows the bench and the tool of a move; `s` stands where the person stands and turns with them. Returns whether anything is there */
-export function equip(m: Human, s: THREE.Group, move: string, t: number, hold = '', place = ''): boolean {
+export function equip(m: Human, s: THREE.Group, move: string, t: number, hold = '', place = '', to?: V3): boolean { const x = tools(m, s, move, t, hold, place); power(m, s, move, t, to); return x; }
+function tools(m: Human, s: THREE.Group, move: string, t: number, hold: string, place: string): boolean {
   const g: Gear = (s.userData.gear ||= { front: '', tool: '', ticks: [] }), front = move === 'stir' && NEWHOME.includes(place) ? 'gas' : Object.hasOwn(FRONT, move) ? move : '', tool = toolOf(move, hold), R = m.rest, L = R.lowerarm_l.distanceTo(R.upperarm_l) + R.hand_l.distanceTo(R.lowerarm_l), S = L / 0.52, sh = R.upperarm_l;
   if (g.front !== front) { drop(g.stand); g.stand = g.base = undefined; g.ticks = []; g.front = front; if (front) { const f = FRONT[front], o = g.stand = new THREE.Group(), top = f.top(); top.name = 'top'; o.add(top); if (f.base) o.add((g.base = f.base())); o.traverse((q) => { if (q.userData.tick) g.ticks.push(q.userData.tick); }); s.add(o); } }
   if (g.stand) { const b = BENCH[move], y = b ? sh.y + b[0] * L - m.floor : 0; g.stand.scale.setScalar(S); g.stand.position.set(0, 0, sh.z + (b ? b[1] : front === 'chop' ? 1.55 : 1.45) * L); g.stand.getObjectByName('top')!.position.y = y / S; if (g.base) g.base.scale.y = max(0.05, y / S - 0.02); g.ticks.forEach((f) => f(t)); if (front === 'dig') g.stand.position.z = sh.z + (m.spec.toon ? 1.85 : 2) * L; }

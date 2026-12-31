@@ -3,6 +3,15 @@
 export interface Told { move?: string; hold?: string; /** everybody named does it */ all?: boolean }
 /** words of the story and the move they ask for; the first that fits counts */
 const DO: [string, RegExp][] = [
+  ['laser', /ಲೇಸರ್|\blasers?\b/i],
+  ['blaze', /ಬೆಂಕಿ(ಯನ್ನು|ಯ ಚೆಂಡು|ಚೆಂಡು|ಯುಂಡೆ)?\S* ?(\S+ ){0,2}(ಎಸೆ|ಉಗುಳ|ಹಾರಿಸ|ಬಿಟ್ಟ|ಸುರಿಸ|ಚಿಮ್ಮಿಸ)|\bfire ?balls?\b|\b(threw|throws|shot|shoots|hurled) fire\b/i],
+  ['bolt', /ಮಿಂಚ(ು|ನ್ನು|ಿನ ಶಕ್ತಿ)\S* ?(\S+ ){0,2}(ಬಿಟ್ಟ|ಬಿಡು|ಎಸೆದ|ಹಾರಿಸ|ಚಿಮ್ಮಿಸ)|\b(threw|throws|shot|shoots|hurled) lightning\b/i],
+  ['guard', /ರಕ್ಷಾ ?ಕವಚ|ಶಕ್ತಿ ?ಕವಚ|\bforce ?field\b|energy shield/i],
+  ['charge', /ಶಕ್ತಿ(ಯನ್ನು)? ?(ಪಡೆದ|ಪಡೆಯು|ಒಟ್ಟುಗೂಡಿಸ|ತುಂಬಿಕೊಂಡ)|ಶಕ್ತಿ (ಬಂತು|ಬಂದಿತು|ಸಿಕ್ಕಿತು)|power(ed)? up|gained (his |her |the |super )*powers?/i],
+  ['force', /ಮನಸ್ಸಿನ ?ಶಕ್ತಿ|ಮನಸ್ಸಿನಿಂದ\S* .{0,20}ಎತ್ತಿ|telekinesis|with (his|her|the) mind/i],
+  ['dash', /ಮಿಂಚಿನ ?(ವೇಗ|ಓಟ|ಹಾಗೆ ಓಡ|ಂತೆ ಓಡ)|ಮಿಂಚಿನಂತೆ ಓಡ|super ?speed|lightning speed/i],
+  ['soar', /ಆಕಾಶ(ಕ್ಕೆ|ದಲ್ಲಿ|ದೆಡೆಗೆ|ದ ಕಡೆಗೆ)? ?(\S+ ){0,2}(ಹಾರಿ|ಹಾರು|ನೆಗೆದ)|ಗಾಳಿಯಲ್ಲಿ (ತೇಲ|ಹಾರಿ|ಹಾರು)|\b(flew|flies|flying|soared) (\w+ ){0,3}(sky|air|away|up)\b/i],
+  ['holo', /ಹಾಲೊ?ೋ?ಗ್ರಾ(ಮ್|ಂ)|\bholograms?\b/i],
   ['bow', /ಬಾಣ(ಗಳನ್ನು|ವನ್ನು|ಗಳು|ದಿಂದ|\s|$)|ಬಿಲ್ಲು|\barchers?\b|\barrows?\b/i],
   ['spear', /ಈಟಿ|ಭರ್ಜಿ|\bspears?\b/i],
   ['cheer', /ಜಯಘೋಷ|ಜಯಕಾರ|(ಯುದ್ಧ|ಕದನ|ಯುದ್ದ)\S* ಗೆದ್ದ|ವಿಜಯೋತ್ಸವ|\bcheer(ed|ing|s)?\b|won the (war|battle|fight)|\bvictor(y|ious)\b/i],
@@ -34,13 +43,16 @@ const CARRY: [string, RegExp][] = [
 ];
 /** said of something that did not happen */
 const NOT = /(ಮಾಡಲಿಲ್ಲ|ಮಾಡುವುದಿಲ್ಲ|ಮಾಡಬಾರದು|ಬೇಡ ಎಂ|ನಿಲ್ಲಿಸಿದ|ನಿಂತಿತು|did not|didn't|never|stopped)/i;
+/** other things that fly */
+const THINGS = /ಗಾಳಿಪಟ|ವಿಮಾನ|ಹಕ್ಕಿ|ಪಕ್ಷಿ|ಡ್ರೋನ್|ಹಾರಿತು|ಹಾರಿದವು|\b(kite|plane|birds?|drone|balloon)\b/i;
 export function toldOf(text: string): Told {
-  if (NOT.test(text)) return {}; const move = DO.find(([, r]) => r.test(text))?.[0], hold = CARRY.find(([, r]) => r.test(text))?.[0];
+  if (NOT.test(text)) return {}; const move = DO.find(([m, r]) => r.test(text) && !(m === 'soar' && THINGS.test(text)))?.[0], hold = CARRY.find(([, r]) => r.test(text))?.[0];
   return { move, hold: hold === 'shield' || !move ? hold : move === 'cheer' ? 'sword' : undefined, all: move === 'sword' || move === 'punch' || (/^(cheer|bow|spear|clap|eat|dig|stir)$/.test(move || '') && /ರು[\s.!।]*$|\b(they|all|everyone|both)\b/i.test(text)) };
 }
 
 /** words that name the new places */
 export const PLACE_WORDS: [string, RegExp][] = [
+  ['lab', /ಲ್ಯಾಬ್|ಪ್ರಯೋಗಾಲಯ|ಪ್ರಯೋಗ ?ಶಾಲೆ|\blab(oratory)?\b/i],
   ['battle', /ಯುದ್[ಧದ] ?ಭೂಮಿ|ರಣರಂಗ|ರಣಭೂಮಿ|ಯುದ್[ಧದ] ?ರಂಗ|battle ?(field|ground)/i], ['fort', /ಕೋಟೆ|\bfort(ress)?\b/i],
   ['wedding', /ಮದುವೆ ?ಮಂಟಪ|ಮದುವೆ ?ಮನೆ|ಕಲ್ಯಾಣ ?ಮಂಟಪ|\bwedding\b/i], ['hospital', /ಆಸ್ಪತ್ರೆ|\bhospital\b/i], ['police', /ಠಾಣೆ|police station/i], ['court', /ನ್ಯಾಯಾಲಯ|ಕೋರ್ಟ್|\bcourt ?(room|house)?\b(?!yard)/i], ['haunted', /ಪಾಳು ?(ಮನೆ|ಬಂಗಲೆ|ಬಿದ್ದ)|ಭೂತ ?ಬಂಗಲೆ|haunted|ruined house/i], ['graveyard', /ಸ್ಮಶಾನ|graveyard|cemetery/i],
   ['workshop', /ಕುಲುಮೆ|ಕಮ್ಮಾರ|ಬಡಗಿ|ಕಾರ್ಯಾಗಾರ|ಕೆಲಸದ ಶಾಲೆ|\b(workshop|smithy|blacksmith|carpenter)\b/i], ['hearth', /ಹಳ್ಳಿ ?ಅಡುಗೆ|ಒಲೆ(ಯ|ಯಲ್ಲಿ|\s)|village kitchen|\bhearth\b/i], ['market', /ಸಂತೆ|ಮಾರುಕಟ್ಟೆ|\bmarket\b|\bbazaar\b/i]

@@ -7,17 +7,18 @@ import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferG
 import { DAY, lampOf, type Mood } from './look';
 import { creeper, GREEN, grove, gust, isPlant, single, wallVine, wind, wound } from './plants';
 import { command, deck, desk } from './space';
+import { lab, TECH } from './tech';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 
 const OPEN = ['battle', 'fort', 'workshop', 'market', 'wedding', 'graveyard'], ROOMS = ['hospital', 'police', 'court', 'haunted'];
-const PLACES2: Record<string, string> = { battle: 'ಯುದ್ಧಭೂಮಿ', fort: 'ಕೋಟೆ', workshop: 'ಕೆಲಸದ ಶಾಲೆ (ಕಮ್ಮಾರ, ಬಡಗಿ)', hearth: 'ಹಳ್ಳಿ ಅಡುಗೆಮನೆ', market: 'ಸಂತೆ, ಮಾರುಕಟ್ಟೆ', wedding: 'ಮದುವೆ ಮಂಟಪ', hospital: 'ಆಸ್ಪತ್ರೆ', police: 'ಪೊಲೀಸ್ ಠಾಣೆ', court: 'ನ್ಯಾಯಾಲಯ', haunted: 'ಪಾಳು ಮನೆ', graveyard: 'ಸ್ಮಶಾನ' };
+const PLACES2: Record<string, string> = { battle: 'ಯುದ್ಧಭೂಮಿ', fort: 'ಕೋಟೆ', workshop: 'ಕೆಲಸದ ಶಾಲೆ (ಕಮ್ಮಾರ, ಬಡಗಿ)', hearth: 'ಹಳ್ಳಿ ಅಡುಗೆಮನೆ', market: 'ಸಂತೆ, ಮಾರುಕಟ್ಟೆ', wedding: 'ಮದುವೆ ಮಂಟಪ', hospital: 'ಆಸ್ಪತ್ರೆ', police: 'ಪೊಲೀಸ್ ಠಾಣೆ', court: 'ನ್ಯಾಯಾಲಯ', haunted: 'ಪಾಳು ಮನೆ', graveyard: 'ಸ್ಮಶಾನ', lab: 'Technology ಲ್ಯಾಬ್' };
 const GREENS: Record<string, string> = { gulmohar: 'ಕೆಂಪು ಹೂವಿನ ಮರ', neem: 'ಬೇವಿನ ಮರ', peepal: 'ಅಶ್ವತ್ಥ ಮರ', hibiscus: 'ದಾಸವಾಳ ಗಿಡ', bougain: 'ಬೋಗನ್‌ವಿಲ್ಲಾ', flowers: 'ಹೂವಿನ ಗಿಡಗಳು', tulsi: 'ತುಳಸಿ ಕಟ್ಟೆ', bower: 'ಬಳ್ಳಿ ಚಪ್ಪರ', creeper: 'ಹೂವಿನ ಬಳ್ಳಿ', fern: 'ಜರಿಗಿಡ', lawn: 'ಹುಲ್ಲು', reeds: 'ಜೊಂಡು', lotus: 'ತಾವರೆ' };
-const PROPS2: Record<string, string> = { ...GREENS, tent: 'ಸೇನಾ ಡೇರೆ', cannon: 'ಫಿರಂಗಿ', rack: 'ಆಯುಧಗಳ ಸಾಲು', banner: 'ಸೇನಾ ಪತಾಕೆ', wall: 'ಕೋಟೆ ಗೋಡೆ', stove: 'ಮಣ್ಣಿನ ಒಲೆ', bigpot: 'ಹಬ್ಬದ ಅಡುಗೆ ಪಾತ್ರೆ', grinder: 'ರುಬ್ಬುವ ಕಲ್ಲು', veggies: 'ತರಕಾರಿ ಬುಟ್ಟಿಗಳು', sacks: 'ಧಾನ್ಯದ ಚೀಲಗಳು', anvil: 'ಅಡಿಗಲ್ಲು', forge: 'ಕಮ್ಮಾರನ ಕುಲುಮೆ', logs: 'ಸೌದೆ ರಾಶಿ', bricks: 'ಇಟ್ಟಿಗೆ ರಾಶಿ', carpentry: 'ಬಡಗಿ ಮೇಜು', loom: 'ಮಗ್ಗ', stall: 'ಅಂಗಡಿ', car: 'ಕಾರು', jeep: 'ಪೊಲೀಸ್ ಕಾರು', auto: 'ಆಟೋ ರಿಕ್ಷಾ', bike: 'ಬೈಕ್', mandapa: 'ಮದುವೆ ಮಂಟಪ', havan: 'ಹೋಮಕುಂಡ', bed: 'ಆಸ್ಪತ್ರೆ ಹಾಸಿಗೆ', drip: 'ಸಲೈನ್ stand', desk: 'ಕಚೇರಿ ಮೇಜು', cell: 'ಜೈಲು ಕಂಬಿ', cupboard: 'ಬೀರು', chest: 'ನಿಧಿ ಪೆಟ್ಟಿಗೆ', grave: 'ಸಮಾಧಿ' };
+const PROPS2: Record<string, string> = { ...GREENS, tent: 'ಸೇನಾ ಡೇರೆ', cannon: 'ಫಿರಂಗಿ', rack: 'ಆಯುಧಗಳ ಸಾಲು', banner: 'ಸೇನಾ ಪತಾಕೆ', wall: 'ಕೋಟೆ ಗೋಡೆ', stove: 'ಮಣ್ಣಿನ ಒಲೆ', bigpot: 'ಹಬ್ಬದ ಅಡುಗೆ ಪಾತ್ರೆ', grinder: 'ರುಬ್ಬುವ ಕಲ್ಲು', veggies: 'ತರಕಾರಿ ಬುಟ್ಟಿಗಳು', sacks: 'ಧಾನ್ಯದ ಚೀಲಗಳು', anvil: 'ಅಡಿಗಲ್ಲು', forge: 'ಕಮ್ಮಾರನ ಕುಲುಮೆ', logs: 'ಸೌದೆ ರಾಶಿ', bricks: 'ಇಟ್ಟಿಗೆ ರಾಶಿ', carpentry: 'ಬಡಗಿ ಮೇಜು', loom: 'ಮಗ್ಗ', stall: 'ಅಂಗಡಿ', car: 'ಕಾರು', jeep: 'ಪೊಲೀಸ್ ಕಾರು', auto: 'ಆಟೋ ರಿಕ್ಷಾ', bike: 'ಬೈಕ್', mandapa: 'ಮದುವೆ ಮಂಟಪ', havan: 'ಹೋಮಕುಂಡ', bed: 'ಆಸ್ಪತ್ರೆ ಹಾಸಿಗೆ', drip: 'ಸಲೈನ್ stand', desk: 'ಕಚೇರಿ ಮೇಜು', cell: 'ಜೈಲು ಕಂಬಿ', cupboard: 'ಬೀರು', chest: 'ನಿಧಿ ಪೆಟ್ಟಿಗೆ', grave: 'ಸಮಾಧಿ', robot: 'ರೋಬೋಟ್', drone: 'ಡ್ರೋನ್', screen: 'ಹಾಲೊಗ್ರಾಮ್ ಪರದೆ', servers: 'ಕಂಪ್ಯೂಟರ್ ಸರ್ವರ್', laptop: 'ಲ್ಯಾಪ್‌ಟಾಪ್ ಮೇಜು' };
 export const PLACES: Record<string, string> = { village: 'ಹಳ್ಳಿ', forest: 'ಕಾಡು', home: 'ಮನೆ ಒಳಗೆ', palace: 'ಅರಮನೆ', river: 'ನದಿ ದಡ', field: 'ಹೊಲ', hill: 'ಬೆಟ್ಟ', city: 'ನಗರ', school: 'ಶಾಲೆ', temple: 'ದೇವಸ್ಥಾನ', beach: 'ಸಮುದ್ರ ದಡ', command: 'ಸೇನಾ ನಿಯಂತ್ರಣ ಕೊಠಡಿ', space: 'ಬಾಹ್ಯಾಕಾಶ ವೇದಿಕೆ', hall: 'ಹೊಸ ಮನೆಯ ಹಾಲ್', kitchen: 'ಅಡುಗೆಮನೆ', ...PLACES2 };
 export const TIMES: Record<string, string> = { morning: 'ಬೆಳಿಗ್ಗೆ', day: 'ಹಗಲು', evening: 'ಸಂಜೆ', night: 'ರಾತ್ರಿ' };
 export const WEATHER: Record<string, string> = { none: 'ಸ್ಪಷ್ಟ', rain: 'ಮಳೆ', storm: 'ಗುಡುಗು ಮಿಂಚು', wind: 'ಗಾಳಿ, ಎಲೆಗಳು', fog: 'ಮಂಜು', snow: 'ಹಿಮ' };
 export const PROPS: Record<string, string> = { house: 'ಹೆಂಚಿನ ಮನೆ', hut: 'ಗುಡಿಸಲು', tree: 'ಮರ', palm: 'ತೆಂಗಿನ ಮರ', banana: 'ಬಾಳೆ ಗಿಡ', bush: 'ಪೊದೆ', rock: 'ಬಂಡೆ', well: 'ಬಾವಿ', cart: 'ಎತ್ತಿನ ಗಾಡಿ', hay: 'ಹುಲ್ಲಿನ ಬಣವೆ', fence: 'ಬೇಲಿ', cot: 'ಮಂಚ', table: 'ಮೇಜು', chair: 'ಕುರ್ಚಿ', bench: 'ಬೆಂಚು', pots: 'ಮಡಕೆಗಳು', lamp: 'ದೀಪ', fire: 'ಬೆಂಕಿ', pillar: 'ಕಂಬ', throne: 'ಸಿಂಹಾಸನ', temple: 'ಗೋಪುರ', building: 'ಕಟ್ಟಡ', boat: 'ದೋಣಿ', flag: 'ಧ್ವಜ', console: 'ನಿಯಂತ್ರಣ ಮೇಜು', sofa: 'ಸೋಫಾ', teapoy: 'ಚಿಕ್ಕ ದುಂಡು ಮೇಜು', plant: 'ಕುಂಡದ ಗಿಡ', fridge: 'ಫ್ರಿಜ್', laddus: 'ಚೆಲ್ಲಿದ ಲಡ್ಡುಗಳು', plate: 'ಲಡ್ಡು ತಟ್ಟೆ', ...PROPS2 };
-export const INSIDE = ['home', 'palace', 'command', 'space', 'hall', 'kitchen', 'hearth', ...ROOMS];
+export const INSIDE = ['home', 'palace', 'command', 'space', 'hall', 'kitchen', 'hearth', 'lab', ...ROOMS];
 /** places with their own light, whatever the time of day */
 const DARK = ['command', 'space'];
 
@@ -129,7 +130,7 @@ export function flame(s: number, x: number, y: number, z: number) {
   const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: flamePic, blending: THREE.AdditiveBlending, depthWrite: false, color: '#ffd9a0' })); m.center.set(0.5, 0.05); m.position.set(x, y, z); const p = x * 37 + z * 91; m.userData.tick = (t: number) => { const f = 0.82 + 0.18 * sin(t * 13 + p) + 0.1 * sin(t * 23 + p * 2); m.scale.set(s * 0.62 * (1.1 - 0.15 * f), s * 1.25 * f, 1); }; m.userData.tick(0); return m;
 }
 export function glow(color: string, power: number, far: number, x: number, y: number, z: number) { const l = new THREE.PointLight(color, power, far, 1.8); l.position.set(x, y, z); l.userData.tick = (t: number) => { l.intensity = power * (0.88 + 0.08 * sin(t * 11) + 0.06 * sin(t * 17.3)); }; return l; }
-export function thing(kind: string) { return (THING[kind] || GREEN[kind] || MORE[kind] || MORE2[kind] || MORE3[kind] || THING.rock)(); }
+export function thing(kind: string) { return (THING[kind] || GREEN[kind] || MORE[kind] || MORE2[kind] || MORE3[kind] || TECH[kind] || THING.rock)(); }
 
 /* ---------- a whole place ---------- */
 const MOOD: Record<string, { el: number; az: number; sun: string; power: number; sky: string; ground: string; hemi: number; fog: string; expo: number; turb: number; ray: number }> = {
@@ -241,6 +242,7 @@ export class World {
   /** a room: three walls, open towards the camera */
   private room(place: string, night: boolean, dir: V3) {
     if (DARK.includes(place)) { const t: ((t: number) => void)[] = []; (place === 'command' ? command : deck)({ group: this.group, own: this.own, ticks: t }); this.ticks.push(...t); this.sun.intensity = 0; this.sun.castShadow = false; this.hemi.color.set('#6f8fd0'); this.hemi.groundColor.set('#20283a'); this.hemi.intensity = 0.55; dir.set(-0.5, 0.6, 0.62).normalize(); this.scene.environmentIntensity = 0.5; return; }
+    if (place === 'lab') { this.group.add(lab(-3.4)); this.indoor(-3.4, false, night, dir); return; }
     if (place === 'hearth') { this.group.add(hearth(-3.4, night)); this.indoor(-3.4, false, night, dir); return; }
     if (ROOMS.includes(place)) { this.group.add(rooms(place, -3.4, night)); this.indoor(-3.4, false, night, dir); return; }
     if (NEW.includes(place)) { this.group.add(newRoom(place, -3.4, night)); this.indoor(-3.4, false, night, dir); return; }

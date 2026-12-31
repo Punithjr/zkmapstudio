@@ -6,7 +6,7 @@ export const KINDS = {
   farmer: { l: 'ರೈತ', g: 'm' }, king: { l: 'ರಾಜ', g: 'm' }, queen: { l: 'ರಾಣಿ', g: 'f' }, prince: { l: 'ರಾಜಕುಮಾರ', g: 'm' }, princess: { l: 'ರಾಜಕುಮಾರಿ', g: 'f' },
   minister: { l: 'ಮಂತ್ರಿ', g: 'm' }, soldier: { l: 'ಸೈನಿಕ', g: 'm' }, officer: { l: 'ಸೇನಾಧಿಕಾರಿ', g: 'm' }, general: { l: 'ಸೇನಾಪತಿ', g: 'm', age: 'old' }, pilot: { l: 'ಪೈಲಟ್', g: 'm' }, grandpa: { l: 'ಅಜ್ಜ', g: 'm', age: 'old' }, grandma: { l: 'ಅಜ್ಜಿ', g: 'f', age: 'old' },
   sage: { l: 'ಗುರು / ಋಷಿ', g: 'm', age: 'old' }, merchant: { l: 'ವ್ಯಾಪಾರಿ', g: 'm' }, teacher: { l: 'ಶಿಕ್ಷಕ', g: 'm' }, teacherF: { l: 'ಶಿಕ್ಷಕಿ', g: 'f' },
-  business: { l: 'ಉದ್ಯಮಿ', g: 'm' }, doctor: { l: 'ವೈದ್ಯ', g: 'm' }, police: { l: 'ಪೊಲೀಸ್', g: 'm' }, thief: { l: 'ಕಳ್ಳ', g: 'm' }, demon: { l: 'ರಾಕ್ಷಸ', g: 'm', age: 'giant' },
+  business: { l: 'ಉದ್ಯಮಿ', g: 'm' }, hero: { l: 'ಸೂಪರ್ ಹೀರೋ', g: 'm' }, heroF: { l: 'ಸೂಪರ್ ಹೀರೋ (ಮಹಿಳೆ)', g: 'f' }, robot: { l: 'ರೋಬೋಟ್', g: 'm' }, scientist: { l: 'ವಿಜ್ಞಾನಿ', g: 'm' }, doctor: { l: 'ವೈದ್ಯ', g: 'm' }, police: { l: 'ಪೊಲೀಸ್', g: 'm' }, thief: { l: 'ಕಳ್ಳ', g: 'm' }, demon: { l: 'ರಾಕ್ಷಸ', g: 'm', age: 'giant' },
   lion: { l: 'ಸಿಂಹ', g: 'm', a: 1 }, tiger: { l: 'ಹುಲಿ', g: 'm', a: 1 }, fox: { l: 'ನರಿ', g: 'm', a: 1 }, rabbit: { l: 'ಮೊಲ', g: 'f', a: 1, age: 'child' }, bear: { l: 'ಕರಡಿ', g: 'm', a: 1 },
   monkey: { l: 'ಕೋತಿ', g: 'm', a: 1, age: 'child' }, elephant: { l: 'ಆನೆ', g: 'm', a: 1 }, dog: { l: 'ನಾಯಿ', g: 'm', a: 1, age: 'child' }, cat: { l: 'ಬೆಕ್ಕು', g: 'f', a: 1, age: 'child' }, mouse: { l: 'ಇಲಿ', g: 'f', a: 1, age: 'child' },
   cow: { l: 'ಹಸು', g: 'f', a: 1 }, turtle: { l: 'ಆಮೆ', g: 'm', a: 1, age: 'child' }, crow: { l: 'ಕಾಗೆ', g: 'f', a: 1, age: 'child' }, parrot: { l: 'ಗಿಳಿ', g: 'f', a: 1, age: 'child' }
@@ -21,6 +21,7 @@ const words = (o) => Object.entries(o).flatMap(([k, v]) => v.split(' ').map((s) 
 const ROLE = words({
   prince: 'ರಾಜಕುಮಾರ ಯುವರಾಜ', princess: 'ರಾಜಕುಮಾರಿ ಯುವರಾಣಿ', king: 'ರಾಜ ಮಹಾರಾಜ ದೊರೆ', queen: 'ರಾಣಿ ಮಹಾರಾಣಿ', minister: 'ಮಂತ್ರಿ', soldier: 'ಸೈನಿಕ ಯೋಧ', officer: 'ಸೇನಾಧಿಕಾರಿ ಕಮಾಂಡರ್ ಕರ್ನಲ್ ಮೇಜರ್ ಕ್ಯಾಪ್ಟನ್', general: 'ಸೇನಾಪತಿ ಜನರಲ್', pilot: 'ಪೈಲಟ್',
   farmer: 'ರೈತ ಕೃಷಿಕ', grandpa: 'ಅಜ್ಜ ತಾತ ಮುದುಕ ವೃದ್ಧ', grandma: 'ಅಜ್ಜಿ ಮುದುಕಿ ವೃದ್ಧೆ', sage: 'ಗುರು ಋಷಿ ಮುನಿ ಸನ್ಯಾಸಿ ಸಾಧು ಪೂಜಾರಿ', merchant: 'ವ್ಯಾಪಾರಿ ಶ್ರೀಮಂತ ಅಂಗಡಿಯವ ಮಾಲೀಕ', teacherF: 'ಶಿಕ್ಷಕಿ', teacher: 'ಶಿಕ್ಷಕ ಮೇಷ್ಟ್ರು',
+  hero: 'ಸೂಪರ್‌ಹೀರೋ ಸೂಪರ್ಹೀರೋ ಸೂಪರ್‌ಮ್ಯಾನ್ ಮಹಾವೀರ', heroF: 'ಸೂಪರ್‌ವುಮನ್ ಸೂಪರ್‌ಗರ್ಲ್ ಮಹಾವೀರೆ', robot: 'ರೋಬೋಟ್ ರೋಬೊಟ್ ರೋಬೋ ಯಂತ್ರಮಾನವ', scientist: 'ವಿಜ್ಞಾನಿ',
   business: 'ಉದ್ಯಮಿ ಬಿಸಿನೆಸ್‌ಮನ್ ಬಿಸಿನೆಸ್ಮನ್', doctor: 'ವೈದ್ಯ ಡಾಕ್ಟರ್', police: 'ಪೊಲೀಸ್ ಪೋಲೀಸ್', thief: 'ಕಳ್ಳ ದರೋಡೆಕೋರ', demon: 'ರಾಕ್ಷಸ ಭೂತ ದೆವ್ವ', man: 'ಯುವಕ ತಂದೆ ಅಪ್ಪ ಗಂಡ ಮನುಷ್ಯ ಬೇಟೆಗಾರ ಮರಕಡಿಯುವವ ಅಣ್ಣ ಸೇವಕ', woman: 'ಯುವತಿ ತಾಯಿ ಅಮ್ಮ ಹೆಂಡತಿ ಮಹಿಳೆ ಹೆಂಗಸು ಅಕ್ಕ',
   boy: 'ಹುಡುಗ ಬಾಲಕ ಮಗ ಮಗು ತಮ್ಮ', girl: 'ಹುಡುಗಿ ಬಾಲಕಿ ಮಗಳು ಮಗಳ ತಂಗಿ', lion: 'ಸಿಂಹ', tiger: 'ಹುಲಿ ಚಿರತೆ', fox: 'ನರಿ ತೋಳ', rabbit: 'ಮೊಲ', bear: 'ಕರಡಿ', monkey: 'ಕೋತಿ ಮಂಗ ವಾನರ ಕಪಿ', elephant: 'ಆನೆ', dog: 'ನಾಯಿ', cat: 'ಬೆಕ್ಕು ಬೆಕ್ಕಿ', mouse: 'ಇಲಿ',
   cow: 'ಹಸು ಆಕಳು ಆಕಳ ಎತ್ತು', turtle: 'ಆಮೆ', crow: 'ಕಾಗೆ', parrot: 'ಗಿಳಿ ಹಕ್ಕಿ ಪಕ್ಷಿ ಗುಬ್ಬ'
