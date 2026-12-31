@@ -69,6 +69,7 @@ export default function Images({ engine, active }: { engine: Engine | null; acti
           </div>}
         </fieldset>
           <p id="im-msg" role="status" className={msg[1]}>{msg[0]}</p>{busy && <div className="row"><progress value={prog || undefined} max={1} aria-label="ಪ್ರಗತಿ" /><button type="button" id="im-stop" onClick={() => ctl.current?.abort()}>ನಿಲ್ಲಿಸಿ</button></div>}
+          <p className="dim">AI ಕೆಟ್ಟ ಅಥವಾ ಅಪಾಯಕಾರಿ ಚಿತ್ರ ಮಾಡಿದರೆ <a id="im-report" href="https://github.com/Punithjr/zkmapstudio/issues" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}>ನಮಗೆ ತಿಳಿಸಿ</a>.</p>
         </div>
         <div className="form f3-side">
           <fieldset className="g3-set form" disabled={busy}>

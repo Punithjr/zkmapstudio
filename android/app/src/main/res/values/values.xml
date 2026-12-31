@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app" translatable="false">ZKMAP Studio</string>
+    <string name="url" translatable="false">https://punithjr.github.io/zkmapstudio/#home</string>
+    <string name="statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://punithjr.github.io\"}}]</string>
+    <color name="night">#0b1020</color>
+    <style name="App" parent="@android:style/Theme.Material.NoActionBar"><item name="android:windowBackground">@color/night</item><item name="android:colorBackground">@color/night</item></style>
+</resources>

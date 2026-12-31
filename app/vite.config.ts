@@ -14,7 +14,7 @@ const app = () => ({
     const all = (d: string): string[] => readdirSync(`../${d}`).sort().flatMap((n) => (statSync(`../${d}/${n}`).isDirectory() ? all(`${d}/${n}`) : [`${d}/${n}`]));
     const list = (l: string[]) => Object.fromEntries(l.map((p) => { const b = readFileSync(`../${p}`); return [p, [createHash('sha256').update(b).digest('hex').slice(0, 12), b.length]]; }));
     const lib = JSON.stringify(list(all('lib').filter((p) => !/\.(txt|md)$|LICENSE|COPYING/.test(p)))); writeFileSync('../assets/offline.json', lib);
-    const shell = JSON.stringify(list(['index.html', 'manifest.webmanifest', ...all('assets'), ...all('js'), 'lib/mp4-muxer.js' /* js/export.js cannot start without it */])), code = readFileSync('src/sw.js', 'utf8');
+    const shell = JSON.stringify(list(['index.html', 'privacy.html', 'manifest.webmanifest', ...all('assets'), ...all('js'), 'lib/mp4-muxer.js' /* js/export.js cannot start without it */])), code = readFileSync('src/sw.js', 'utf8');
     writeFileSync('../sw.js', code.replace('__SHELL__', () => shell).replace('__LIB__', () => lib).replace('__BUILD__', createHash('sha256').update(code + shell + lib).digest('hex').slice(0, 12)));
   }
 });
