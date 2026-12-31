@@ -60,6 +60,15 @@ Animation Studio → **Anima**. ಪಾತ್ರಗಳು ತಾವಾಗಿ ನ�
 
 ನಡವಳಿಕೆಯ ನಿಯಮಗಳು ಮತ್ತು 10 ಪಾತ್ರಗಳು [animaEngine](https://github.com/Alexandru2984/animaEngine) ಯಿಂದ ಬಂದವು (MIT, `lib/anima/LICENSE.txt`). ಅದು Rust desktop app; ಇಲ್ಲಿ browser ಗಾಗಿ TypeScript ನಲ್ಲಿ ಹೊಸದಾಗಿ ಬರೆಯಲಾಗಿದೆ (`app/src/anima.ts`).
 
+## AI Image Studio (`app/src/imagine.ts`, `pages/Images.tsx`)
+
+ಪದಗಳಿಂದ ನಿಜವಾದ AI ಚಿತ್ರ. ಕನ್ನಡ ವಾಕ್ಯದಿಂದ ಪಾತ್ರ, ಸ್ಥಳ, ಸಮಯ, ಕೆಲಸ ತಿಳಿದು English ಪದಗಳನ್ನು studio ತಾನೇ ಬರೆಯುತ್ತದೆ (`js/look.js` ನ `sceneWords`). ತೆರೆದ ಕಥೆಯ ಪ್ರತಿ ದೃಶ್ಯಕ್ಕೂ ಚಿತ್ರ ಮಾಡಿ 2D ಕಥೆಗೆ ಸೇರಿಸಬಹುದು.
+
+- **AI Horde** (`aihorde.net`): ಮೊದಲಿಂದ ಆಯ್ಕೆಯಾಗಿರುವ ಸೇವೆ. ಉಚಿತ, key ಬೇಡ. ಸ್ವಯಂಸೇವಕರ computer ಗಳಿಗೆ ಪದಗಳು ಕಾಣಬಹುದು; ಸರತಿ ಇದ್ದರೆ ಕಾಯಬೇಕು
+- **Pollinations**: ನಿಮ್ಮದೇ key ಬೇಕು
+- **ನನ್ನ server**: OpenAI ತರದ `/images/generations` ಇರುವ ಯಾವುದೇ ವಿಳಾಸ
+- Key ಗಳು ಈ browser ನಲ್ಲಿ ಮಾತ್ರ, backup ನಲ್ಲಿ ಹೋಗುವುದಿಲ್ಲ. ಚಿತ್ರಗಳು backup ನಲ್ಲಿ ಹೋಗುತ್ತವೆ
+
 ## Audio Studio (`app/src/mixer.ts`, `synth.ts`, `compose.ts`, `effects.ts`, `voicefx.ts`)
 
 ಮಾತು, ಸಂಗೀತ, ಶಬ್ದ ಮತ್ತು ವಾತಾವರಣವನ್ನು ಒಂದು time line ಮೇಲೆ ಸೇರಿಸುವ audio engine. ಎಲ್ಲವೂ browser ಒಳಗೆ ಲೆಕ್ಕ ಹಾಕಿ ತಯಾರಾಗುತ್ತದೆ; ಹೊರಗಿನ sound file ಅಥವಾ ಪಾವತಿ ಸೇವೆ ಇಲ್ಲ.

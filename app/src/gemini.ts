@@ -29,6 +29,11 @@ export async function write(prompt: string, signal: AbortSignal): Promise<Story>
   if (!text) throw new Error('Gemini ಈ ವಿಷಯಕ್ಕೆ ಕಥೆ ಕೊಡಲಿಲ್ಲ. ಬೇರೆ ರೀತಿ ಬರೆದು ಪ್ರಯತ್ನಿಸಿ.');
   return parse(text);
 }
+/** what a Kannada sentence shows, said in English for a picture service */
+export async function describe(text: string, signal: AbortSignal): Promise<string> {
+  const j = await call(`models/${model()}:generateContent`, key(), { contents: [{ role: 'user', parts: [{ text: `Describe in English, in one sentence of at most 60 words, the picture that this text asks for: people with age, look and clothes, action, place, light. Set it in India unless it says otherwise. Answer only with the sentence.\n\n${text}` }] }] }, signal);
+  const t = (j.candidates?.[0]?.content?.parts || []).map((p: { text?: string }) => p.text || '').join('').trim(); if (!t) throw new Error('Gemini ಇದನ್ನು English ಗೆ ತರಲಿಲ್ಲ. ಬೇರೆ ರೀತಿ ಬರೆದು ಪ್ರಯತ್ನಿಸಿ.'); return t;
+}
 export function parse(text: string): Story {
   let s: Story; try { s = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); } catch { throw new Error('ಉತ್ತರ ಸರಿಯಾದ ರೂಪದಲ್ಲಿ ಬರಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'); }
   const scenes = (Array.isArray(s.scenes) ? s.scenes : []).map((x) => ({ place: String(x.place || ''), lines: (Array.isArray(x.lines) ? x.lines : []).filter((l) => l?.text).map((l) => ({ speaker: String(l.speaker || '').trim(), text: String(l.text).replace(/\s+/g, ' ').trim() })) })).filter((x) => x.lines.length);
