@@ -61,7 +61,7 @@ export interface Made { blob: Blob; W: number; H: number; secs: number }
 /** only one video is made at a time */
 export const now = { making: false };
 const hold = (e: BeforeUnloadEvent) => e.preventDefault();
-async function run(j: Job, body: (W: number, H: number) => Promise<{ total: number; audio: AudioBuffer; frame: (t: number) => Promise<HTMLCanvasElement>; max: number }>, end: () => void): Promise<Made> {
+export async function run(j: Job, body: (W: number, H: number) => Promise<{ total: number; audio: AudioBuffer; frame: (t: number) => Promise<HTMLCanvasElement>; max: number }>, end: () => void): Promise<Made> {
   now.making = true; addEventListener('beforeunload', hold);
   try {
     const [W, H] = dims(j.shape, j.p), s = await body(W, H); if (W > s.max || H > s.max) throw new Error('size'); if (j.halted()) throw stopped(); const t0 = performance.now(); let seen = 0; j.say('ವಿಡಿಯೋ ತಯಾರಾಗುತ್ತಿದೆ… 0%', 0.001);
