@@ -1,5 +1,5 @@
 // Turns a finished 3D film or movement into pictures and an MP4, away from its editing page. Used by the Video Generator, Render & Export and the studios.
-import { filmMix, GOALS, master, why as whySound } from './audio';
+import { filmMix, GOALS, master, why as whySound } from './mixer';
 import { working } from './sounds';
 import { timeline, type Actor, type Clip, type Film, type Line, type Shot } from './film';
 import { FilmStage } from './filmstage';

@@ -1,4 +1,4 @@
-import { songs } from '../audio';
+import { songs } from '../mixer';
 import { useEffect, useRef, useState } from 'react';
 import * as C from '../cartoon';
 import type { Cut, Kit, Part } from '../cartoon';

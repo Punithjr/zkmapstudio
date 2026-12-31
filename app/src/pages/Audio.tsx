@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPE } from 'react';
-import * as A from '../audio';
-import type { Mix, Piece } from '../audio';
+import * as A from '../mixer';
+import type { Mix, Piece } from '../mixer';
 import { STYLES, tune } from '../compose';
 import { BEDS, EFFECTS, GROUPS } from '../effects';
 import * as ff from '../ffmpeg';
@@ -76,7 +76,7 @@ export default function Audio({ engine, active }: { engine: Engine | null; activ
   const cancel = () => { stop.current = true; if (busy === 'out') ff.cancel(); if (mic.current) mic.current.stop(); };
 
   /* ---------- keeping ---------- */
-  const save = () => { const n = { ...cur.current, title: m.title.trim() }; if (!n.pieces.length) { say(A.why(new Error('empty')), 'err'); return; } if (!n.title) { say('ಮೊದಲು ಹೆಸರು ಬರೆಯಿರಿ.', 'err'); document.getElementById('au-title')?.focus(); return; } const l = A.mixes(), i = l.findIndex((x) => x.mix.id === n.id), k = { mix: n, secs: r3(len), at: Date.now() }; if (i >= 0) l[i] = k; else l.unshift(k); if (!A.keep(l)) { say('Browser ನಲ್ಲಿ ಜಾಗ ಸಾಲಲಿಲ್ಲ. ಬೇಡದ audio ಅಳಿಸಿ.', 'err'); return; } cur.current = n; setM(n); setClean(JSON.stringify(n)); say(`"${n.title}" ಉಳಿಸಲಾಗಿದೆ. 3D Film, Cartoon ಮತ್ತು Anima ದ "ಸಂಗೀತ" ಪಟ್ಟಿಯಲ್ಲೂ ಸಿಗುತ್ತದೆ.`, 'ok'); };
+  const save = () => { const n = { ...cur.current, title: m.title.trim() }; if (!n.pieces.length) { say(A.why(new Error('empty')), 'err'); return; } if (!n.title) { say('ಮೊದಲು ಹೆಸರು ಬರೆಯಿರಿ.', 'err'); document.getElementById('au-title')?.focus(); return; } const l = A.mixes(), i = l.findIndex((x) => x.mix.id === n.id), k = { mix: n, secs: r3(len), at: Date.now() }; if (i >= 0) l[i] = k; else l.unshift(k); if (!A.keep(l)) { say('Browser ನಲ್ಲಿ ಜಾಗ ಸಾಲಲಿಲ್ಲ. ಬೇಡದ audio ಅಳಿಸಿ.', 'err'); return; } cur.current = n; setM(n); setClean(JSON.stringify(n)); say(`"${n.title}" ಉಳಿಸಲಾಗಿದೆ. 2D ಕಥೆ, 3D Film, Cartoon ಮತ್ತು Anima ದ "ಸಂಗೀತ" ಪಟ್ಟಿಯಲ್ಲೂ ಸಿಗುತ್ತದೆ.`, 'ok'); };
   const erase = async (k: A.Kept) => { if (!confirm(`"${k.mix.title}" ಅಳಿಸಲೇ? ಇದನ್ನು ಬಳಸುವ film ಗಳಿಗೆ ಬೇರೆ ಸಂಗೀತ ಆಯ್ಕೆ ಮಾಡಬೇಕಾಗುತ್ತದೆ.`)) return; const l = A.mixes().filter((x) => x.mix.id !== k.mix.id); if (!A.keep(l)) return; const used = new Set([cur.current, ...l.map((x) => x.mix), ...undo.map((u) => JSON.parse(u) as Mix)].flatMap((x) => x.pieces.filter((p) => p.kind === 'file').map(A.fileOf))); for (const p of k.mix.pieces) if (p.kind === 'file' && !used.has(A.fileOf(p))) await tools?.delPic(A.fileOf(p)).catch(() => {}); };
 
   /* ---------- the time line ---------- */

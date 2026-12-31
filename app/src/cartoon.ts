@@ -1,6 +1,6 @@
 // Cartoon videos the way AI cartoon channels make them: the same people in every picture, many short shots with a clear feeling,
 // each picture brought to life by an AI video app, and everything joined here with voices, music and words.
-import { filmMix, GOALS, master } from './audio';
+import { filmMix, GOALS, master } from './mixer';
 import { ANIMALS, PARTS, fix, movesOf, type Clip, type Film } from './film';
 import { filmed, stage, told as film3d, turbanFilm } from './cartoon3d';
 import { PLACES } from './world';

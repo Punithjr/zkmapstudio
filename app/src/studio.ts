@@ -11,6 +11,8 @@ export interface Tools {
 }
 export interface Engine {
   readonly tools: Tools;
+  /** set here: the music of the Audio Studio in a 2D story */
+  mix?: Tools['mixFilm']; why?: (e: unknown) => string;
   readonly video: { blob: Blob; name: string } | null; readonly busy: boolean; readonly title: string;
   list(): Project[]; keep(): boolean; open(i: number): boolean; blank(): boolean; use(text: string): boolean;
   give(blob: Blob, name: string): Promise<void>; onPage(studio: boolean, page: string): void;
@@ -24,7 +26,10 @@ host.id = 'studio-host'; host.innerHTML = markup;
 let started: Promise<Engine> | null = null;
 export function startEngine(): Promise<Engine> {
   return (started ??= new Promise((ok, no) => {
-    addEventListener('studio-ready', () => ok(window.__studio!), { once: true });
+    addEventListener('studio-ready', () => {
+      const e = window.__studio!; let told: ((x: unknown) => string) | null = null;
+      e.mix = async (film, o) => { const a = await import('./mixer'); told = a.why; return a.master(await a.filmMix(e.tools, film as never, o), a.GOALS.web[1]); }; e.why = (x) => told?.(x) || ''; ok(e);
+    }, { once: true });
     const s = document.createElement('script'); s.type = 'module'; s.src = new URL('js/app.js', document.baseURI).href;
     s.onerror = () => no(new Error('engine')); document.head.append(s);
   }));
