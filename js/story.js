@@ -97,7 +97,8 @@ export function makeChar(name, kind, n) {
 export function parseStory(text) {
   const gods = divine(text), names = findNames(bare(text, gods), gods), chars = [], alias = [], add = (name, kind) => { const c = makeChar(name, kind, chars.length); if (gods && /^(ಶಿವ|ಮಹಾದೇವ|ಪರಮೇಶ್ವರ|ವಿಷ್ಣು|ಮಹಾವಿಷ್ಣು|ನಾರಾಯಣ|ಶ್ರೀ?ರಾಮ|ರಾಮ|ಕೃಷ್ಣ|ಶ್ರೀಕೃಷ್ಣ|ಕಾಳಿ)$/.test(name)) c.skin = '#7fa9dc'; chars.push(c); return c; };
   const link = (stem, c) => { alias.push([stem, c.id]); alias.sort((a, b) => b[0].length - a[0].length); };
-  const who = (w) => { for (const [s, id] of alias) if (starts(w, s) && !NOTROLE.test(w) && (!NAME.test(w) || NAME.test(s))) return id; return null; };
+  // "ಹುಡುಗಿ" also starts with "ಹುಡುಗ": a longer role word is somebody else
+  const who = (w) => { const r = roleOf(w); for (const [s, id] of alias) if (starts(w, s) && !NOTROLE.test(w) && (!NAME.test(w) || NAME.test(s)) && !(r && r.s.length > s.length && r.s.startsWith(s) && ROLE.some(([x]) => x === s))) return id; return null; };
   const byName = (nm, kind) => { const got = who(nm); if (got) return got; const c = add(nm, kind || (FEMALE.test(nm) ? 'woman' : 'man')); link(nm.replace(/ಾ$/, ''), c); return c.id; };
 
   // register "X ಎಂಬ ರೈತ", then plain roles, and return the ids mentioned in order

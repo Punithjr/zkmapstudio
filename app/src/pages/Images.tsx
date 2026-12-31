@@ -3,6 +3,7 @@ import * as G from '../gemini';
 import * as I from '../imagine';
 import type { Service, Shot } from '../imagine';
 import { safe, save as down } from '../make3d';
+import { shown } from '../shown';
 import * as P from '../painter';
 import { uid } from '../people';
 import type { Engine } from '../studio';
@@ -21,10 +22,10 @@ export default function Images({ engine, active }: { engine: Engine | null; acti
   useEffect(() => { if (service === 'self' && active) void Promise.all([P.kept(), P.card()]).then(([files, gpu]) => setMine({ files, gpu })); }, [service, active, on]);
   const fetchAll = async () => { const c = ctl.current = new AbortController(); setBusy(true); setProg(0); say('AI ಕಡತ ಇಳಿಯುತ್ತಿದೆ…'); try { await P.get((t, p) => { if (!c.signal.aborted) { say(t); setProg(p); } }, c.signal); say('AI ಕಡತ ಸಿದ್ಧ. ಈಗ ಚಿತ್ರ ತಯಾರಿಸಿ.', 'ok'); } catch (e) { if ((e as Error).name === 'AbortError') say('ನಿಲ್ಲಿಸಲಾಗಿದೆ. ಇಳಿದಷ್ಟು ಉಳಿದಿದೆ, ಮತ್ತೆ ಒತ್ತಿದರೆ ಮುಂದುವರಿಯುತ್ತದೆ.'); else { console.error(e); say(/[ಅ-ಹ]/.test((e as Error).message) ? (e as Error).message : 'AI ಕಡತ ಇಳಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.', 'err'); } } setBusy(false); setProg(0); setOn((n) => n + 1); };
   /* the open story may have changed on another page */
-  const read = () => { const l = engine?.moments() || []; setMoments(l); setPlan((o) => Object.fromEntries(l.map((m) => [m.id, { words: o[m.id]?.words || m.words, use: o[m.id]?.use ?? !m.has, got: o[m.id]?.got }]))); };
+  const read = () => { const l = engine?.moments() || []; setMoments(l); setPlan((o) => Object.fromEntries(l.map((m) => [m.id, { words: o[m.id]?.words || shown(m.text, m.words), use: o[m.id]?.use ?? !m.has, got: o[m.id]?.got }]))); };
   useEffect(() => { if (active && engine && !busy) read(); }, [active, engine, list]);
   /* what was written, said in English for the service */
-  useEffect(() => { if (typed.current) return; const t = setTimeout(() => { const s = text.trim(); if (!s) { setWords(''); setNote(''); return; } if (!KN.test(s)) { setWords(s); setNote(''); return; } const r = engine?.wordsOf(s); setWords(r?.words || ''); setNote(!r ? '' : r.who.length ? `ಅರ್ಥವಾದ ಪಾತ್ರಗಳು: ${r.who.join(', ')}.` : 'ಇದರಲ್ಲಿ ಪಾತ್ರ ಸಿಗಲಿಲ್ಲ, ಆದ್ದರಿಂದ ಸ್ಥಳ ಮಾತ್ರ ಬರುತ್ತದೆ. ಬೇಕಿದ್ದರೆ ಕೆಳಗೆ English ನಲ್ಲಿ ಸೇರಿಸಿ.'); }, 350); return () => clearTimeout(t); }, [text, engine]);
+  useEffect(() => { if (typed.current) return; const t = setTimeout(() => { const s = text.trim(); if (!s) { setWords(''); setNote(''); return; } if (!KN.test(s)) { setWords(s); setNote(''); return; } const r = engine?.wordsOf(s); setWords(r ? shown(s, r.words) : ''); setNote(!r ? '' : r.who.length ? `ಅರ್ಥವಾದ ಪಾತ್ರಗಳು: ${r.who.join(', ')}.` : 'ಇದರಲ್ಲಿ ಪಾತ್ರ ಸಿಗಲಿಲ್ಲ, ಆದ್ದರಿಂದ ಸ್ಥಳ ಮಾತ್ರ ಬರುತ್ತದೆ. ಬೇಕಿದ್ದರೆ ಕೆಳಗೆ English ನಲ್ಲಿ ಸೇರಿಸಿ.'); }, 350); return () => clearTimeout(t); }, [text, engine]);
   useEffect(() => { setModel(''); setModels([]); setKey(''); if (service === 'pollen' && active) { let live = true; I.pollenModels().then((l) => live && setModels(l)).catch(() => {}); return () => { live = false; }; } }, [service, on]);
 
   const store = async (r: I.Made, w: string, s: number, lk: string) => { const id = r.id || uid(), full = 'Browser ನಲ್ಲಿ ಜಾಗ ಸಾಲಲಿಲ್ಲ. ಬೇಡದ ಚಿತ್ರ ಅಳಿಸಿ.'; if (I.shots().some((x) => x.id === id)) return id; try { await tools!.putPic(I.slot(id), r.blob); } catch { throw new Error(full); } if (!I.keep([{ id, words: w, look: lk, service: r.id ? 'horde' : r.model.startsWith('SD-Turbo') ? 'self' : service, model: r.model, seed: s, w: r.w, h: r.h, at: Date.now() }, ...I.shots()])) { await tools!.delPic(I.slot(id)).catch(() => {}); throw new Error(full); } return id; };
