@@ -70,6 +70,19 @@ npm run build
 
 Every person can be a cartoon figure (big head, big eyes, short soft body) or a lifelike one: `spec.toon`. The cartoon is grown by code from the same choices (age, clothes, hair, jewellery) and needs no files. Its bones have the names of the lifelike body, so `pose()`, looks and speech work for both. New people and new films start as cartoon; people and films saved earlier stay lifelike until the user changes them.
 
+`spec.clay` gives the cartoon matte clay skin, combed hair, woven cloth, leather shoes, glassy eyes and bigger hands. The ready character "ಉದ್ಯಮಿ" uses it.
+
+### A studio picture with Blender (`tools/blender/portrait.py`)
+
+The website cannot run Blender. On a computer: choose a character and a move in Character Studio, save the GLB file, then
+
+```bash
+pip install bpy
+python tools/blender/portrait.py character.glb picture.png --move idea --feel smile
+```
+
+It poses the figure, adds hair strands, weave, leather and clay to the materials, sets three studio lights and renders with Cycles (1536x2048, some minutes without a graphics card). `--blend file.blend` keeps the Blender scene, `--look x,y,w,h` renders one part for a quick check.
+
 ## 3D film (`app/src/film.ts`, `app/src/filmstage.ts`, `app/src/world.ts`, `app/src/beast.ts`, `app/src/four.ts`)
 
 A story becomes a film: scenes, people, animals, camera, voice and subtitles join by themselves, and all of it can be changed. Everything runs in the browser.
