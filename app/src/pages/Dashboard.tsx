@@ -4,7 +4,7 @@ import { Icon } from '../icons';
 
 const TILES: [string, string, string, string][] = [
   ['film3d', '3D Film Studio', '3D ಸಿನಿಮಾ', '#1d4ed8'], ['cartoon', 'AI Cartoon', 'ಮುದ್ದು cartoon reel', '#be185d'], ['story', 'AI Story Studio', 'ಕಥೆ ರಚನೆ', '#c2410c'], ['characters', 'Character Studio', '3D ಪಾತ್ರಗಳು', '#9333ea'], ['animation', 'Animation Studio', '3D ಮತ್ತು 2D ಚಲನೆ', '#15803d'], ['images', 'AI Image Studio', 'ಪದಗಳಿಂದ ಚಿತ್ರ', '#0f766e'], ['audio', 'Audio Studio', 'ಧ್ವನಿ, ಸಂಗೀತ, ಶಬ್ದ', '#a16207'], ['generate', 'Video Generator', 'ಕಥೆಯಿಂದ 3D ವಿಡಿಯೋ', '#0369a1'],
-  ['convert', 'Video Converter', 'ವಿಡಿಯೋ ಪರಿವರ್ತನೆ', '#7e22ce'], ['player', 'Video Player', 'ವಿಡಿಯೋ ವೀಕ್ಷಣೆ', '#047857'], ['export', 'Render & Export', 'MP4 ತಯಾರಿ', '#4338ca'], ['projects', 'My Projects', 'ಉಳಿಸಿದ ಕಥೆಗಳು', '#475569'], ['engines', 'AI Engines', 'ಎಲ್ಲಾ engine ಗಳು, ಪರೀಕ್ಷೆ', '#b45309'], ['settings', 'Settings', 'ಆಯ್ಕೆಗಳು', '#475569']
+  ['convert', 'Video Converter', 'ವಿಡಿಯೋ ಪರಿವರ್ತನೆ', '#7e22ce'], ['player', 'Video Player', 'ವಿಡಿಯೋ ವೀಕ್ಷಣೆ', '#047857'], ['export', 'Render & Export', 'MP4 ತಯಾರಿ', '#4338ca'], ['projects', 'My Projects', 'ಉಳಿಸಿದ ಕಥೆಗಳು', '#475569'], ['engines', 'AI Engines', 'ಎಲ್ಲಾ engine ಗಳು, ಪರೀಕ್ಷೆ', '#b45309'], ['mobile', 'Mobile App', 'Phone ನಲ್ಲಿ install', '#0e7490'], ['settings', 'Settings', 'ಆಯ್ಕೆಗಳು', '#475569']
 ];
 const Dusk = () => (
   <svg viewBox="0 0 1200 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">

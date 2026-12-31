@@ -6,11 +6,11 @@ import StoryAI from './pages/StoryAI';
 import Converter from './pages/Converter';
 import Player from './pages/Player';
 import Settings from './pages/Settings';
-const People3D = lazy(() => import('./pages/People3D')), Film3D = lazy(() => import('./pages/Film3D')), Motion3D = lazy(() => import('./pages/Motion3D')), Generate3D = lazy(() => import('./pages/Generate3D')), Export3D = lazy(() => import('./pages/Export3D')), Cartoon = lazy(() => import('./pages/Cartoon')), Anima = lazy(() => import('./pages/Anima')), Audio = lazy(() => import('./pages/Audio')), Images = lazy(() => import('./pages/Images')), Engines = lazy(() => import('./pages/Engines')); // three.js only when it is needed
+const People3D = lazy(() => import('./pages/People3D')), Film3D = lazy(() => import('./pages/Film3D')), Motion3D = lazy(() => import('./pages/Motion3D')), Generate3D = lazy(() => import('./pages/Generate3D')), Export3D = lazy(() => import('./pages/Export3D')), Cartoon = lazy(() => import('./pages/Cartoon')), Anima = lazy(() => import('./pages/Anima')), Audio = lazy(() => import('./pages/Audio')), Images = lazy(() => import('./pages/Images')), Engines = lazy(() => import('./pages/Engines')), Mobile = lazy(() => import('./pages/Mobile')); // three.js only when it is needed
 
 export const NAV = [
   ['home', 'Dashboard'], ['story', 'AI Story Studio'], ['characters', 'Character Studio'], ['film3d', '3D Film Studio'], ['cartoon', 'AI Cartoon'], ['animation', 'Animation Studio'], ['images', 'AI Image Studio'], ['audio', 'Audio Studio'], ['generate', 'Video Generator'],
-  ['convert', 'Video Converter'], ['player', 'Video Player'], ['export', 'Render & Export'], ['projects', 'My Projects'], ['engines', 'AI Engines'], ['settings', 'Settings']
+  ['convert', 'Video Converter'], ['player', 'Video Player'], ['export', 'Render & Export'], ['projects', 'My Projects'], ['engines', 'AI Engines'], ['mobile', 'Mobile App'], ['settings', 'Settings']
 ] as const;
 const read = () => { const h = location.hash.slice(1); return NAV.some(([k]) => k === h) ? h : 'home'; };
 
@@ -38,6 +38,7 @@ export default function App() {
         <div hidden={page !== 'convert'}><Converter engine={engine} /></div>
         <div hidden={page !== 'player'}><Player engine={engine} active={page === 'player'} /></div>
         {page === 'settings' && <Settings />}
+        {page === 'mobile' && <Suspense fallback={<p className="page">ತೆರೆಯುತ್ತಿದೆ…</p>}><Mobile /></Suspense>}
         {seen && <div hidden={page !== 'characters'}><Suspense fallback={<p className="page">ತೆರೆಯುತ್ತಿದೆ…</p>}><People3D /></Suspense></div>}
         {seenF && <div hidden={page !== 'film3d'}><Suspense fallback={<p className="page">ತೆರೆಯುತ್ತಿದೆ…</p>}><Film3D engine={engine} active={page === 'film3d'} /></Suspense></div>}
         {seenC && <div hidden={page !== 'cartoon'}><Suspense fallback={<p className="page">ತೆರೆಯುತ್ತಿದೆ…</p>}><Cartoon engine={engine} active={page === 'cartoon'} /></Suspense></div>}
@@ -52,9 +53,12 @@ export default function App() {
         {page === 'characters' && <div className="page" style={{ paddingBottom: 0 }}><h2>{TEXT.characters[0]}</h2><p className="lead">{TEXT.characters[1]}</p></div>}
         <div ref={slot} hidden={(!PAGES.includes(page) && page !== 'projects') || solid || anima} />
       </main>
+      <nav className="tabs" aria-label="ಮುಖ್ಯ ಪುಟಗಳು">{TABS.map(([k, t]) => <a key={k} href={`#${k}`} aria-current={page === k ? 'page' : undefined}><Icon n={k} size={22} />{t}</a>)}</nav>
     </div>
   );
 }
+/** the bar at the bottom of a phone */
+const TABS = [['home', 'Home'], ['story', 'ಕಥೆ'], ['film3d', '3D Film'], ['cartoon', 'Cartoon'], ['projects', 'Projects']];
 const BOTH = ['animation', 'generate', 'export'];
 /** title, about the 2D page, about the 3D page */
 const TEXT: Record<string, [string, string, string]> = {

@@ -2,7 +2,7 @@
 // Pollinations and an own server speak the image API of OpenAI and use the person's own key, which stays in this browser.
 import * as P from './painter';
 export type Service = 'self' | 'horde' | 'pollen' | 'own';
-export const SERVICES: Record<Service, string> = { self: 'ಈ computer ನಲ್ಲೇ (ಸೇವೆ ಬೇಡ)', horde: 'AI Horde (ಉಚಿತ, ಸರತಿ ಇದೆ)', pollen: 'Pollinations (ನಿಮ್ಮ key)', own: 'ನನ್ನ server (OpenAI ತರದ API)' };
+export const SERVICES: Record<Service, string> = { self: 'ಈ ಸಾಧನದಲ್ಲೇ (ಸೇವೆ ಬೇಡ)', horde: 'AI Horde (ಉಚಿತ, ಸರತಿ ಇದೆ)', pollen: 'Pollinations (ನಿಮ್ಮ key)', own: 'ನನ್ನ server (OpenAI ತರದ API)' };
 export const SHAPES: Record<string, [string, number, number]> = { '16:9': ['ಅಗಲ 16:9', 1344, 768], '9:16': ['Reels 9:16', 768, 1344], '1:1': ['ಚೌಕ 1:1', 1024, 1024], '4:3': ['4:3', 1152, 832] };
 /** name, words put before the picture's own words, models of AI Horde that suit it (all of the SDXL family, so one set of numbers fits) */
 export const LOOKS: Record<string, [string, string, string[]]> = {

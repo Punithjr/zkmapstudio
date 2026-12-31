@@ -86,7 +86,7 @@ export default function Audio({ engine, active }: { engine: Engine | null; activ
   const L = one && m.lanes[one.lane];
   return (
     <section className="page p3 m3 au" id="audio">
-      <h1>Audio Studio</h1><p className="lead">ಮಾತು, ಸಂಗೀತ, ಶಬ್ದ ಮತ್ತು ವಾತಾವರಣ ಸೇರಿಸಿ ಪೂರ್ತಿ ಧ್ವನಿ ಮಾಡಿ. MP3 ತೆಗೆದುಕೊಳ್ಳಿ, video ಗೆ ಸೇರಿಸಿ, ಅಥವಾ film ನಲ್ಲಿ ಬಳಸಿ. ಎಲ್ಲವೂ ನಿಮ್ಮ computer ನಲ್ಲೇ ಆಗುತ್ತದೆ.</p>
+      <h1>Audio Studio</h1><p className="lead">ಮಾತು, ಸಂಗೀತ, ಶಬ್ದ ಮತ್ತು ವಾತಾವರಣ ಸೇರಿಸಿ ಪೂರ್ತಿ ಧ್ವನಿ ಮಾಡಿ. MP3 ತೆಗೆದುಕೊಳ್ಳಿ, video ಗೆ ಸೇರಿಸಿ, ಅಥವಾ film ನಲ್ಲಿ ಬಳಸಿ. ಎಲ್ಲವೂ ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ ಆಗುತ್ತದೆ.</p>
       <div className="row f3-bar"><button type="button" className="main" id="au-play" disabled={!tools || lock || !m.pieces.length} onClick={watch}>{playing ? 'ನಿಲ್ಲಿಸಿ' : 'ಕೇಳಿ'}</button><button type="button" title="ಮೊದಲಿಗೆ" onClick={() => { halt(); go(0); }} disabled={lock}>⏮</button><span id="au-time" ref={time} />
         <button type="button" id="au-undo" disabled={!undo.length || lock} onClick={() => { const u = [...undo], g = A.mix(JSON.parse(u.pop()!)); put(g); setUndo(u); say(''); }}>ಹಿಂದಿನಂತೆ</button><button type="button" aria-label="ಚಿಕ್ಕದಾಗಿ ತೋರಿಸಿ" title="ಚಿಕ್ಕದಾಗಿ" disabled={zoom <= 0} onClick={() => setZoom(zoom - 1)}>−</button><button type="button" aria-label="ದೊಡ್ಡದಾಗಿ ತೋರಿಸಿ" title="ದೊಡ್ಡದಾಗಿ" disabled={zoom >= 6} onClick={() => setZoom(zoom + 1)}>+</button>
         <input id="au-title" type="text" maxLength={80} placeholder="ಹೆಸರು" aria-label="ಹೆಸರು" value={m.title} onChange={(e) => up({ title: e.target.value }, true)} /><button type="button" id="au-save" disabled={lock} onClick={save}>ಉಳಿಸಿ</button></div>

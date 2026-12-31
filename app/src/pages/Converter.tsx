@@ -28,7 +28,7 @@ export default function Converter({ engine }: { engine: Engine | null }) {
   const stop = () => { run.current++; cancel(); setState('idle'); setP(0); setMsg(['ನಿಲ್ಲಿಸಲಾಗಿದೆ.', '']); };
   const left = p > 0.03 ? (Date.now() - began.current) / 1000 * (1 - p) / p : 0, audioMissing = isAudio(to) && !!info && !info.audio;
   return (
-    <div className="page" id="converter"><h1>Video Converter</h1><p className="lead">ನಿಮ್ಮ video ಯನ್ನು ಬೇರೆ format, resolution ಅಥವಾ frame rate ಗೆ ಬದಲಿಸಿ, ಚಿಕ್ಕದಾಗಿಸಿ, ಅಥವಾ ಧ್ವನಿ ಮಾತ್ರ ತೆಗೆಯಿರಿ. ಎಲ್ಲವೂ ನಿಮ್ಮ computer ನಲ್ಲೇ ಆಗುತ್ತದೆ.</p>
+    <div className="page" id="converter"><h1>Video Converter</h1><p className="lead">ನಿಮ್ಮ video ಯನ್ನು ಬೇರೆ format, resolution ಅಥವಾ frame rate ಗೆ ಬದಲಿಸಿ, ಚಿಕ್ಕದಾಗಿಸಿ, ಅಥವಾ ಧ್ವನಿ ಮಾತ್ರ ತೆಗೆಯಿರಿ. ಎಲ್ಲವೂ ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ ಆಗುತ್ತದೆ.</p>
       <div className="grid2">
         <div className="form">
           <div className={`drop${over ? ' over' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); if (state !== 'run') take(e.dataTransfer.files[0]); }}>
