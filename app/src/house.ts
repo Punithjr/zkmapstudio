@@ -23,7 +23,7 @@ export const MORE: Record<string, () => THREE.Object3D> = {
 
 /** things in the hand; two: held with both hands */
 export const HOLD: Record<string, { t: string; two?: boolean; make: (k: Kit) => void }> = {
-  laddu: { t: 'ಲಡ್ಡು', make: (k) => laddu(k, 0.055, 0, 0.05, 0) },
+  laddu: { t: 'ಲಡ್ಡು', make: (k) => laddu(k, 0.041, 0, 0.038, 0) },
   tin: { t: 'ತಿಂಡಿ ಡಬ್ಬಿ', two: true, make: (k) => { k.cyl(steel(), 0.12, 0.12, 0.15, 0, 0.01, 0, 40).cyl(steel(), 0.126, 0.126, 0.03, 0, 0.095, 0, 40).ball(steel(), 0.02, 0, 0.125, 0, 0.8, 14); k.cyl(flat('#c2412f', 0.6), 0.1215, 0.1215, 0.035, 0, 0, 0, 40); } },
   empty: { t: 'ಖಾಲಿ ಡಬ್ಬಿ', two: true, make: (k) => { k.lathe(steel(), [[0, -0.065], [0.12, -0.065], [0.12, 0.085], [0.114, 0.085], [0.114, -0.055], [0, -0.055]], 0, 0, 0, 40); k.lathe(flat('#c2412f', 0.6), [[0.12, -0.0175], [0.1215, -0.0175], [0.1215, 0.0175], [0.12, 0.0175]], 0, 0, 0, 40); for (let i = 0; i < 5; i++) k.ball(flat(LADDU, 0.8), 0.008, cos(i * 2) * 0.06, -0.05, sin(i * 2) * 0.06, 1, 6); } },
   ball: { t: 'ಚೆಂಡು', two: true, make: (k) => { k.ball(flat('#d8402f', 0.45), 0.12, 0, 0, 0, 1, 32); for (const r of [0, PI / 2]) k.add(new THREE.TorusGeometry(0.1185, 0.006, 8, 48), cream(), 0, 0, 0, r); } },
