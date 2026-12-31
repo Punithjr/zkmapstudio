@@ -73,6 +73,8 @@ Animation Studio → **Anima**. ಪಾತ್ರಗಳು ತಾವಾಗಿ ನ�
 ## AI Engines (`app/src/engines.ts`, `app/src/pages/Engines.tsx`)
 Studio ದ ಎಲ್ಲಾ engine ಗಳು ಒಂದೇ page ನಲ್ಲಿ (`#engines`): ಕಥೆ, ಚಿತ್ರ, ಧ್ವನಿ, ಸಂಗೀತ, 3D, animation, ಚಲನೆ, ವಿಡಿಯೋ. ಪ್ರತಿಯೊಂದರ ಸ್ಥಿತಿ (ಸಿದ್ಧ, key ಬೇಕು, ಈ browser ನಲ್ಲಿ ಇಲ್ಲ), ಅದನ್ನು ಬಳಸುವ page ಗೆ link, ಮತ್ತು "ಪರೀಕ್ಷಿಸಿ" button ಇದೆ. ಪರೀಕ್ಷೆ ನಿಜವಾಗಿ ಚಿಕ್ಕ ಕೆಲಸ ಮಾಡಿ ಫಲಿತಾಂಶವನ್ನು ಪರಿಶೀಲಿಸುತ್ತದೆ. Online ಸೇವೆಗಳಲ್ಲಿ ಸಂಪರ್ಕ ಮಾತ್ರ ನೋಡುತ್ತದೆ, credit ಬಳಸುವುದಿಲ್ಲ. ಹೊಸ engine ಸೇರಿಸಲು `GROUPS` ಪಟ್ಟಿಗೆ ಒಂದು ಸಾಲು ಸೇರಿಸಿ.
 
+Mic ಮತ್ತು ಮಾತು ಕೇಳುವ engine ಪರೀಕ್ಷಿಸಲು ನೀವು ಮಾತನಾಡಬೇಕು. Mic ಪರೀಕ್ಷೆಯ ಧ್ವನಿ ಎಲ್ಲೂ ಉಳಿಯುವುದಿಲ್ಲ.
+
 Gemini, ElevenLabs, Pollinations ಮತ್ತು ಸ್ವಂತ ಚಿತ್ರ server ಅನ್ನು ಇದೇ page ನಲ್ಲಿ "ಜೋಡಿಸಿ" ಒತ್ತಿ ಜೋಡಿಸಬಹುದು: ಹಂತಗಳು, key ಹಾಕುವ ಜಾಗ, ಮತ್ತು ನಿಜವಾದ ಚಿಕ್ಕ ಕೆಲಸ ಮಾಡಿಸುವ button (ಇದು ನಿಮ್ಮ credit ಬಳಸುತ್ತದೆ). Key ಗಳು ಈ browser ನಲ್ಲಿ ಮಾತ್ರ ಉಳಿಯುತ್ತವೆ, ಈ repo ಗೆ ಎಂದೂ ಸೇರಿಸಬೇಡಿ.
 
 ## ಸ್ವಂತ ಚಿತ್ರ server (`server/pictures.py`)
