@@ -64,7 +64,8 @@ Animation Studio → **Anima**. ಪಾತ್ರಗಳು ತಾವಾಗಿ ನ�
 
 ಪದಗಳಿಂದ ನಿಜವಾದ AI ಚಿತ್ರ. ಕನ್ನಡ ವಾಕ್ಯದಿಂದ ಪಾತ್ರ, ಸ್ಥಳ, ಸಮಯ, ಕೆಲಸ ತಿಳಿದು English ಪದಗಳನ್ನು studio ತಾನೇ ಬರೆಯುತ್ತದೆ (`js/look.js` ನ `sceneWords`). ತೆರೆದ ಕಥೆಯ ಪ್ರತಿ ದೃಶ್ಯಕ್ಕೂ ಚಿತ್ರ ಮಾಡಿ 2D ಕಥೆಗೆ ಸೇರಿಸಬಹುದು.
 
-- **AI Horde** (`aihorde.net`): ಮೊದಲಿಂದ ಆಯ್ಕೆಯಾಗಿರುವ ಸೇವೆ. ಉಚಿತ, key ಬೇಡ. ಸ್ವಯಂಸೇವಕರ computer ಗಳಿಗೆ ಪದಗಳು ಕಾಣಬಹುದು; ಸರತಿ ಇದ್ದರೆ ಕಾಯಬೇಕು
+- **ಈ computer ನಲ್ಲೇ** (`painter.ts`, `painter.worker.ts`, `clip.ts`): computer ನಲ್ಲಿ ಮೊದಲ ಆಯ್ಕೆ. [SD-Turbo](https://huggingface.co/gizza-ai/sd-turbo-web) model (1.7 GB) ಒಮ್ಮೆ ಇಳಿಸಿ browser ನಲ್ಲಿ ಉಳಿಸುತ್ತದೆ. ONNX Runtime Web (`lib/paint/`, MIT) ಅದನ್ನು GPU (WebGPU) ಅಥವಾ processor ನಲ್ಲಿ ಓಡಿಸುತ್ತದೆ. ಸೇವೆ, key, ಸರತಿ ಬೇಡ; ಪದಗಳು ಹೊರಗೆ ಹೋಗುವುದಿಲ್ಲ. 512×512. Processor ನಲ್ಲಿ ವೇಗಕ್ಕೆ [TAESD](https://github.com/madebyollin/taesd) (MIT). Phone ನಲ್ಲಿ ಆಗುವುದಿಲ್ಲ. Powered by Stability AI: ಪರವಾನಗಿ Stability AI Community License (ವರ್ಷಕ್ಕೆ $1M ಗಿಂತ ಕಡಿಮೆ ಆದಾಯ; ವಾಣಿಜ್ಯ ಬಳಕೆಗೆ ನೋಂದಣಿ ಬೇಕು)
+- **AI Horde** (`aihorde.net`): phone ನಲ್ಲಿ ಮೊದಲ ಆಯ್ಕೆ. ಉಚಿತ, key ಬೇಡ. ಸ್ವಯಂಸೇವಕರ computer ಗಳಿಗೆ ಪದಗಳು ಕಾಣಬಹುದು; ಸರತಿ ಇದ್ದರೆ ಕಾಯಬೇಕು
 - **Pollinations**: ನಿಮ್ಮದೇ key ಬೇಕು
 - **ನನ್ನ server**: OpenAI ತರದ `/images/generations` ಇರುವ ಯಾವುದೇ ವಿಳಾಸ
 - Key ಗಳು ಈ browser ನಲ್ಲಿ ಮಾತ್ರ, backup ನಲ್ಲಿ ಹೋಗುವುದಿಲ್ಲ. ಚಿತ್ರಗಳು backup ನಲ್ಲಿ ಹೋಗುತ್ತವೆ

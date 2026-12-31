@@ -1,7 +1,8 @@
 // Pictures from words. AI Horde is free and needs no key: volunteers' computers make the picture (aihorde.net).
 // Pollinations and an own server speak the image API of OpenAI and use the person's own key, which stays in this browser.
-export type Service = 'horde' | 'pollen' | 'own';
-export const SERVICES: Record<Service, string> = { horde: 'AI Horde (ಉಚಿತ, key ಬೇಡ)', pollen: 'Pollinations (ನಿಮ್ಮ key)', own: 'ನನ್ನ server (OpenAI ತರದ API)' };
+import * as P from './painter';
+export type Service = 'self' | 'horde' | 'pollen' | 'own';
+export const SERVICES: Record<Service, string> = { self: 'ಈ computer ನಲ್ಲೇ (ಸೇವೆ ಬೇಡ)', horde: 'AI Horde (ಉಚಿತ, ಸರತಿ ಇದೆ)', pollen: 'Pollinations (ನಿಮ್ಮ key)', own: 'ನನ್ನ server (OpenAI ತರದ API)' };
 export const SHAPES: Record<string, [string, number, number]> = { '16:9': ['ಅಗಲ 16:9', 1344, 768], '9:16': ['Reels 9:16', 768, 1344], '1:1': ['ಚೌಕ 1:1', 1024, 1024], '4:3': ['4:3', 1152, 832] };
 /** name, words put before the picture's own words, models of AI Horde that suit it (all of the SDXL family, so one set of numbers fits) */
 export const LOOKS: Record<string, [string, string, string[]]> = {
@@ -16,7 +17,7 @@ export const LOOKS: Record<string, [string, string, string[]]> = {
 export const FLUX = 'Flux.1-Schnell fp8 (Compact)', NOT = 'text, letters, watermark, signature, blurry, low quality, deformed face, extra fingers, extra limbs, nudity';
 const HORDE = 'https://aihorde.net/api/v2', POLLEN = 'https://gen.pollinations.ai', AGENT = { 'Client-Agent': 'zkmap-studio:1:github.com' };
 const get = (k: string) => { try { return localStorage.getItem(`zkmap-img-${k}`) || ''; } catch { return ''; } }, put = (k: string, v: string) => { try { if (v) localStorage.setItem(`zkmap-img-${k}`, v); else localStorage.removeItem(`zkmap-img-${k}`); } catch { /* private mode */ } };
-export const setting = get, setSetting = put, ready = (s: Service) => (s === 'horde' ? true : s === 'pollen' ? !!get('pollen') : !!get('url'));
+export const setting = get, setSetting = put, ready = (s: Service) => (s === 'self' || s === 'horde' ? true : s === 'pollen' ? !!get('pollen') : !!get('url'));
 
 export interface Shot { id: string; words: string; look: string; service: Service; model: string; seed: number; w: number; h: number; at: number }
 export interface Ask { words: string; look: string; shape: string; seed: number; service: Service; model: string }
@@ -78,11 +79,18 @@ async function openai(a: Ask, say: Say, signal: AbortSignal): Promise<Made> {
   const t0 = Date.now(), tick = () => say(`ಚಿತ್ರ ತಯಾರಾಗುತ್ತಿದೆ (${mins(Math.round((Date.now() - t0) / 1000))})`), clock = setInterval(tick, 1000); tick();
   try { const j = await call(`${url}/images/generations`, N, { method: 'POST', signal, headers: { 'Content-Type': 'application/json', ...(k ? { Authorization: `Bearer ${k}` } : {}) }, body: JSON.stringify({ prompt: `${full(a)}. No text, no watermark.`, ...(a.model ? { model: a.model } : {}), n: 1, size: `${w}x${h}`, response_format: 'b64_json', ...(pollen ? { seed: a.seed } : {}) }) }), g = j.data?.[0], img = g?.b64_json || g?.url; if (!img) throw new Bad(`${N} ಚಿತ್ರ ಕೊಡಲಿಲ್ಲ.`); return { ...await blobOf(img, N, signal), model: a.model || 'default' }; } finally { clearInterval(clock); }
 }
+/** on this computer: the look comes first in short, then the person's words, since only about 55 words are read */
+async function self(a: Ask, say: Say, signal: AbortSignal): Promise<Made> {
+  if (P.small()) throw new Bad('Phone ನಲ್ಲಿ ಇದಕ್ಕೆ memory ಸಾಲದು. Computer ಬಳಸಿ, ಅಥವಾ AI Horde ಆಯ್ಕೆಮಾಡಿ.');
+  const style = (LOOKS[a.look] || LOOKS.anim)[1].split(','), t0 = Date.now(), gpu = !a.model.startsWith('cpu') && await P.card(), people = /\b(character|man|woman|men|women|boy|girl|king|queen|prince|princess|person|people|farmer|goddess|god|lady|child)\b/i.test(a.words);
+  const blob = await P.paint(`${style.slice(0, 2).join(',')}. ${a.words.trim()}. ${people ? 'fully clothed. ' : ''}${style.slice(2).join(',')}`, a.seed, gpu, !gpu && a.model !== 'cpu-fine', (t) => say(`${t} (${mins(Math.round((Date.now() - t0) / 1000))})`), signal);
+  return { blob, w: 512, h: 512, model: gpu ? 'SD-Turbo, GPU' : 'SD-Turbo, processor' };
+}
 export const settled = drop;
 export const resume = (w: Wait, say: Say, signal: AbortSignal) => horde({ ...w, service: 'horde', model: '' }, say, signal, w.beat, w);
 export async function make(a: Ask, say: Say, signal: AbortSignal, beat?: string): Promise<Made> {
   if (!a.words.trim()) throw new Bad('ಮೊದಲು ಚಿತ್ರದಲ್ಲಿ ಏನಿರಬೇಕು ಎಂದು ಬರೆಯಿರಿ.'); if (refused(a.words)) throw new Bad('ಇಂತಹ ಚಿತ್ರವನ್ನು ಇಲ್ಲಿ ಮಾಡಲಾಗುವುದಿಲ್ಲ.'); if (/[\u0C80-\u0CFF]/.test(a.words)) throw new Bad('ಚಿತ್ರದ ಸೇವೆಗೆ ಕನ್ನಡ ಅರ್ಥವಾಗುವುದಿಲ್ಲ. English ಪದಗಳ ಜಾಗದಲ್ಲಿ English ನಲ್ಲಿ ಬರೆಯಿರಿ.');
-  return a.service === 'horde' ? horde(a, say, signal, beat) : openai(a, say, signal);
+  return a.service === 'self' ? self(a, say, signal) : a.service === 'horde' ? horde(a, say, signal, beat) : openai(a, say, signal);
 }
 /** models of Pollinations that the free share may pay for; the list needs no key */
 export async function pollenModels(): Promise<string[]> { const k = get('pollen'), l = await call(`${POLLEN}/image/models`, 'Pollinations', { headers: k ? { Authorization: `Bearer ${k}` } : {} }); return (Array.isArray(l) ? l : l.data || []).filter((m: any) => !m.paid_only && (m.output_modalities || ['image']).includes('image')).map((m: any) => m.id || m.name).filter(Boolean); }
