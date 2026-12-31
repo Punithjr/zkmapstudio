@@ -1,0 +1,23 @@
+// Pictures made on this computer, without any service: the files are fetched once and kept in the browser. The work is done in painter.worker.ts.
+export const KEPT = 'zkmap-painter-v1', PART = 32 * 1024 * 1024, SOURCE = 'https://huggingface.co/gizza-ai/sd-turbo-web/resolve/d2df2e40f2251622ec60053b0e9bfa8c64b7f14d/nof16q8/';
+export const FILES: [string, number][] = [['text_encoder/model.onnx', 314756], ['text_encoder/model.onnx.data', 538550272], ['unet/model.onnx', 831774], ['unet/model.onnx.data', 993792000], ['vae_decoder/model.onnx', 120149], ['vae_decoder/model.onnx.data', 197950976]];
+export const SIZE = FILES.reduce((s, f) => s + f[1], 0), GB = (SIZE / 1e9).toFixed(1);
+/** telephones and tablets do not have the memory for it */
+export const small = () => /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+export async function card(): Promise<boolean> { try { const a = await (navigator as any).gpu?.requestAdapter({ powerPreference: 'high-performance' }); return !!a && a.limits.maxStorageBufferBindingSize >= 2 ** 27 && !(a.info?.isFallbackAdapter ?? a.isFallbackAdapter); } catch { return false; } }
+export async function kept(): Promise<boolean> { try { if (!await caches.has(KEPT)) return false; const n = (await (await caches.open(KEPT)).keys()).length; return n === FILES.reduce((s, f) => s + Math.ceil(f[1] / PART), 0); } catch { return false; } }
+export async function forget() { quit(); await caches.delete(KEPT); }
+let w: Worker | undefined;
+export const quit = () => { w?.terminate(); w = undefined; };
+type Say = (text: string, part: number) => void;
+const WHY: Record<string, string> = { net: 'AI ಕಡತ ಇಳಿಸಲಾಗಲಿಲ್ಲ. Internet ನೋಡಿ ಮತ್ತೆ ಒತ್ತಿ, ಇಳಿದಷ್ಟು ಉಳಿದಿದೆ.', full: 'Browser ನಲ್ಲಿ ಜಾಗ ಸಾಲಲಿಲ್ಲ. Disk ನಲ್ಲಿ ಜಾಗ ಮಾಡಿ ಮತ್ತೆ ಒತ್ತಿ.', missing: 'AI ಕಡತ ಪೂರ್ತಿ ಇಲ್ಲ. ಮತ್ತೆ ಇಳಿಸಿ.', blank: 'ಈ computer ನಲ್ಲಿ ಚಿತ್ರ ಖಾಲಿ ಬಂತು. "Processor" ಆಯ್ಕೆಮಾಡಿ ಪ್ರಯತ್ನಿಸಿ.' };
+function ask(m: object, say: Say, signal: AbortSignal): Promise<Blob | undefined> {
+  return new Promise((ok, no) => {
+    const stop = () => { quit(); no(new DOMException('stop', 'AbortError')); }; if (signal.aborted) return stop(); signal.addEventListener('abort', stop, { once: true });
+    const bad = (why: string) => { signal.removeEventListener('abort', stop); quit(); no(new Error(WHY[why] || (/memory|alloc|lost|buffer/i.test(why) ? 'ಈ computer ನ memory ಸಾಲಲಿಲ್ಲ. ಬೇರೆ tab ಗಳನ್ನು ಮುಚ್ಚಿ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ AI Horde ಆಯ್ಕೆಮಾಡಿ.' : 'ಈ computer ನಲ್ಲಿ ಚಿತ್ರ ತಯಾರಾಗಲಿಲ್ಲ. ಬೇರೆ ಆಯ್ಕೆ ಪ್ರಯತ್ನಿಸಿ.'))); };
+    w ||= new Worker(new URL('./painter.worker.ts', import.meta.url), { type: 'module' }); w.onerror = (e) => { console.error(e.message); bad(e.message || ''); };
+    w.onmessage = (e) => { const d = e.data; if (d.t === 'say') say(d.text, d.part); else if (d.t === 'bad') bad(d.why); else { signal.removeEventListener('abort', stop); ok(d.blob); } }; w.postMessage(m);
+  });
+}
+export async function get(say: Say, signal: AbortSignal) { await navigator.storage?.persist?.().catch(() => false); const e = await navigator.storage?.estimate?.().catch(() => undefined); if (e?.quota && e.quota - (e.usage || 0) < SIZE && !await caches.has(KEPT)) throw new Error(WHY.full); await ask({ t: 'get' }, say, signal); quit(); }
+export async function paint(text: string, seed: number, gpu: boolean, quick: boolean, say: Say, signal: AbortSignal): Promise<Blob> { if (!await kept()) throw new Error('ಮೊದಲು ಕೆಳಗಿನ "AI ಕಡತ ಇಳಿಸಿ" ಒತ್ತಿ. ಒಮ್ಮೆ ಮಾತ್ರ ಸಾಕು.'); return (await ask({ t: 'paint', text, seed, base: new URL('.', document.baseURI).href, on: gpu ? 'webgpu' : 'wasm', quick }, say, signal))!; }
