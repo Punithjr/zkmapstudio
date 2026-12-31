@@ -1,6 +1,7 @@
 // A 3D person built in the browser from the CC0 MakeHuman data in lib/humans (see tools/humans).
 // Every body shape is one mesh plus small stored changes, so face, age and clothes always fit together.
 import { lit } from './look';
+import { carry, isJob, JOBS, work, type Rig } from './jobs';
 import { coat, lines, Skin3, swept, trimmings, uniform } from './officer';
 import * as THREE from 'three';
 
@@ -245,7 +246,7 @@ async function soft(n: string) { const c = flat(await pic(n)), x = c.getContext(
 async function brow(k: string, color: string, full = false) { const im = await pic(k), c = canvas(im.width, im.height), x = c.getContext('2d')!; x.drawImage(im, 0, 0); if (full) { x.drawImage(im, 0, 0); x.drawImage(im, 0, 3); } x.globalCompositeOperation = 'source-in'; x.fillStyle = '#' + new THREE.Color(color).multiplyScalar(0.7).getHexString(); x.fillRect(0, 0, c.width, c.height); return c; }
 
 /* ---------- movement ---------- */
-export const MOVES: Record<string, string> = { stand: 'ನಿಂತಿರು', walk: 'ನಡಿಗೆ', run: 'ಓಟ', talk: 'ಮಾತು', namaste: 'ನಮಸ್ಕಾರ', wave: 'ಕೈ ಬೀಸು', sad: 'ದುಃಖ', sit: 'ಕುಳಿತಿರು', jump: 'ಜಿಗಿತ', dance: 'ಕುಣಿತ', sleep: 'ಮಲಗು', lean: 'ಮೇಜಿನ ಮೇಲೆ ಬಾಗು', point: 'ಬೆರಳು ತೋರಿಸು', laugh: 'ಜೋರಾಗಿ ನಗು', eat: 'ತಿನ್ನು', floor: 'ನೆಲದ ಮೇಲೆ ಕುಳಿತಿರು', crawl: 'ಅಂಬೆಗಾಲು', faint: 'ಮೂರ್ಛೆ ಬೀಳು' };
+export const MOVES: Record<string, string> = { stand: 'ನಿಂತಿರು', walk: 'ನಡಿಗೆ', run: 'ಓಟ', talk: 'ಮಾತು', namaste: 'ನಮಸ್ಕಾರ', wave: 'ಕೈ ಬೀಸು', sad: 'ದುಃಖ', sit: 'ಕುಳಿತಿರು', jump: 'ಜಿಗಿತ', dance: 'ಕುಣಿತ', sleep: 'ಮಲಗು', lean: 'ಮೇಜಿನ ಮೇಲೆ ಬಾಗು', point: 'ಬೆರಳು ತೋರಿಸು', laugh: 'ಜೋರಾಗಿ ನಗು', eat: 'ತಿನ್ನು', floor: 'ನೆಲದ ಮೇಲೆ ಕುಳಿತಿರು', crawl: 'ಅಂಬೆಗಾಲು', faint: 'ಮೂರ್ಛೆ ಬೀಳು', ...JOBS };
 export const FEEL: Record<string, string> = { none: 'ಸಹಜ', smile: 'ನಗು', sad: 'ದುಃಖ', angry: 'ಕೋಪ', surprise: 'ಆಶ್ಚರ್ಯ', fear: 'ಭಯ', disgust: 'ಅಸಹ್ಯ' };
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4();
 /** how high the cloth lies over the knee of a sitting person */
@@ -255,7 +256,7 @@ const smooth = (x: number) => { x = Math.max(0, Math.min(1, x)); return x * x * 
 
 /** steps in radians a second */
 export const PACE = (toon: boolean, run: boolean) => (toon ? (run ? 11.5 : 7.6) : run ? 9.5 : 5.4);
-export function pose(h: Human, move: string, t: number, feel = 'none', talk: number | Record<string, number> = 0, grip: '' | 'one' | 'two' = '') {
+export function pose(h: Human, move: string, t: number, feel = 'none', talk: number | Record<string, number> = 0, grip: '' | 'one' | 'two' | 'fist' | 'head' | 'book' | 'belly' = '', hold = '') {
   const B = h.bones, R = h.rest; if (!B.Root) return; for (const b of Object.values(B)) b.quaternion.identity(); B.Root.position.copy(R.Root); h.root.position.y = 0;
   const turn = (b: string, ax: V3, a: number) => B[b].quaternion.premultiply(q1.setFromAxisAngle(ax, a)), dir = (a: string, b: string) => R[b].clone().sub(R[a]).normalize(), wide = /panche|saree|langa|frock|raitha/.test(h.spec.outfit), br = Math.sin(t * 1.7);
   const both = (f: (s: string, k: number) => void) => { f('l', 1); f('r', -1); };
@@ -312,7 +313,8 @@ export function pose(h: Human, move: string, t: number, feel = 'none', talk: num
     both((s, k) => { const a = Math.sin(t * w + (k > 0 ? 0 : Math.PI)) * 0.26; turn('thigh_' + s, X, -tilt - a); turn('calf_' + s, X, 1.5 + a * 0.6); turn('foot_' + s, X, 0.9); }); h.root.updateMatrixWorld(true); const fl = Math.min(...['l', 'r'].map((s) => h.root.worldToLocal(world('calf_' + s)).y)) - 0.045 * S;
     both((s, k) => { const a = Math.sin(t * w + (k > 0 ? Math.PI : 0)), p = h.root.worldToLocal(world('upperarm_' + s)); reach(s, new THREE.Vector3(p.x + k * 0.02 * S, fl + (0.05 + 0.05 * Math.max(0, Math.cos(t * w + (k > 0 ? Math.PI : 0)))) * S, p.z + 0.05 * S + a * 0.09 * S), new THREE.Vector3(k * 0.5, 0, -1), new THREE.Vector3(-k * 0.1, -0.12, 1), new THREE.Vector3(0, -1, 0)); fingers(s, 0.05); });
   }
-  if (grip && !/crawl|sleep|faint|eat/.test(move)) { const b = 0.006 * S * br; if (grip === 'two') both((s, k) => { reach(s, new THREE.Vector3(k * 0.128 * S, chest - 0.07 * S + b, sh.z + 0.25 * S), new THREE.Vector3(k, -0.8, -0.3), new THREE.Vector3(-k * 0.15, 0.1, 1), new THREE.Vector3(-k, 0.15, 0).normalize()); fingers(s, 0.22); }); else { reach('r', new THREE.Vector3(-sh.x * 0.75, chest - 0.02 * S + b, sh.z + 0.23 * S), new THREE.Vector3(-0.8, -1, -0.2), new THREE.Vector3(0.35, 0.15, 1), new THREE.Vector3(0.25, 1, -0.1).normalize()); fingers('r', 0.4); } }
+  const rig: Rig = { h, t, turn, reach, fingers, straight, sh, L: long, toon: T }; if (isJob(move)) work(move, rig, hold); else if (grip && grip !== 'one' && grip !== 'two') { if (!/crawl|sleep|faint/.test(move)) carry(grip, rig, move !== 'walk' && move !== 'run'); }
+  else if (grip && !/crawl|sleep|faint|eat/.test(move)) { const b = 0.006 * S * br; if (grip === 'two') both((s, k) => { reach(s, new THREE.Vector3(k * 0.128 * S, chest - 0.07 * S + b, sh.z + 0.25 * S), new THREE.Vector3(k, -0.8, -0.3), new THREE.Vector3(-k * 0.15, 0.1, 1), new THREE.Vector3(-k, 0.15, 0).normalize()); fingers(s, 0.22); }); else { reach('r', new THREE.Vector3(-sh.x * 0.75, chest - 0.02 * S + b, sh.z + 0.23 * S), new THREE.Vector3(-0.8, -1, -0.2), new THREE.Vector3(0.35, 0.15, 1), new THREE.Vector3(0.25, 1, -0.1).normalize()); fingers('r', 0.4); } }
   if (move === 'faint') { // sways, the knees give way, falls back and lies
     const a = smooth((t - 0.45) / 0.85), b = Math.sin(Math.PI * smooth((t - 0.3) / 1)), s0 = Math.sin(Math.min(t, 0.5) * 12) * 0.06 * (1 - a); turn('spine_02', Z, s0); turn('head', X, -0.3 * Math.min(1, t / 0.4) * (1 - a)); turn('head', Y, 0.3 * a); both((s, k) => { turn('thigh_' + s, X, -0.75 * b); turn('calf_' + s, X, 1.25 * b); turn('foot_' + s, X, 0.5 * a - 0.5 * b * (1 - a)); turn('upperarm_' + s, Z, k * 0.5 * Math.max(b, 0.55 * a)); }); turn('Root', X, -Math.PI / 2 * a); if (T) turn('neck_01', X, 0.42 * a);
     h.root.updateMatrixWorld(true); const y0 = h.root.getWorldPosition(new THREE.Vector3()).y, g = (n: string, q: number) => world(n).y - q * S; h.root.position.y = y0 - Math.min(g('pelvis', T ? 0.125 : 0.068), g('spine_03', 0.05), ...['l', 'r'].map((s) => world('foot_' + s).y - (R['foot_' + s].y - h.floor) * (1 - a) - 0.03 * S * a)); if (t > 1.15 && t < 1.45) h.root.position.y += 0.035 * S * Math.sin((t - 1.15) / 0.3 * Math.PI); h.look(t < 0.45 ? { [feel === 'none' ? 'surprise' : feel]: 0.9 } : { blink: Math.min(1, (t - 0.45) / 0.2), aa: 0.25 }); return; }

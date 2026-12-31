@@ -2,13 +2,14 @@
 // Works in the four steps that Microsoft's open JARVIS project describes (plan the tasks, choose the tool, do it, answer), written new for this studio, without its servers or paid keys.
 import type { Style } from './human';
 import * as G from './gemini';
+import { PLACE_WORDS } from './told';
 import { PLACES, TIMES, WEATHER } from './world';
 import { promptFor, toText } from './pages/StoryAI';
 
 export type Task = { do: 'story'; text: string; write: boolean } | { do: 'place' | 'time' | 'weather'; to: string } | { do: 'style'; to: Style } | { do: 'reel' } | { do: 'play' | 'save' | 'video' };
 /** words of the talk that choose a place, a time or the weather */
 const W: Record<'place' | 'time' | 'weather', [string, RegExp][]> = {
-  place: [['command', /ನಿಯಂತ್ರಣ ಕೊಠಡಿ|ಕಂಟ್ರೋಲ್ ರೂ|control room|command (room|cent)/i], ['space', /ಬಾಹ್ಯಾಕಾಶ|ಅಂತರಿಕ್ಷ|\bspace\b/i], ['palace', /ಅರಮನೆ|palace/i], ['forest', /ಕಾಡ[ುಿಲ]|ಅರಣ್ಯ|forest/i], ['village', /ಹಳ್ಳಿ|village/i], ['river', /ನದಿ|river/i], ['field', /ಹೊಲ|ಗದ್ದೆ|field/i], ['hill', /ಬೆಟ್ಟ|hill|mountain/i], ['city', /ನಗರ|ಪಟ್ಟಣ|\bcity\b/i], ['school', /ಶಾಲೆ|school/i], ['temple', /ದೇವಸ್ಥಾನ|temple/i], ['beach', /ಸಮುದ್ರ|beach/i], ['kitchen', /ಅಡುಗೆ ?ಮನೆ|kitchen/i], ['hall', /ಹಾಲ್|living room/i], ['home', /ಮನೆ|\bhouse\b|\bhome\b/i]],
+  place: [...PLACE_WORDS, ['command', /ನಿಯಂತ್ರಣ ಕೊಠಡಿ|ಕಂಟ್ರೋಲ್ ರೂ|control room|command (room|cent)/i], ['space', /ಬಾಹ್ಯಾಕಾಶ|ಅಂತರಿಕ್ಷ|\bspace\b/i], ['palace', /ಅರಮನೆ|palace/i], ['forest', /ಕಾಡ[ುಿಲ]|ಅರಣ್ಯ|forest/i], ['village', /ಹಳ್ಳಿ|village/i], ['river', /ನದಿ|river/i], ['field', /ಹೊಲ|ಗದ್ದೆ|field/i], ['hill', /ಬೆಟ್ಟ|hill|mountain/i], ['city', /ನಗರ|ಪಟ್ಟಣ|\bcity\b/i], ['school', /ಶಾಲೆ|school/i], ['temple', /ದೇವಸ್ಥಾನ|temple/i], ['beach', /ಸಮುದ್ರ|beach/i], ['kitchen', /ಅಡುಗೆ ?ಮನೆ|kitchen/i], ['hall', /ಹಾಲ್|living room/i], ['home', /ಮನೆ|\bhouse\b|\bhome\b/i]],
   time: [['night', /ರಾತ್ರಿ|night/i], ['evening', /ಸಂಜೆ|evening/i], ['morning', /ಬೆಳಿಗ್ಗೆ|ಬೆಳಗ್ಗೆ|morning/i], ['day', /ಹಗಲು|daytime/i]],
   weather: [['storm', /ಗುಡುಗು|ಮಿಂಚು|storm/i], ['rain', /ಮಳೆ|\brain/i], ['fog', /ಮಂಜು|\bfog/i], ['snow', /ಹಿಮ|snow/i], ['wind', /ಗಾಳಿ|\bwind/i], ['none', /ಮಳೆ ಬೇಡ|ಮಳೆ ನಿಲ್ಲಿಸ|clear sky/i]]
 };

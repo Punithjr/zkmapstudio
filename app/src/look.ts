@@ -1,5 +1,6 @@
 // How the film looks: soft light on people and animals, dark corners where things meet, a background out of focus, glow and colour.
 import * as THREE from 'three';
+import { GRADES, type Grade } from './genres';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 
 /* ---------- a soft lamp beside the camera that only actors get, and light through skin, hair and leaves ---------- */
@@ -26,6 +27,8 @@ const quadOf = (f: string, u: Record<string, THREE.IUniform>, tone = false) => n
 export interface Mood { warm: THREE.Color; cool: THREE.Color; glow: number }
 export const DAY: Mood = { warm: new THREE.Color(1.02, 1, 0.97), cool: new THREE.Color(0.98, 1, 1.03), glow: 0.2 };
 export class Look {
+  /** colours that the film asks for */
+  grade: Grade = GRADES.none;
   private main: THREE.WebGLRenderTarget | null = null; private ao!: THREE.WebGLRenderTarget; private ao2!: THREE.WebGLRenderTarget; private b: THREE.WebGLRenderTarget[] = []; private size = new THREE.Vector2(); private works: boolean; private w = 0; private h = 0;
   private cam = new THREE.Vector4(); private uD: THREE.IUniform = { value: null }; private uC: THREE.IUniform = { value: null }; private px = new THREE.Vector2(); private step = new THREE.Vector2();
   private qAo: FullScreenQuad; private qSoft: FullScreenQuad; private qBright: FullScreenQuad; private qBlur: FullScreenQuad; private qEnd: FullScreenQuad;
@@ -39,13 +42,13 @@ export class Look {
     this.qSoft = quadOf(`${depth} uniform sampler2D tA; uniform vec2 px; varying vec2 v; void main(){ float d = dist(v), s = 0., w = 0.; for (int y = -2; y < 2; y++) for (int x = -2; x < 2; x++) { vec2 u = v + (vec2(float(x), float(y)) + .5) * px; float q = exp(-abs(dist(u) - d) / (d * .02 + .01)) + 1e-4; s += texture2D(tA, u).r * q; w += q; } gl_FragColor = vec4(vec3(s / w), 1.); }`, { ...c, tA: { value: null }, px: { value: this.px } });
     this.qBright = quadOf('uniform sampler2D tC; uniform float ex, from; uniform vec2 px; varying vec2 v; vec3 g(vec2 u){ vec3 c = min(texture2D(tC, u).rgb, vec3(40.)) * ex; float l = max(c.r, max(c.g, c.b)); return c * max(0., l - from) / (l + 1e-4) / (1. + l * .12); } void main(){ gl_FragColor = vec4((g(v + px) + g(v - px) + g(v + vec2(px.x, -px.y)) + g(v + vec2(-px.x, px.y))) * .25, 1.); }', { tC: { value: null }, ex: { value: 1 }, from: { value: 1 }, px: { value: this.px } });
     this.qBlur = quadOf('uniform sampler2D tC; uniform vec2 st; varying vec2 v; void main(){ vec3 c = texture2D(tC, v).rgb * .2; for (int i = 1; i < 6; i++) { float w = i == 1 ? .165 : i == 2 ? .115 : i == 3 ? .068 : i == 4 ? .035 : .017; c += (texture2D(tC, v + st * float(i)).rgb + texture2D(tC, v - st * float(i)).rgb) * w; } gl_FragColor = vec4(c, 1.); }', { tC: { value: null }, st: { value: this.step } });
-    this.qEnd = quadOf(`${depth} uniform sampler2D tC, tA, b0, b1; uniform vec2 px; uniform float foc, blur, full, glow; uniform vec3 warm, cool; varying vec2 v;
+    this.qEnd = quadOf(`${depth} uniform sampler2D tC, tA, b0, b1; uniform vec2 px; uniform float foc, blur, full, glow, sat, con, edge; uniform vec3 gw, gc; uniform vec3 warm, cool; varying vec2 v;
       vec3 pic(vec2 u){ vec3 c = min(texture2D(tC, u).rgb, vec3(60.)); if (full > .5) { float a = texture2D(tA, u).r; c *= mix(vec3(1.), mix(vec3(a), vec3(a) * vec3(1.06, 1., .95), .6), .9); } return c; }
       float coc(float d){ return d > foc ? blur * smoothstep(0., 1., (d - foc * 1.12) / (d + foc * .4)) : blur * .55 * clamp((foc * .72 - d) / foc * 2.2, 0., 1.); }
       void main(){ vec3 c = pic(v); if (blur > 0.) { float R = coc(dist(v)); if (R > .0007) { vec2 asp = vec2(cam.w / cam.z, 1.); float w = 1., a0 = 6.2832 * fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) * .35; c = min(c, vec3(9.)); for (int i = 1; i < 34; i++) { float k = sqrt(float(i) / 34.) * R, a = a0 + float(i) * 2.39996; vec2 u = v + vec2(cos(a), sin(a)) * k * asp; float q = smoothstep(k * .5, k * .9, coc(dist(u))) + .001; c += min(pic(u), vec3(9.)) * q; w += q; } c /= w; } }
-        c += (texture2D(b0, v).rgb * .55 + texture2D(b1, v).rgb * .8) * glow; vec2 e = v - .5; c *= 1. - dot(e, e) * .42; gl_FragColor = vec4(c, 1.);\n#include <tonemapping_fragment>
-        c = gl_FragColor.rgb; float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, 1.1); c *= mix(cool, warm, smoothstep(.02, .55, l)); vec3 q = sqrt(max(c, 0.)); q = mix(q, q * q * (3. - 2. * q), .22); gl_FragColor = vec4(q * q, 1.);\n#include <colorspace_fragment>
-        gl_FragColor.rgb += (fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) - .5) / 255.; }`, { ...c, tC: this.uC, tA: { value: null }, b0: { value: null }, b1: { value: null }, px: { value: this.px }, foc: { value: 5 }, blur: { value: 0 }, full: { value: 1 }, glow: { value: 0.4 }, warm: { value: DAY.warm }, cool: { value: DAY.cool } }, true);
+        c += (texture2D(b0, v).rgb * .55 + texture2D(b1, v).rgb * .8) * glow; vec2 e = v - .5; c *= max(0., 1. - dot(e, e) * (.42 + edge)); gl_FragColor = vec4(c, 1.);\n#include <tonemapping_fragment>
+        c = gl_FragColor.rgb; float l = dot(c, vec3(.2126, .7152, .0722)); c = max(vec3(0.), mix(vec3(l), c, 1.1 * sat)); c *= mix(cool * gc, warm * gw, smoothstep(.02, .55, l)); vec3 q = sqrt(max(c, 0.)); q = mix(q, q * q * (3. - 2. * q), .22 * con + .4 * max(0., con - 1.)); gl_FragColor = vec4(q * q, 1.);\n#include <colorspace_fragment>
+        gl_FragColor.rgb += (fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) - .5) / 255.; }`, { ...c, tC: this.uC, tA: { value: null }, b0: { value: null }, b1: { value: null }, px: { value: this.px }, foc: { value: 5 }, blur: { value: 0 }, full: { value: 1 }, glow: { value: 0.4 }, warm: { value: DAY.warm }, cool: { value: DAY.cool }, sat: { value: 1 }, con: { value: 1 }, edge: { value: 0 }, gw: { value: new THREE.Vector3(1, 1, 1) }, gc: { value: new THREE.Vector3(1, 1, 1) } }, true);
   }
   private fit(w: number, h: number) {
     if (this.main && this.w === w && this.h === h) return; this.drop(); this.w = w; this.h = h; const o = { type: THREE.HalfFloatType, depthBuffer: false }, T = (k: number, t: THREE.TextureDataType = THREE.HalfFloatType) => new THREE.WebGLRenderTarget(Math.max(1, Math.ceil(w / k)), Math.max(1, Math.ceil(h / k)), { ...o, type: t });
@@ -57,7 +60,7 @@ export class Look {
     r.setRenderTarget(this.main); r.clear(); r.render(scene, cam); const u = (q: FullScreenQuad) => (q.material as THREE.ShaderMaterial).uniforms, go = (q: FullScreenQuad, to: THREE.WebGLRenderTarget | null) => { r.setRenderTarget(to); q.render(r); };
     if (full) { this.px.set(2 / w, 2 / h); go(this.qAo, this.ao); u(this.qSoft).tA.value = this.ao.texture; go(this.qSoft, this.ao2); } u(this.qEnd).tA.value = this.ao2.texture;
     const [a, b, c, d] = this.b; this.px.set(1.5 / w, 1.5 / h); u(this.qBright).tC.value = this.main!.texture; u(this.qBright).ex.value = 1; u(this.qBright).from.value = 1.45 / r.toneMappingExposure; go(this.qBright, a); const blurs = (x: THREE.WebGLRenderTarget, y: THREE.WebGLRenderTarget, from: THREE.WebGLRenderTarget) => { u(this.qBlur).tC.value = from.texture; this.step.set(1 / x.width, 0); go(this.qBlur, y); u(this.qBlur).tC.value = y.texture; this.step.set(0, 1 / x.height); go(this.qBlur, x); }; blurs(a, b, a); blurs(c, d, a); blurs(c, d, c);
-    const e = u(this.qEnd); e.b0.value = a.texture; e.b1.value = c.texture; e.foc.value = focus; e.blur.value = full ? blur : 0; e.full.value = full ? 1 : 0; e.glow.value = mood.glow; e.warm.value = mood.warm; e.cool.value = mood.cool; this.px.set(1 / w, 1 / h); go(this.qEnd, null);
+    const e = u(this.qEnd); e.b0.value = a.texture; e.b1.value = c.texture; e.foc.value = focus; e.blur.value = full ? blur : 0; e.full.value = full ? 1 : 0; e.glow.value = mood.glow; e.warm.value = mood.warm; e.cool.value = mood.cool; const G = this.grade; e.sat.value = G.sat; e.con.value = G.con; e.edge.value = G.edge; e.gw.value.fromArray(G.warm); e.gc.value.fromArray(G.cool); this.px.set(1 / w, 1 / h); go(this.qEnd, null);
   }
   private drop() { if (!this.main) return; this.main.depthTexture?.dispose(); this.main.dispose(); this.ao.dispose(); this.ao2.dispose(); this.b.forEach((t) => t.dispose()); this.main = null; }
   dispose() { this.drop(); for (const q of [this.qAo, this.qSoft, this.qBright, this.qBlur, this.qEnd]) { (q.material as THREE.Material).dispose(); q.dispose(); } }

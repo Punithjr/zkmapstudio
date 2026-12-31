@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { beastPace, type Beast } from './beast';
 import { actorOf, fixActor, mouth, MOVES_A, type Actor } from './film';
+import { equip } from './jobs';
 import { FEEL, LOOKS, MOVES, pose, seat, type Human } from './human';
 import { uid } from './people';
 
@@ -57,7 +58,7 @@ export const capOf = (id: string) => caps.get(id);
 export async function loadCaps(m: Motion): Promise<string[]> { const lost: string[] = [], get = window.__studio?.tools.getPic; for (const id of new Set(m.blocks.filter((b) => b.move.startsWith('cap:')).map((b) => b.move.slice(4)))) { if (caps.has(id)) continue; try { const b = await get?.(capKey(id)); if (!b) throw new Error('none'); caps.set(id, await unpackCap(b)); } catch { lost.push(m.caps.find((c) => c.id === id)?.name || id); } } return lost; }
 
 /* ---------- one moment ---------- */
-export interface Body { man?: Human; beast?: Beast; stool?: THREE.Group }
+export interface Body { man?: Human; beast?: Beast; stool?: THREE.Group; /** tools and work benches */ gear?: THREE.Group; place?: string }
 export const bonesOf = (b: Body): Record<string, THREE.Object3D> => (b.man ? b.man.bones : b.beast!.bones);
 const LOWJ = ['foot_l', 'foot_r', 'ball_l', 'ball_r', 'hand_l', 'hand_r', 'pelvis', 'head', 'calf_l', 'calf_r'], q0 = new THREE.Quaternion(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), v0 = V();
 /** the lowest part of the body, in the height of its own floor */
@@ -104,6 +105,7 @@ export function perform(b: Body, m: Motion, t: number, talk?: Record<string, num
   if (b.man?.spec.toon) clearHead(b.man);
   // place
   const p = placeAt(m, t), [x, z] = way(m, b, t); root.position.set(p.x + x, root.position.y + p.y, p.z + z); root.rotation.y = p.yaw; if (b.stool?.visible) { b.stool.position.applyAxisAngle(V(0, 1, 0), p.yaw).add(V(root.position.x, 0, root.position.z)); b.stool.rotation.y = p.yaw; }
+  if (b.man && b.gear) { b.gear.position.set(root.position.x, p.y, root.position.z); b.gear.rotation.y = p.yaw; equip(b.man, b.gear, now.move, now.from + lt * now.speed, '', b.place); }
   if (b.man) { const w: Record<string, number> = {}, at = (time: number) => { const f = [...m.faces].reverse().find((k) => k.t <= time); return f || null; }, f = at(t), g = f ? at(f.t - 0.001) : null, v = f ? ease((t - f.t) / 0.3) : 1, add = (k: FaceKey | null, n: number) => { if (k && k.feel !== 'none') w[k.feel] = (w[k.feel] || 0) + k.k * n; }; add(f, v); add(g, 1 - v); if (!m.faces.length) { const own = feel !== 'none' ? feel : now.move === 'sad' ? 'sad' : ''; if (own) w[own] = 0.9; } const some = Object.values(w).reduce((q, n) => q + n, 0); w.calm = Math.max(0, 1 - some); const bl = t % 3.7; w.blink = now.move === 'sleep' ? 1 : bl < 0.16 ? Math.sin(bl / 0.16 * Math.PI) * (w.surprise || w.fear ? 0.8 : 1) : 0; for (const k in mo) if (LOOKS.includes(k)) w[k] = (w[k] || 0) + mo[k]; b.man.look(w); }
   root.updateMatrixWorld(true);
 }
