@@ -22,7 +22,10 @@ async function room(): Promise<Hand> {
 }
 type Say = (text: string, part: number) => void;
 const WHY: Record<string, string> = { net: 'AI ಕಡತ ಇಳಿಸಲಾಗಲಿಲ್ಲ. Internet ನೋಡಿ ಮತ್ತೆ ಒತ್ತಿ, ಇಳಿದಷ್ಟು ಉಳಿದಿದೆ.', full: 'Browser ನಲ್ಲಿ ಜಾಗ ಸಾಲಲಿಲ್ಲ. Disk ನಲ್ಲಿ ಜಾಗ ಮಾಡಿ ಮತ್ತೆ ಒತ್ತಿ.', missing: 'AI ಕಡತ ಪೂರ್ತಿ ಇಲ್ಲ. ಮತ್ತೆ ಇಳಿಸಿ.', noface: 'ಈ ಚಿತ್ರದಲ್ಲಿ ಸರಿಪಡಿಸಬೇಕಾದ ಮುಖ ಸಿಗಲಿಲ್ಲ.', blank: 'ಈ computer ನಲ್ಲಿ ಚಿತ್ರ ಖಾಲಿ ಬಂತು. "Processor" ಆಯ್ಕೆಮಾಡಿ ಪ್ರಯತ್ನಿಸಿ.' };
-function ask(m: object, say: Say, signal: AbortSignal): Promise<Blob | undefined> {
+let work = false;
+/** one piece of work at a time: there is one worker, and memory for one model */
+async function ask(m: object, say: Say, signal: AbortSignal): Promise<Blob | undefined> { if (work) throw new Error('ಈಗ ಇನ್ನೊಂದು ಚಿತ್ರದ ಕೆಲಸ ನಡೆಯುತ್ತಿದೆ. ಅದು ಮುಗಿದ ಮೇಲೆ ಪ್ರಯತ್ನಿಸಿ.'); work = true; try { return await tell(m, say, signal); } finally { work = false; } }
+function tell(m: object, say: Say, signal: AbortSignal): Promise<Blob | undefined> {
   return new Promise((ok, no) => {
     const stop = () => { quit(); no(new DOMException('stop', 'AbortError')); }; if (signal.aborted) return stop(); signal.addEventListener('abort', stop, { once: true });
     const bad = (why: string) => { signal.removeEventListener('abort', stop); quit(); no(new Error(WHY[why] || (/memory|alloc|lost|buffer/i.test(why) ? 'ಈ computer ನ memory ಸಾಲಲಿಲ್ಲ. ಬೇರೆ tab ಗಳನ್ನು ಮುಚ್ಚಿ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ AI Horde ಆಯ್ಕೆಮಾಡಿ.' : 'ಈ computer ನಲ್ಲಿ ಚಿತ್ರ ತಯಾರಾಗಲಿಲ್ಲ. ಬೇರೆ ಆಯ್ಕೆ ಪ್ರಯತ್ನಿಸಿ.'))); };
