@@ -1,12 +1,14 @@
 // Pictures made on this computer, without any service: the files are fetched once and kept in the browser. The work is done in painter.worker.ts.
 export const KEPT = 'zkmap-painter-v1', PART = 32 * 1024 * 1024, SOURCE = 'https://huggingface.co/gizza-ai/sd-turbo-web/resolve/d2df2e40f2251622ec60053b0e9bfa8c64b7f14d/nof16q8/';
 export const FILES: [string, number][] = [['text_encoder/model.onnx', 314756], ['text_encoder/model.onnx.data', 538550272], ['unet/model.onnx', 831774], ['unet/model.onnx.data', 993792000], ['vae_decoder/model.onnx', 120149], ['vae_decoder/model.onnx.data', 197950976]];
-export const SIZE = FILES.reduce((s, f) => s + f[1], 0), GB = (SIZE / 1e9).toFixed(1);
-/** telephones and tablets do not have the memory for it */
+/** telephones and tablets do not have the memory for that one: they get a smaller model from this site (lib/paint/small), packed with gzip and cut in parts: [name, bytes packed, bytes open] */
+export const SMALL: [string, number, number][] = [['words.model.onnx', 12274, 142156], ['words.model.onnx.data', 97453581, 123953920], ['draw.model.onnx', 27775, 326246], ['draw.model.onnx.data', 234701713, 316876800]], KEPT_SMALL = 'zkmap-painter-small-v1';
 export const small = () => /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const list = () => (small() ? SMALL : FILES), box = () => (small() ? KEPT_SMALL : KEPT);
+export const SIZE = list().reduce((s, f) => s + f[1], 0), GB = small() ? `${Math.round(SIZE / 1e6)} MB` : `${(SIZE / 1e9).toFixed(1)} GB`;
 export async function card(): Promise<boolean> { try { const a = await (navigator as any).gpu?.requestAdapter({ powerPreference: 'high-performance' }); return !!a && a.limits.maxStorageBufferBindingSize >= 2 ** 27 && !(a.info?.isFallbackAdapter ?? a.isFallbackAdapter); } catch { return false; } }
-export async function kept(): Promise<boolean> { try { if (!await caches.has(KEPT)) return false; const n = (await (await caches.open(KEPT)).keys()).length; return n === FILES.reduce((s, f) => s + Math.ceil(f[1] / PART), 0); } catch { return false; } }
-export async function forget() { quit(); await caches.delete(KEPT); }
+export async function kept(): Promise<boolean> { try { if (!await caches.has(box())) return false; const n = (await (await caches.open(box())).keys()).length; return n === list().reduce((s, f) => s + Math.ceil(f[1] / PART), 0); } catch { return false; } }
+export async function forget() { quit(); await caches.delete(box()); }
 /** the worker, or a hidden page that has it: only on such a page may a program use every core of the processor (see lib/paint/sw.js) */
 interface Hand { send(m: object): void; end(): void; got?: (d: any) => void }
 let w: Hand | undefined;
@@ -28,12 +30,12 @@ async function ask(m: object, say: Say, signal: AbortSignal): Promise<Blob | und
 function tell(m: object, say: Say, signal: AbortSignal): Promise<Blob | undefined> {
   return new Promise((ok, no) => {
     const stop = () => { quit(); no(new DOMException('stop', 'AbortError')); }; if (signal.aborted) return stop(); signal.addEventListener('abort', stop, { once: true });
-    const bad = (why: string) => { signal.removeEventListener('abort', stop); quit(); no(new Error(WHY[why] || (/memory|alloc|lost|buffer/i.test(why) ? 'ಈ computer ನ memory ಸಾಲಲಿಲ್ಲ. ಬೇರೆ tab ಗಳನ್ನು ಮುಚ್ಚಿ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ AI Horde ಆಯ್ಕೆಮಾಡಿ.' : 'ಈ computer ನಲ್ಲಿ ಚಿತ್ರ ತಯಾರಾಗಲಿಲ್ಲ. ಬೇರೆ ಆಯ್ಕೆ ಪ್ರಯತ್ನಿಸಿ.'))); };
+    const bad = (why: string) => { signal.removeEventListener('abort', stop); quit(); no(new Error(WHY[why] || (/memory|alloc|lost|buffer/i.test(why) ? 'ಈ ಸಾಧನದ memory ಸಾಲಲಿಲ್ಲ. ಬೇರೆ app ಮತ್ತು tab ಗಳನ್ನು ಮುಚ್ಚಿ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ AI Horde ಆಯ್ಕೆಮಾಡಿ.' : 'ಈ ಸಾಧನದಲ್ಲಿ ಚಿತ್ರ ತಯಾರಾಗಲಿಲ್ಲ. ಬೇರೆ ಆಯ್ಕೆ ಪ್ರಯತ್ನಿಸಿ.'))); };
     void (async () => { if (!w) { const h = await room(); if (signal.aborted) { h.end(); return; } w = h; }
     w.got = (d) => { if (d.t === 'say') say(d.text, d.part); else if (d.t === 'bad') bad(d.why); else { signal.removeEventListener('abort', stop); ok(d.blob); } }; w.send(m); })();
   });
 }
-export async function get(say: Say, signal: AbortSignal) { await navigator.storage?.persist?.().catch(() => false); const e = await navigator.storage?.estimate?.().catch(() => undefined); if (e?.quota && e.quota - (e.usage || 0) < SIZE && !await caches.has(KEPT)) throw new Error(WHY.full); await ask({ t: 'get' }, say, signal); quit(); }
+export async function get(say: Say, signal: AbortSignal) { await navigator.storage?.persist?.().catch(() => false); const e = await navigator.storage?.estimate?.().catch(() => undefined); if (e?.quota && e.quota - (e.usage || 0) < SIZE && !await caches.has(box())) throw new Error(WHY.full); await ask({ t: 'get', small: small(), base: new URL('.', document.baseURI).href }, say, signal); quit(); }
 export interface Job { text?: string; pic?: Blob; face: string; seed: number; gpu: boolean; quick: boolean }
 /** a new picture from `text`, or the faces of `pic` drawn again; `face` says what the faces are like, empty leaves them alone */
-export async function paint(j: Job, say: Say, signal: AbortSignal): Promise<Blob> { if (!await kept()) throw new Error('ಮೊದಲು "AI ಕಡತ ಇಳಿಸಿ" ಒತ್ತಿ. ಒಮ್ಮೆ ಮಾತ್ರ ಸಾಕು.'); return (await ask({ t: j.pic ? 'fix' : 'paint', ...j, base: new URL('.', document.baseURI).href, on: j.gpu ? 'webgpu' : 'wasm' }, say, signal))!; }
+export async function paint(j: Job, say: Say, signal: AbortSignal): Promise<Blob> { if (!await kept()) throw new Error('ಮೊದಲು "AI ಕಡತ ಇಳಿಸಿ" ಒತ್ತಿ. ಒಮ್ಮೆ ಮಾತ್ರ ಸಾಕು.'); const o = (await ask({ t: j.pic ? 'fix' : 'paint', ...j, base: new URL('.', document.baseURI).href, small: small(), on: j.gpu ? 'webgpu' : 'wasm' }, say, signal))!; if (small()) quit(); /* a telephone needs the memory back */ return o; }

@@ -65,7 +65,8 @@ Animation Studio → **Anima**. ಪಾತ್ರಗಳು ತಾವಾಗಿ ನ�
 ಪದಗಳಿಂದ ನಿಜವಾದ AI ಚಿತ್ರ. ಕನ್ನಡ ವಾಕ್ಯದಿಂದ ಪಾತ್ರ, ಸ್ಥಳ, ಸಮಯ, ಕೆಲಸ ತಿಳಿದು English ಪದಗಳನ್ನು studio ತಾನೇ ಬರೆಯುತ್ತದೆ (`js/look.js` ನ `sceneWords`). ತೆರೆದ ಕಥೆಯ ಪ್ರತಿ ದೃಶ್ಯಕ್ಕೂ ಚಿತ್ರ ಮಾಡಿ 2D ಕಥೆಗೆ ಸೇರಿಸಬಹುದು.
 
 - **ಈ computer ನಲ್ಲೇ** (`painter.ts`, `painter.worker.ts`, `clip.ts`): computer ನಲ್ಲಿ ಮೊದಲ ಆಯ್ಕೆ. [SD-Turbo](https://huggingface.co/gizza-ai/sd-turbo-web) model (1.7 GB) ಒಮ್ಮೆ ಇಳಿಸಿ browser ನಲ್ಲಿ ಉಳಿಸುತ್ತದೆ. ONNX Runtime Web (`lib/paint/`, MIT) ಅದನ್ನು GPU (WebGPU) ಅಥವಾ processor ನಲ್ಲಿ ಓಡಿಸುತ್ತದೆ. ಸೇವೆ, key, ಸರತಿ ಬೇಡ; ಪದಗಳು ಹೊರಗೆ ಹೋಗುವುದಿಲ್ಲ. 512×512. Processor ನಲ್ಲಿ ವೇಗಕ್ಕೆ [TAESD](https://github.com/madebyollin/taesd) (MIT). ಚಿಕ್ಕ ಮುಖಗಳನ್ನು [YuNet](https://huggingface.co/opencv/face_detection_yunet) (MIT) ಹುಡುಕುತ್ತದೆ; ಪ್ರತಿ ಮುಖವನ್ನು ದೊಡ್ಡದು ಮಾಡಿ ಮತ್ತೆ ಬಿಡಿಸಿ ಅದೇ ಜಾಗಕ್ಕೆ ಸೇರಿಸುತ್ತದೆ. `lib/paint/room.html` ಮತ್ತು `sw.js` ಇಂದ processor ನ ಎಲ್ಲಾ core ಬಳಕೆ (Chrome, Edge); ಅವು ಉಳಿದ site ಅನ್ನು ಮುಟ್ಟುವುದಿಲ್ಲ. Phone ನಲ್ಲಿ ಆಗುವುದಿಲ್ಲ. Powered by Stability AI: ಪರವಾನಗಿ Stability AI Community License (ವರ್ಷಕ್ಕೆ $1M ಗಿಂತ ಕಡಿಮೆ ಆದಾಯ; ವಾಣಿಜ್ಯ ಬಳಕೆಗೆ ನೋಂದಣಿ ಬೇಕು)
-- **AI Horde** (`aihorde.net`): phone ನಲ್ಲಿ ಮೊದಲ ಆಯ್ಕೆ. ಉಚಿತ, key ಬೇಡ. ಸ್ವಯಂಸೇವಕರ computer ಗಳಿಗೆ ಪದಗಳು ಕಾಣಬಹುದು; ಸರತಿ ಇದ್ದರೆ ಕಾಯಬೇಕು
+- **Phone ನಲ್ಲೇ**: phone ಮತ್ತು tablet ನಲ್ಲಿ ಮೊದಲ ಆಯ್ಕೆ. ಚಿಕ್ಕ model [SDXS-512-DreamShaper](https://huggingface.co/IDKiro/sdxs-512-dreamshaper) (332 MB, `lib/paint/small/`, CreativeML Open RAIL++-M) ಒಮ್ಮೆ ಇಳಿಸಿಕೊಂಡು processor ನಲ್ಲಿ ಒಂದೇ ಹಂತದಲ್ಲಿ 512×512 ಚಿತ್ರ ಮಾಡುತ್ತದೆ. ಸುಮಾರು 1.5 GB memory ಬೇಕು. ಚಿಕ್ಕ ಮುಖಗಳನ್ನು ಮತ್ತೆ ಬಿಡಿಸಲು ಇದಕ್ಕೆ ಆಗುವುದಿಲ್ಲ.
+- **AI Horde** (`aihorde.net`): ಉಚಿತ, key ಬೇಡ. ಸ್ವಯಂಸೇವಕರ computer ಗಳಿಗೆ ಪದಗಳು ಕಾಣಬಹುದು; ಸರತಿ ಇದ್ದರೆ ಕಾಯಬೇಕು
 - **Pollinations**: ನಿಮ್ಮದೇ key ಬೇಕು
 - **ನನ್ನ server**: OpenAI ತರದ `/images/generations` ಇರುವ ಯಾವುದೇ ವಿಳಾಸ
 - Key ಗಳು ಈ browser ನಲ್ಲಿ ಮಾತ್ರ, backup ನಲ್ಲಿ ಹೋಗುವುದಿಲ್ಲ. ಚಿತ್ರಗಳು backup ನಲ್ಲಿ ಹೋಗುತ್ತವೆ

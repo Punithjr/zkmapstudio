@@ -1,22 +1,30 @@
 // The picture maker that runs inside this browser: SD-Turbo with ONNX Runtime Web, on the graphics card (WebGPU) or, slower, on the processor.
 // Words -> text model -> three steps from noise to picture (UNet) -> pixels (VAE) -> every small face once more, enlarged. Nothing that is written leaves the computer.
-import { reader } from './clip';
-import { FILES, KEPT, PART, SOURCE } from './painter';
+import { END, reader } from './clip';
+import { FILES, KEPT, KEPT_SMALL, PART, SMALL, SOURCE } from './painter';
 type Sess = { run(f: Record<string, unknown>): Promise<Record<string, { data: Float32Array; dispose?(): void }>>; release(): Promise<void> };
 const say = (text: string, part = 0) => postMessage({ t: 'say', text, part });
 let ort: any, words: ReturnType<typeof reader> | undefined, unet: Sess | undefined, vae: Sess | undefined, on = '';
 
-async function fetchPart(url: string, a: number, b: number, got: (n: number) => void): Promise<Uint8Array<ArrayBuffer>> {
-  for (let go = 0; ; go++) { let n = 0; try { const r = await fetch(url, { headers: { Range: `bytes=${a}-${b - 1}` } }); if (r.status !== 206 || !r.body) throw new Error(`status ${r.status}`); const u = new Uint8Array(b - a), rd = r.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; u.set(value, n); n += value.length; got(value.length); } if (n !== u.length) throw new Error('short'); return u; } catch (e) { got(-n); if (go > 3) { console.error(e); throw new Error('net'); } await new Promise((r) => setTimeout(r, 1500 * (go + 1))); } }
+async function fetchPart(url: string, a: number, b: number, whole: boolean, got: (n: number) => void): Promise<Uint8Array<ArrayBuffer>> {
+  for (let go = 0; ; go++) { let n = 0; try { const r = await fetch(url, whole ? {} : { headers: { Range: `bytes=${a}-${b - 1}` } }); if (r.status !== (whole ? 200 : 206) || !r.body) throw new Error(`status ${r.status}`); const u = new Uint8Array(b - a), rd = r.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; u.set(value, n); n += value.length; got(value.length); } if (n !== u.length) throw new Error('short'); return u; } catch (e) { got(-n); if (go > 3) { console.error(e); throw new Error('net'); } await new Promise((r) => setTimeout(r, 1500 * (go + 1))); } }
 }
 /** files come in parts and every finished part is kept, so a stopped download goes on where it was */
-async function download() {
-  const box = await caches.open(KEPT), all = FILES.reduce((s, f) => s + f[1], 0); let have = 0, last = 0; const tell = (n: number) => { have += n; const now = Date.now(); if (now - last > 400 || have === all) { last = now; say(`AI ಕಡತ ಇಳಿಯುತ್ತಿದೆ: ${Math.round(have / 1e6)} / ${Math.round(all / 1e6)} MB`, have / all); } };
+async function download(small: boolean) {
+  const files: [string, number, number?][] = small ? SMALL : FILES, box = await caches.open(small ? KEPT_SMALL : KEPT), all = files.reduce((s, f) => s + f[1], 0); let have = 0, last = 0; const tell = (n: number) => { have += n; const now = Date.now(); if (now - last > 400 || have === all) { last = now; say(`AI ಕಡತ ಇಳಿಯುತ್ತಿದೆ: ${Math.round(have / 1e6)} / ${Math.round(all / 1e6)} MB`, have / all); } };
   const todo: (() => Promise<void>)[] = [];
-  for (const [name, size] of FILES) for (let a = 0, i = 0; a < size; a += PART, i++) { const key = `${SOURCE}${name}?part=${i}`, b = Math.min(size, a + PART); if (await box.match(key)) { tell(b - a); continue; } todo.push(async () => { const u = await fetchPart(SOURCE + name, a, b, tell); try { await box.put(key, new Response(u)); } catch (e) { console.error(e); throw new Error('full'); } }); }
+  for (const [name, size] of files) for (let a = 0, i = 0; a < size; a += PART, i++) { const key = small ? bit(name, i) : `${SOURCE}${name}?part=${i}`, b = Math.min(size, a + PART); if (await box.match(key)) { tell(b - a); continue; } todo.push(async () => { const u = await fetchPart(small ? key : SOURCE + name, a, b, small, tell); try { await box.put(key, new Response(u)); } catch (e) { console.error(e); throw new Error('full'); } }); }
   await Promise.all([0, 1, 2].map(async () => { for (let f; (f = todo.shift());) await f(); }));
 }
 async function file(name: string) { const size = FILES.find((f) => f[0] === name)![1], u = new Uint8Array(size), box = await caches.open(KEPT); for (let a = 0, i = 0; a < size; a += PART, i++) { const r = await box.match(`${SOURCE}${name}?part=${i}`); if (!r) throw new Error('missing'); u.set(new Uint8Array(await r.arrayBuffer()), a); } return u; }
+const bit = (name: string, i: number) => `${home}small/${name}.gz.${i}`;
+/** a packed file of the small model, opened part by part so that it never lies twice in the memory */
+async function unpack(name: string) {
+  const [, size, full] = SMALL.find((f) => f[0] === name)!, box = await caches.open(KEPT_SMALL), u = new Uint8Array(full); let i = 0, n = 0;
+  const parts = new ReadableStream<Uint8Array<ArrayBuffer>>({ async pull(c) { if (i * PART >= size) { c.close(); return; } const r = await box.match(bit(name, i++)); if (!r) { c.error(new Error('missing')); return; } c.enqueue(new Uint8Array(await r.arrayBuffer())); } }, { highWaterMark: 0 }), rd = parts.pipeThrough(new DecompressionStream('gzip')).getReader();
+  for (;;) { const { done, value } = await rd.read(); if (done) break; u.set(value, n); n += value.length; } if (n !== full) throw new Error('missing'); return u;
+}
+const openSmall = async (part: string): Promise<Sess> => ort.InferenceSession.create(await unpack(`${part}.model.onnx`), { executionProviders: ['wasm'], enableCpuMemArena: false, enableMemPattern: false, externalData: [{ path: 'model.onnx.data', data: await unpack(`${part}.model.onnx.data`) }] });
 async function open(part: string): Promise<Sess> { return ort.InferenceSession.create(await file(`${part}/model.onnx`), { executionProviders: [on], externalData: [{ path: 'model.onnx.data', data: await file(`${part}/model.onnx.data`) }] }); }
 
 /** the same number always gives the same noise */
@@ -77,6 +85,13 @@ async function paint(m: { text: string; face: string; seed: number; quick: boole
   const h = await understand(m.face ? [m.text, m.face] : [m.text]), rnd = noise(m.seed), x = new Float32Array(N), first = Math.sqrt(SIGMA[TIMES[0]] ** 2 + 1); for (let i = 0; i < N; i++) x[i] = rnd() * first;
   await draw(x, h[0], TIMES, rnd, (k) => say(`ಚಿತ್ರ ಬಿಡಿಸುತ್ತಿದೆ: ಹಂತ ${k + 1} / ${TIMES.length}`, 0.2 + k * 0.13)); say('ಬಣ್ಣ ತುಂಬುತ್ತಿದೆ…', 0.58); const c = await show(x, m.quick); if (!m.face) return done(c); say('ಮುಖ ಹುಡುಕುತ್ತಿದೆ…', 0.6); const f = await poor(c); return done(f.length ? await mend(c, f, h[1], m.seed, m.quick) : c);
 }
+/** the small model draws in one step. Its faces cannot be drawn again: it knows only pure noise as a start. */
+async function paintSmall(m: { text: string; seed: number }) {
+  say('ಪದಗಳನ್ನು ಓದುತ್ತಿದೆ…', 0.05); const t = await openSmall('words'), l = (await t.run({ input_ids: T('int64', BigInt64Array.from(words!.ids(m.text, END), BigInt), [1, 77]) })).last_hidden_state, h = Float32Array.from(l.data); l.dispose?.(); await t.release();
+  say('AI ಕಡತ ತೆರೆಯುತ್ತಿದೆ…', 0.25); const d = await openSmall('draw'), s = SIGMA[999], rnd = noise(m.seed), x = new Float32Array(N); for (let i = 0; i < N; i++) x[i] = rnd() * s;
+  say('ಚಿತ್ರ ಬಿಡಿಸುತ್ತಿದೆ…', 0.45); const o = (await d.run({ sample: T('float32', x.map((v) => v / Math.sqrt(s * s + 1)), [1, 4, 64, 64]), timestep: T('float32', Float32Array.of(999), [1]), encoder_hidden_states: T('float32', h, [1, 77, 768]) })).out_sample; for (let i = 0; i < N; i++) x[i] -= s * o.data[i]; o.dispose?.(); await d.release();
+  say('ಬಣ್ಣ ತುಂಬುತ್ತಿದೆ…', 0.92); return done(await show(x, true));
+}
 /** the faces of a picture that is already there */
 async function fix(m: { pic: Blob; face: string; seed: number; quick: boolean }) { const b = await createImageBitmap(m.pic), s = sheet(b.width, b.height); s.g.drawImage(b, 0, 0); b.close(); say('ಮುಖ ಹುಡುಕುತ್ತಿದೆ…', 0.02); const f = await poor(s.c); if (!f.length) throw new Error('noface'); return done(await mend(s.c, f, (await understand([m.face]))[0], m.seed, m.quick)); }
-onmessage = async (e: MessageEvent) => { const m = e.data; try { if (m.t === 'get') { await download(); postMessage({ t: 'ok' }); } else { await ready(m.base, m.on); postMessage({ t: 'ok', blob: m.t === 'fix' ? await fix(m) : await paint(m) }); } } catch (x) { console.error(x); postMessage({ t: 'bad', why: String((x as Error)?.message || x) }); } };
+onmessage = async (e: MessageEvent) => { const m = e.data; try { if (m.t === 'get') { home = `${m.base}lib/paint/`; await download(m.small); postMessage({ t: 'ok' }); } else { await ready(m.base, m.on); postMessage({ t: 'ok', blob: m.small ? await paintSmall(m) : m.t === 'fix' ? await fix(m) : await paint(m) }); } } catch (x) { console.error(x); postMessage({ t: 'bad', why: String((x as Error)?.message || x) }); } };
