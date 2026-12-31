@@ -12,6 +12,9 @@ const DO: [string, RegExp][] = [
   ['dash', /ಮಿಂಚಿನ ?(ವೇಗ|ಓಟ|ಹಾಗೆ ಓಡ|ಂತೆ ಓಡ)|ಮಿಂಚಿನಂತೆ ಓಡ|super ?speed|lightning speed/i],
   ['soar', /ಆಕಾಶ(ಕ್ಕೆ|ದಲ್ಲಿ|ದೆಡೆಗೆ|ದ ಕಡೆಗೆ)? ?(\S+ ){0,2}(ಹಾರಿ|ಹಾರು|ನೆಗೆದ)|ಗಾಳಿಯಲ್ಲಿ (ತೇಲ|ಹಾರಿ|ಹಾರು)|\b(flew|flies|flying|soared) (\w+ ){0,3}(sky|air|away|up)\b/i],
   ['holo', /ಹಾಲೊ?ೋ?ಗ್ರಾ(ಮ್|ಂ)|\bholograms?\b/i],
+  ['tickle', /ಕಚಗುಳಿ|ಕಚಕುಳಿ|\btickl(e|es|ed|ing)\b/i],
+  ['hug', /ಅಪ್ಪಿ(ಕೊ|ದ|\s)|ತಬ್ಬಿ(ಕೊ|ದ)|ಅಪ್ಪುಗೆ|ಆಲಿಂಗ|ಮುದ್ದಾಡಿ|\bhug(s|ged|ging)?\b|\bembrac(e|es|ed|ing)\b/i],
+  ['lift', /(ಮಗು|ಮಗಳ|ಮಗನ|ಕಂದ|ಹುಡುಗ|\S(ನನ್ನು|ಳನ್ನು)(?=\s))\S*( \S+)? ಎತ್ತಿ(ಕೊ|ದ|\s)|\b(lift|lifts|lifted|pick|picks|picked) (up )?(the |her |his )?(child|baby|boy|girl|son|daughter|toddler)\b/i],
   ['bow', /ಬಾಣ(ಗಳನ್ನು|ವನ್ನು|ಗಳು|ದಿಂದ|\s|$)|ಬಿಲ್ಲು|\barchers?\b|\barrows?\b/i],
   ['spear', /ಈಟಿ|ಭರ್ಜಿ|\bspears?\b/i],
   ['cheer', /ಜಯಘೋಷ|ಜಯಕಾರ|(ಯುದ್ಧ|ಕದನ|ಯುದ್ದ)\S* ಗೆದ್ದ|ವಿಜಯೋತ್ಸವ|\bcheer(ed|ing|s)?\b|won the (war|battle|fight)|\bvictor(y|ious)\b/i],
@@ -46,7 +49,7 @@ const NOT = /(ಮಾಡಲಿಲ್ಲ|ಮಾಡುವುದಿಲ್ಲ|ಮಾ�
 /** other things that fly */
 const THINGS = /ಗಾಳಿಪಟ|ವಿಮಾನ|ಹಕ್ಕಿ|ಪಕ್ಷಿ|ಡ್ರೋನ್|ಹಾರಿತು|ಹಾರಿದವು|\b(kite|plane|birds?|drone|balloon)\b/i;
 export function toldOf(text: string): Told {
-  if (NOT.test(text)) return {}; const move = DO.find(([m, r]) => r.test(text) && !(m === 'soar' && THINGS.test(text)))?.[0], hold = CARRY.find(([, r]) => r.test(text))?.[0];
+  if (NOT.test(text)) return {}; const found = DO.find(([m, r]) => r.test(text) && !(m === 'soar' && THINGS.test(text)))?.[0], move = /^(lift|tickle|hug)$/.test(found || '') && /ಲಿಲ್ಲ|ವುದಿಲ್ಲ|ಬಾರದು/.test(text) ? undefined : found, hold = CARRY.find(([, r]) => r.test(text))?.[0];
   return { move, hold: hold === 'shield' || !move ? hold : move === 'cheer' ? 'sword' : undefined, all: move === 'sword' || move === 'punch' || (/^(cheer|bow|spear|clap|eat|dig|stir)$/.test(move || '') && /ರು[\s.!।]*$|\b(they|all|everyone|both)\b/i.test(text)) };
 }
 
