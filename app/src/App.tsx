@@ -39,7 +39,7 @@ export default function App() {
         {page === 'settings' && <Settings />}
         {seen && <div hidden={page !== 'characters'}><Suspense fallback={<p className="page">ತೆರೆಯುತ್ತಿದೆ…</p>}><People3D /></Suspense></div>}
         {seenF && <div hidden={page !== 'film3d'}><Suspense fallback={<p className="page">ತೆರೆಯುತ್ತಿದೆ…</p>}><Film3D engine={engine} active={page === 'film3d'} /></Suspense></div>}
-        {seenC && <div hidden={page !== 'cartoon'}><Suspense fallback={<p className="page">ತೆರೆಯುತ್ತಿದೆ…</p>}><Cartoon engine={engine} /></Suspense></div>}
+        {seenC && <div hidden={page !== 'cartoon'}><Suspense fallback={<p className="page">ತೆರೆಯುತ್ತಿದೆ…</p>}><Cartoon engine={engine} active={page === 'cartoon'} /></Suspense></div>}
         {BOTH.includes(page) && <div className="page" style={{ paddingBottom: 0 }}><h1>{TEXT[page][0]}</h1><p className="lead">{TEXT[page][flat ? 1 : 2]}</p><div className="row m3-pick" role="group" aria-label="3D ಅಥವಾ 2D" style={{ marginTop: 12 }}><button type="button" id="anim-3d" aria-pressed={!flat} onClick={() => which(false)}>3D</button><button type="button" id="anim-2d" aria-pressed={flat} onClick={() => which(true)}>2D</button></div></div>}
         {seenM && <div hidden={!solid || page !== 'animation'}><Suspense fallback={<p className="page">ತೆರೆಯುತ್ತಿದೆ…</p>}><Motion3D engine={engine} active={solid && page === 'animation'} /></Suspense></div>}
         {seenG && <div hidden={!solid || page !== 'generate'}><Suspense fallback={<p className="page">ತೆರೆಯುತ್ತಿದೆ…</p>}><Generate3D engine={engine} active={solid && page === 'generate'} /></Suspense></div>}

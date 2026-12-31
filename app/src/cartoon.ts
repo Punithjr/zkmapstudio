@@ -1,16 +1,17 @@
 // Cartoon videos the way AI cartoon channels make them: the same people in every picture, many short shots with a clear feeling,
 // each picture brought to life by an AI video app, and everything joined here with voices, music and words.
-import type { Clip } from './film';
+import { ANIMALS, PARTS, fix, movesOf, type Clip, type Film } from './film';
+import { filmed, stage, told as film3d, turbanFilm } from './cartoon3d';
+import { PLACES } from './world';
 import type { Tools } from './studio';
 
-export interface Part { id: string; name: string; /** how the person looks, in English for the picture app */ look: string; voice: string; pitch: number }
-export interface Cut { id: string; /** what happens, as the user reads it */ act: string; /** the same in English; dropped when the user changes act */ en?: string; place: string; who: string[]; from: string; to: string; cam: string; secs: number; by: string; say: string; /** sound of the clip itself */ keep: boolean; /** kind of what was added */ got?: 'video' | 'image'; own?: boolean }
-export interface Kit { id: string; title: string; look: string; aspect: '16:9' | '9:16' | '1:1'; music: string; vol: number; subs: boolean; mark: string; cast: Part[]; cuts: Cut[] }
+export interface Part { id: string; name: string; /** how the person looks, in English for the picture app */ look: string; voice: string; pitch: number; /** another figure for the 3D shots, see PARTS and ANIMALS */ kind?: string }
+export interface Cut { id: string; /** what happens, as the user reads it */ act: string; /** the same in English; dropped when the user changes act */ en?: string; place: string; who: string[]; from: string; to: string; cam: string; secs: number; by: string; say: string; /** sound of the clip itself */ keep: boolean; /** kind of what was added */ got?: 'video' | 'image'; own?: boolean; /** the shot of the 3D film behind it, what was chosen there by hand, and how it was at first */ shot?: string; at?: string; move?: string; was?: { who: string; to: string; cam: string } }
+export interface Kit { id: string; title: string; look: string; aspect: '16:9' | '9:16' | '1:1'; music: string; vol: number; subs: boolean; mark: string; cast: Part[]; cuts: Cut[]; film?: Film }
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 
 export const LOOKS: Record<string, [string, string]> = {
-  soft: ['ಮೃದು 3D cartoon (reel ನಂತೆ)', 'High-end 3D animated family film still, stylised proportions with large expressive eyes and soft round cheeks, finely detailed hair, real fabric texture, warm golden sunlight with soft long shadows, shallow depth of field, rich cheerful colours'],
-  clay: ['ಮಣ್ಣಿನ ಗೊಂಬೆ (clay)', 'Handmade clay stop-motion film still, soft fingerprints in the clay, simple round shapes, miniature set, warm studio light, shallow depth of field'],
+  soft: ['3D cartoon', 'High-end 3D animated family film still, stylised proportions with large expressive eyes and soft round cheeks, finely detailed hair, real fabric texture, warm golden sunlight with soft long shadows, shallow depth of field, rich cheerful colours'],
   anime: ['Anime', 'Hand-drawn anime film still, clean ink lines, large expressive eyes, painted background, soft evening light'],
   real: ['ನಿಜದಂತೆ', 'Photorealistic cinematic film still, natural skin and fabric, 35mm lens, warm side light, shallow depth of field']
 };
@@ -29,38 +30,39 @@ const TIME: Record<string, string> = { morning: 'early morning light', day: 'bri
 const MOVE: Record<string, string> = { walk: 'walks', run: 'runs', jump: 'jumps', sleep: 'sleeps', dance: 'dances' }, MOOD: Record<string, string> = { calm: 'calm', happy: 'happy', sad: 'sad', angry: 'angry', scared: 'scared', wow: 'wow' };
 
 const cut = (o: Partial<Cut>): Cut => ({ id: uid(), act: '', place: '', who: [], from: 'calm', to: 'calm', cam: 'mid', secs: 4, by: '', say: '', keep: true, ...o });
-export const newCut = (after?: Cut): Cut => cut(after ? { place: after.place, who: [...after.who], from: after.to, to: after.to } : {});
+const joined = (c: Cut): Cut => ({ ...c, was: { who: c.who.join(), to: c.to, cam: c.cam } });
+export const newCut = (after?: Cut): Cut => cut(after ? { place: after.place, who: [...after.who], from: after.to, to: after.to, by: '', shot: after.shot, at: after.at, move: 'stand' } : {});
 export const newPart = (): Part => ({ id: uid(), name: '', look: '', voice: 'kn+f2', pitch: 52 });
 const kit = (o: Partial<Kit>): Kit => ({ id: uid(), title: 'ಹೊಸ cartoon', look: 'soft', aspect: '16:9', music: 'happy', vol: 40, subs: false, mark: '', cast: [], cuts: [], ...o });
 
 /** any story becomes a list of shots, one for every line */
 export function kitOf(P: any): Kit | null {
-  if (!P?.scenes?.length) return null; const ids = new Map<string, string>(), cast = (P.chars || []).map((c: any): Part => { const id = uid(); ids.set(c.id, id); return { id, name: c.name, look: LOOK[c.kind] || LOOK.man, voice: String(c.voice || 'kn+m3').replace(/^en/, 'kn'), pitch: +c.pitch || 45 }; });
+  if (!P?.scenes?.length) return null; const { film, shots } = film3d(P), ids = new Map<string, string>(); let n = 0; const cast = (P.chars || []).map((c: any, i: number): Part => { const id = film.cast[i].id; ids.set(c.id, id); return { id, name: c.name, look: LOOK[c.kind] || LOOK.man, voice: String(c.voice || 'kn+m3').replace(/^en/, 'kn'), pitch: +c.pitch || 45 }; });
   const cuts = P.scenes.flatMap((s: any) => s.beats.map((b: any, i: number) => {
-    const by = ids.get(b.speaker) || '', who = (b.cast || []).map((x: string) => ids.get(x)).filter(Boolean) as string[], f = cast.find((c: Part) => c.id === (by || ids.get(b.focus))), m = MOOD[b.emo] || 'calm', place = `${PLACE[s.bg] || PLACE.village}, ${TIME[s.time] || TIME.day}${SKY[s.fx] ? `, ${SKY[s.fx]}` : ''}`;
-    return cut({ act: by ? `${f?.name || ''} ಮಾತನಾಡುವುದು` : b.text, en: by ? `${f?.name || 'The character'} speaks to the others` : MOVE[b.act] && f ? `${f.name} ${MOVE[b.act]}` : undefined, place, who: by && !who.includes(by) ? [...who, by] : who, from: 'calm', to: m, cam: !i ? 'wide' : by ? (i % 2 ? 'close' : 'mid') : MOVE[b.act] === 'runs' ? 'run' : 'mid', by, say: b.text });
-  })); return kit({ title: P.title || 'ಹೊಸ cartoon', music: 'auto', subs: true, cast, cuts });
+    const by = ids.get(b.speaker) || '', all = (b.cast || []).map((x: string) => ids.get(x)).filter(Boolean) as string[], first = by || ids.get(b.focus) || '', who = first ? [first, ...all.filter((x) => x !== first)] : all, f = cast.find((c: Part) => c.id === (by || ids.get(b.focus))), m = MOOD[b.emo] || 'calm', place = `${PLACE[s.bg] || PLACE.village}, ${TIME[s.time] || TIME.day}${SKY[s.fx] ? `, ${SKY[s.fx]}` : ''}`;
+    return joined(cut({ shot: shots[n++], secs: 3, act: by ? `${f?.name || ''} ಮಾತನಾಡುವುದು` : b.text, en: by ? `${f?.name || 'The character'} speaks to the others` : MOVE[b.act] && f ? `${f.name} ${MOVE[b.act]}` : undefined, place, who, from: 'calm', to: m, cam: !i ? 'wide' : by ? (i % 2 ? 'close' : 'mid') : MOVE[b.act] === 'runs' ? 'run' : 'mid', by, say: b.text }));
+  })); return kit({ film, title: P.title || 'ಹೊಸ cartoon', music: 'auto', subs: true, cast, cuts });
 }
 /** an original small comedy that shows how such a video is built */
 export function turban(): Kit {
-  const c: Part = { id: uid(), name: 'ಚಿನ್ನು', look: 'a chubby 2-year-old Indian toddler girl, very round cheeks, big dark brown eyes, short black hair in two tiny puff pigtails with marigold-yellow ribbons, turquoise cotton frock with a gold border, bare feet, silver anklets', voice: 'kn+f4', pitch: 80 }, m: Part = { id: uid(), name: 'ಅಮ್ಮ', look: 'a kind Indian mother in her late 20s, warm brown skin, long black braid with white jasmine flowers, small red bindi, small gold earrings, mustard-yellow cotton saree with a dark green blouse', voice: 'kn+f2', pitch: 54 };
-  const hall = 'the open veranda of a traditional Karnataka house, polished red floor, carved wooden pillars, brass lamp, sunny green courtyard behind', yard = 'a sunny courtyard with hibiscus bushes, coconut palms and a tulsi stand', swing = 'a wide wooden swing bed with bright cushions under a mango tree, green fields behind', T = "an adult's huge red and gold silk turban";
-  return kit({ title: 'ಅಜ್ಜನ ಪೇಟ', music: 'comedy', cast: [c, m], cuts: [
-    cut({ act: 'ಅಜ್ಜನ ದೊಡ್ಡ ಪೇಟ ಹಾಕಿಕೊಂಡು ಚಿನ್ನು ಗತ್ತಿನಿಂದ ನಡೆದು ಬರುತ್ತಾಳೆ', en: `The toddler stomps toward the camera wearing ${T} that slips down to her eyebrows`, place: hall, who: [c.id], from: 'proud', to: 'pout', cam: 'low', secs: 3.5 }),
-    cut({ act: 'ಬಾಗಿಲಲ್ಲಿ ಅಮ್ಮ ಪುಟ್ಟ ಟೋಪಿ ಹಿಡಿದು ನಿಂತು ಬೆಚ್ಚಿಬೀಳುತ್ತಾಳೆ', en: 'The mother stands in the doorway holding a tiny yellow baby cap, turns her head, gasps, then tries not to laugh', place: hall, who: [m.id], from: 'calm', to: 'wow', cam: 'mid', secs: 3, by: m.id, say: 'ಚಿನ್ನು! ಅದು ಅಜ್ಜನ ಪೇಟ!' }),
-    cut({ act: 'ಅಮ್ಮ ಪುಟ್ಟ ಟೋಪಿ ಕೊಡುತ್ತಾಳೆ. ಚಿನ್ನು ಸೊಂಟದ ಮೇಲೆ ಕೈ ಇಟ್ಟು ಮುನಿಯುತ್ತಾಳೆ', en: `Seen from behind the mother, who holds out the tiny cap; the toddler in ${T} looks up with round eyes, then puts her hands on her hips`, place: hall, who: [c.id, m.id], from: 'wow', to: 'pout', cam: 'over', secs: 4, by: c.id, say: 'ಬೇಡ! ಇದು ನಂದು!' }),
-    cut({ act: 'ಚಿನ್ನು ತಿರುಗಿ ಅಂಗಳಕ್ಕೆ ಓಡುತ್ತಾಳೆ', en: `The toddler in ${T} spins around and runs away from the camera into the sunny courtyard; the mother reaches out too late`, place: hall, who: [c.id, m.id], from: 'naughty', to: 'happy', cam: 'over', secs: 2.5 }),
-    cut({ act: 'ಚಿನ್ನು ನಗುತ್ತಾ ಓಡುತ್ತಾಳೆ, ಅಮ್ಮ ಹಿಂದೆ ಓಡುತ್ತಾಳೆ', en: `The toddler runs with short wobbly steps, holding ${T} with both hands and looking back; the mother runs after her in the background`, place: yard, who: [c.id, m.id], from: 'happy', to: 'naughty', cam: 'run', secs: 4 }),
-    cut({ act: 'ಉಯ್ಯಾಲೆಯ ಮೇಲೆ ನಿಂತು ಚಿನ್ನು ರಾಣಿಯಂತೆ ಕೈ ಎತ್ತುತ್ತಾಳೆ', en: `The toddler stands on the swing bed in ${T}, lifts one hand like a queen and turns her chin up`, place: swing, who: [c.id], from: 'proud', to: 'proud', cam: 'low', secs: 3, by: c.id, say: 'ನಾನೇ ರಾಣಿ!' }),
-    cut({ act: 'ಪೇಟ ಜಾರಿ ಇಡೀ ಮುಖ ಮುಚ್ಚುತ್ತದೆ', en: 'The huge turban slides down and covers her whole face; she freezes, arms out, then wiggles her fingers', place: swing, who: [c.id], from: 'proud', to: 'wow', cam: 'close', secs: 2.5 }),
-    cut({ act: 'ಅಮ್ಮ ಚಿನ್ನುವನ್ನು ಎತ್ತಿ ಕಚಗುಳಿ ಇಡುತ್ತಾಳೆ', en: 'The mother lifts the toddler up in both hands and tickles her tummy with her nose; the toddler kicks her feet; the turban hangs on her back', place: swing, who: [c.id, m.id], from: 'wow', to: 'happy', cam: 'two', secs: 4.5 }),
-    cut({ act: 'ಚಿನ್ನು ಪೇಟವನ್ನು ಅಮ್ಮನ ತಲೆಗೆ ಹಾಕುತ್ತಾಳೆ, ಇಬ್ಬರೂ ಅಪ್ಪಿಕೊಳ್ಳುತ್ತಾರೆ', en: `The toddler puts ${T} on her mother's head, then they hug cheek to cheek`, place: swing, who: [c.id, m.id], from: 'smile', to: 'love', cam: 'two', secs: 5, by: c.id, say: 'ಈಗ ನೀನೇ ರಾಣಿ, ಅಮ್ಮಾ!' })
-  ] });
+  const film = turbanFilm(), [ca, ma] = film.cast, c: Part = { id: ca.id, name: 'ಚಿನ್ನು', look: "a chubby little Indian boy, very round cheeks, big dark brown eyes, short black hair, turquoise t-shirt and jeans, an adult's huge red and gold silk turban on his head", voice: 'kn+f4', pitch: 80 }, m: Part = { id: ma.id, name: 'ಅಮ್ಮ', look: 'a kind Indian mother in her late 20s, warm brown skin, black hair in a bun, small red bindi, small gold earrings, mustard-yellow saree with a green blouse', voice: 'kn+f2', pitch: 54 };
+  const hall = 'the bright hall of an Indian home', yard = 'a sunny village street with tiled-roof houses and coconut palms', ids = film.scenes.flatMap((s) => s.shots.map((x) => x.id)), l: Partial<Cut>[] = [
+    { act: 'ಅಜ್ಜನ ದೊಡ್ಡ ಪೇಟ ಹಾಕಿಕೊಂಡು ಚಿನ್ನು ಗತ್ತಿನಿಂದ ನಡೆದು ಬರುತ್ತಾನೆ', en: 'The boy stomps toward the camera in the huge turban', place: hall, who: [c.id], to: 'pout', cam: 'low', secs: 3 },
+    { act: 'ಅಮ್ಮ ನೋಡಿ ಬೆಚ್ಚಿಬೀಳುತ್ತಾಳೆ', en: 'The mother sees him and gasps', place: hall, who: [m.id, c.id], to: 'wow', cam: 'mid', secs: 2.5, by: m.id, say: 'ಚಿನ್ನು! ಅದು ಅಜ್ಜನ ಪೇಟ!' },
+    { act: 'ಅಮ್ಮ ಪೇಟ ಕೇಳುತ್ತಾಳೆ, ಚಿನ್ನು ಮುನಿಯುತ್ತಾನೆ', en: 'The mother points at the turban; the boy frowns and refuses', place: hall, who: [c.id, m.id], to: 'pout', cam: 'mid', secs: 2.5, by: c.id, say: 'ಬೇಡ! ಇದು ನಂದು!' },
+    { act: 'ಚಿನ್ನು ನಗುತ್ತಾ ಓಡುತ್ತಾನೆ', en: 'The boy laughs and runs away', place: hall, who: [c.id, m.id], to: 'happy', cam: 'mid', secs: 2 },
+    { act: 'ಮನೆ ಮುಂದೆ ಚಿನ್ನು ಮುಂದೆ, ಅಮ್ಮ ಹಿಂದೆ ಓಡುತ್ತಾರೆ', en: 'The boy runs along the street, the mother runs after him', place: yard, who: [c.id, m.id], to: 'happy', cam: 'wide', secs: 3.5 },
+    { act: 'ಚಿನ್ನು ನಿಂತು ಗತ್ತಿನಿಂದ ಬೆರಳು ಎತ್ತುತ್ತಾನೆ', en: 'The boy stops and proudly lifts one finger', place: yard, who: [c.id, m.id], to: 'proud', cam: 'low', secs: 2.5, by: c.id, say: 'ನಾನೇ ರಾಜ!' },
+    { act: 'ಅಮ್ಮ ಹಿಂದೆಯೇ ಬಂದದ್ದು ಗೊತ್ತಾಗಿ ಚಿನ್ನು ಬೆಚ್ಚುತ್ತಾನೆ', en: 'The boy notices that his mother is right behind him; his eyes go wide', place: yard, who: [c.id, m.id], to: 'wow', cam: 'close', secs: 1.8 },
+    { act: 'ಇಬ್ಬರೂ ಜೋರಾಗಿ ನಗುತ್ತಾರೆ', en: 'Both burst out laughing', place: yard, who: [c.id, m.id], to: 'happy', cam: 'two', secs: 2.5 },
+    { act: 'ಚಿನ್ನು ಕುಣಿಯುತ್ತಾನೆ, ಅಮ್ಮ ಚಪ್ಪಾಳೆ ತಟ್ಟುತ್ತಾಳೆ', en: 'The boy dances and the mother claps', place: yard, who: [c.id, m.id], to: 'happy', cam: 'wide', secs: 3.5, by: m.id, say: 'ಸರಿ, ನೀನೇ ನಮ್ಮ ಮನೆಯ ರಾಜ!' }
+  ]; return kit({ title: 'ಅಜ್ಜನ ಪೇಟ', music: 'comedy', film, cast: [c, m], cuts: l.map((x, i) => joined(cut({ ...x, shot: ids[i] }))) });
 }
+export const MOVES3: Record<string, string> = movesOf({ kind: 'man', ref: '' } as Parameters<typeof movesOf>[0]);
 /** a stored list, made safe to use */
 export function fixKits(l: any): Kit[] {
   const s = (v: any, d = '') => (typeof v === 'string' ? v : d), n = (v: any, d: number, a: number, b: number) => (Number.isFinite(+v) ? Math.max(a, Math.min(b, +v)) : d), of = (o: object, v: any, d: string) => (Object.hasOwn(o, v) ? v : d);
-  return (Array.isArray(l) ? l : []).filter((k) => k && Array.isArray(k.cast) && Array.isArray(k.cuts)).map((k) => { const cast = k.cast.map((c: any): Part => ({ id: s(c.id) || uid(), name: s(c.name), look: s(c.look), voice: s(c.voice, 'kn+f2'), pitch: n(c.pitch, 50, 0, 99) })), has = (id: any) => cast.some((c: Part) => c.id === id); return { id: s(k.id) || uid(), title: s(k.title), look: of(LOOKS, k.look, 'soft'), aspect: ['16:9', '9:16', '1:1'].includes(k.aspect) ? k.aspect : '16:9', music: s(k.music, 'happy'), vol: n(k.vol, 40, 0, 100), subs: !!k.subs, mark: s(k.mark), cast, cuts: k.cuts.map((c: any) => cut({ ...c, id: s(c.id) || uid(), act: s(c.act), en: s(c.en) || undefined, place: s(c.place), who: (Array.isArray(c.who) ? c.who : []).filter(has), from: of(FEEL, c.from, 'calm'), to: of(FEEL, c.to, 'calm'), cam: of(CAM, c.cam, 'mid'), secs: n(c.secs, 4, 1, 20), by: has(c.by) ? c.by : '', say: s(c.say), keep: c.keep !== false })) }; });
+  return (Array.isArray(l) ? l : []).filter((k) => k && Array.isArray(k.cast) && Array.isArray(k.cuts)).map((k) => { const cast = k.cast.map((c: any): Part => ({ id: s(c.id) || uid(), name: s(c.name), look: s(c.look), voice: s(c.voice, 'kn+f2'), pitch: n(c.pitch, 50, 0, 99), kind: Object.hasOwn(PARTS, c.kind) || Object.hasOwn(ANIMALS, c.kind) ? c.kind : undefined })), has = (id: any) => cast.some((c: Part) => c.id === id); return { id: s(k.id) || uid(), title: s(k.title), look: of(LOOKS, k.look, 'soft'), aspect: ['16:9', '9:16', '1:1'].includes(k.aspect) ? k.aspect : '16:9', music: s(k.music, 'happy'), vol: n(k.vol, 40, 0, 100), subs: !!k.subs, mark: s(k.mark), film: k.film ? fix(k.film) : undefined, cast, cuts: k.cuts.map((c: any) => cut({ ...c, id: s(c.id) || uid(), act: s(c.act), en: s(c.en) || undefined, place: s(c.place), who: (Array.isArray(c.who) ? c.who : []).filter(has), from: of(FEEL, c.from, 'calm'), to: of(FEEL, c.to, 'calm'), cam: of(CAM, c.cam, 'mid'), secs: n(c.secs, 4, 1, 20), by: has(c.by) ? c.by : '', say: s(c.say), keep: c.keep !== false, shot: s(c.shot) || undefined, at: Object.hasOwn(PLACES, c.at) ? c.at : undefined, move: Object.hasOwn(MOVES3, c.move) ? c.move : undefined, was: c.was ? { who: s(c.was.who), to: s(c.was.to), cam: s(c.was.cam) } : undefined })) }; });
 }
 
 /* ---------- words for the AI apps ---------- */
@@ -77,25 +79,26 @@ export const allWords = (k: Kit) => [k.title, `1. ಪಾತ್ರಗಳ ಚಿ�
 
 /* ---------- pictures and clips become one video ---------- */
 export const slot = (k: Kit, c: { id: string }, what = '') => `ac:${k.id}:${c.id}${what}`;
-export interface Ready { cut: Cut; t: number; d: number; lead: number; clip?: Clip; video?: HTMLVideoElement; image?: ImageBitmap; long: number; url?: string; sound?: AudioBuffer }
+export interface Ready { cut: Cut; t: number; d: number; lead: number; clip?: Clip; video?: HTMLVideoElement; image?: ImageBitmap; long: number; url?: string; sound?: AudioBuffer; /** made by the studio: the 3D film and the second in it */ film?: { stage?: Awaited<ReturnType<typeof stage>>; at: number } }
 export async function openVideo(b: Blob): Promise<{ v: HTMLVideoElement; url: string }> {
   const v = document.createElement('video'), url = URL.createObjectURL(b); v.muted = true; v.playsInline = true; v.preload = 'auto';
   try { await new Promise<void>((ok, no) => { const w = setTimeout(() => no(new Error('clip')), 20000); v.onloadeddata = () => { clearTimeout(w); ok(); }; v.onerror = () => { clearTimeout(w); no(new Error('clip')); }; v.src = url; }); if (!Number.isFinite(v.duration)) { await seek(v, 1e7); } if (!v.videoWidth || !Number.isFinite(v.duration)) throw new Error('clip'); return { v, url }; } catch { URL.revokeObjectURL(url); throw new Error('clip'); }
 }
 export const seek = (v: HTMLVideoElement, t: number) => new Promise<void>((ok) => { if (Math.abs(v.currentTime - t) < 0.001 && v.readyState >= 2) return ok(); const w = setTimeout(done, 5000); function done() { clearTimeout(w); v.onseeked = null; ok(); } v.onseeked = done; v.currentTime = t; });
-/** everything that was added, with its place in time; shots without a picture are left out */
+/** everything that was added, with its place in time; the studio films the shots without a picture itself */
 export async function prepare(k: Kit, t: Tools, say: (s: string) => void, halted: () => boolean): Promise<Ready[]> {
-  const l: Ready[] = []; let at = 0; const use = k.cuts.filter((c) => c.got); if (use.some((c) => c.say.trim() && !c.own)) { say('ಧ್ವನಿ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…'); await t.loadVoice(); }
+  const l: Ready[] = []; let at = 0; const use = k.cuts; if (use.some((c) => c.say.trim() && !c.own)) { say('ಧ್ವನಿ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…'); await t.loadVoice(); }
   try {
     for (const c of use) {
-      if (halted()) throw new Error('stop'); say(`ದೃಶ್ಯ ${k.cuts.indexOf(c) + 1} ತೆರೆಯುತ್ತಿದೆ…`); const b = await t.getPic(slot(k, c)); if (!b) continue; const r: Ready = { cut: c, t: at, d: 0, lead: 0.35, long: 0 }; l.push(r);
-      if (c.got === 'video') { const o = await openVideo(b).catch(() => { throw new Error(`clip:${k.cuts.indexOf(c) + 1}`); }); r.video = o.v; r.url = o.url; r.long = o.v.duration; if (c.keep) r.sound = await b.arrayBuffer().then((a) => new OfflineAudioContext(2, 1, 44100).decodeAudioData(a)).catch(() => undefined); /* many clips have no sound */ } else r.image = await createImageBitmap(b);
+      if (halted()) throw new Error('stop'); say(`ದೃಶ್ಯ ${k.cuts.indexOf(c) + 1} ತೆರೆಯುತ್ತಿದೆ…`); const b = c.got ? await t.getPic(slot(k, c)) : undefined; const r: Ready = { cut: c, t: at, d: 0, lead: 0.35, long: 0 }; l.push(r);
+      if (!b) r.film = { at: 0 }; else if (c.got === 'video') { const o = await openVideo(b).catch(() => { throw new Error(`clip:${k.cuts.indexOf(c) + 1}`); }); r.video = o.v; r.url = o.url; r.long = o.v.duration; if (c.keep) r.sound = await b.arrayBuffer().then((a) => new OfflineAudioContext(2, 1, 44100).decodeAudioData(a)).catch(() => undefined); /* many clips have no sound */ } else r.image = await createImageBitmap(b);
       if (c.own) { const o = await t.getPic(slot(k, c, ':v')); if (o) r.clip = await t.EL.toClip(o); } else if (c.say.trim()) { const p = k.cast.find((x) => x.id === c.by), v = p?.voice || 'kn+f2'; r.clip = await t.speak(c.say, t.isKannada(c.say) ? v : v.replace('kn', 'en'), p?.pitch ?? 50, 135); if (!r.clip?.data.length) r.clip = undefined; }
-      r.d = Math.max(r.video ? Math.min(r.long, 20) : c.secs, r.clip ? r.lead + r.clip.data.length / r.clip.sr + 0.3 : 0); at += r.d;
+      if (r.film) continue; r.d = Math.max(r.video ? Math.min(r.long, 20) : c.secs, r.clip ? r.lead + r.clip.data.length / r.clip.sr + 0.3 : 0); at += r.d;
     }
+    const own = l.filter((r) => r.film); if (own.length) { if (halted()) throw new Error('stop'); const f = filmed(k, own, t.envelope), s = await stage(f, say); own.forEach((r, i) => { const it = f.line.items[i]; r.film = { stage: s, at: it.t }; r.d = it.d; r.lead = it.lead; }); at = 0; for (const r of l) { r.t = at; at += r.d; } }
   } catch (e) { release(l); throw e; } return l;
 }
-export const release = (l: Ready[]) => { for (const r of l) { if (r.url) { r.video!.removeAttribute('src'); r.video!.load(); URL.revokeObjectURL(r.url); } r.image?.close(); } };
+export const release = (l: Ready[]) => { l.find((r) => r.film?.stage)?.film!.stage!.dispose(); for (const r of l) { if (r.url) { r.video!.removeAttribute('src'); r.video!.load(); URL.revokeObjectURL(r.url); } r.image?.close(); } };
 export const lengthOf = (l: Ready[]) => l.reduce((a, r) => a + r.d, 0);
 export async function soundOf(k: Kit, l: Ready[], t: Tools): Promise<AudioBuffer> {
   const mood: Record<string, string> = { smile: 'happy', proud: 'happy', naughty: 'happy', love: 'happy', pout: 'sad' }, base = await t.mixFilm({ total: lengthOf(l), spans: [], items: l.map((r) => ({ t: r.t, d: r.d, lead: r.lead, clip: r.clip, beat: { emo: mood[r.cut.to] || r.cut.to } })) }, { music: k.music, musicVol: k.vol / 100, sfx: false }); if (!l.some((r) => r.sound)) return base;
@@ -105,7 +108,7 @@ export async function soundOf(k: Kit, l: Ready[], t: Tools): Promise<AudioBuffer
 /** still pictures get a slow movement of the camera, clips play as they are */
 export async function drawAt(k: Kit, l: Ready[], t: number, cv: HTMLCanvasElement): Promise<HTMLCanvasElement> {
   const g = cv.getContext('2d')!, W = cv.width, H = cv.height, r = l.find((x) => t < x.t + x.d) || l[l.length - 1], u = Math.max(0, Math.min(1, (t - r.t) / r.d)); let src: CanvasImageSource, w: number, h: number, zoom = 1, px = 0.5;
-  if (r.video) { await seek(r.video, Math.min(t - r.t, Math.max(0, r.long - 0.05))); src = r.video; w = r.video.videoWidth; h = r.video.videoHeight; } else { src = r.image!; w = r.image!.width; h = r.image!.height; zoom = r.cut.cam === 'wide' || r.cut.cam === 'run' ? 1.12 : 1.02 + 0.1 * u; if (r.cut.cam === 'wide' || r.cut.cam === 'run') px = 0.1 + 0.8 * u; else if (r.cut.cam === 'two') px = 0.35 + 0.3 * u; }
+  if (r.film) { src = await r.film.stage!.frame(r.film.at + Math.min(t - r.t, r.d - 0.001), W, H, true); w = W; h = H; } else if (r.video) { await seek(r.video, Math.min(t - r.t, Math.max(0, r.long - 0.05))); src = r.video; w = r.video.videoWidth; h = r.video.videoHeight; } else { src = r.image!; w = r.image!.width; h = r.image!.height; zoom = r.cut.cam === 'wide' || r.cut.cam === 'run' ? 1.12 : 1.02 + 0.1 * u; if (r.cut.cam === 'wide' || r.cut.cam === 'run') px = 0.1 + 0.8 * u; else if (r.cut.cam === 'two') px = 0.35 + 0.3 * u; }
   const s = Math.max(W / w, H / h) * zoom, dw = w * s, dh = h * s; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.drawImage(src, (W - dw) * px, (H - dh) * 0.45, dw, dh); const q = Math.min(W, H);
   if (k.subs && r.cut.say.trim() && t - r.t >= r.lead - 0.15) {
     const z = q * 0.058, max = W * 0.86, rows: string[] = []; g.font = `800 ${z}px "Baloo Tamma 2","Noto Sans Kannada",sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round'; let row = ''; for (const x of r.cut.say.trim().split(/\s+/)) { const n = row ? `${row} ${x}` : x; if (row && g.measureText(n).width > max) { rows.push(row); row = x; } else row = n; } rows.push(row);
