@@ -62,14 +62,31 @@ npm run build
 - Made in this project: saree, panche, kurta, kameez, langa, frock, towel, turban, jewellery, moustache and beard. `tools/humans/tailor.py` sews them with the Blender cloth simulation (`pip install bpy scipy pillow`), `tools/humans/build.py` writes the files.
 - Skin of the chest and hips is never drawn, also not in the GLB export.
 
-## 3D film (`app/src/film.ts`, `app/src/filmstage.ts`, `app/src/world.ts`, `app/src/animal.ts`)
+### Anime people (`app/src/anime.ts`)
+
+`spec.anime` gives a drawn figure: the lifelike body and clothes in flat colours with an ink outline, and a head, face and hair grown by code. The face is drawn on a canvas, again for every look, blink and lip shape. The bones are the lifelike ones, so every movement works. GLB files leave out the ink outline, and the drawn face stays still in them.
+
+### Cartoon people (`app/src/toon.ts`)
+
+Every person can be a cartoon figure (big head, big eyes, short soft body) or a lifelike one: `spec.toon`. The cartoon is grown by code from the same choices (age, clothes, hair, jewellery) and needs no files. Its bones have the names of the lifelike body, so `pose()`, looks and speech work for both. New people and new films start as cartoon; people and films saved earlier stay lifelike until the user changes them.
+
+## 3D film (`app/src/film.ts`, `app/src/filmstage.ts`, `app/src/world.ts`, `app/src/beast.ts`, `app/src/four.ts`)
 
 A story becomes a film: scenes, people, animals, camera, voice and subtitles join by themselves, and all of it can be changed. Everything runs in the browser.
 
 - `film.ts`: what a film is (scenes, lines, cast), story to film, timing, lip sync, saving. Films are kept in the browser and are part of the backup.
 - `filmstage.ts`: shows one moment of the film: movement, automatic camera, subtitles, frames for the MP4, Blender file (GLB) of a scene.
-- `world.ts`: 11 places, 4 times of day, weather and things, all drawn by code.
-- `animal.ts` and `lib/animals/`: 17 animals and birds, made in this project by `tools/animals/build.py` (`pip install bpy scikit-image`).
+- `reel.ts`: the reel way (`film.reel`): 9:16, many quick shots, near faces, no title and no fades. The ready reel "ಲಡ್ಡು ಕಳ್ಳ ಯಾರು?" is there to watch and change.
+- `house.ts`: new-style hall and kitchen, and the things people hold in the hand (`act.hold`).
+- A baby (`baby` in `film.ts`) sits and crawls where others stand and walk. New movements: point, laugh, eat, sit on the floor, crawl, faint.
+- `world.ts`: 13 places, 4 times of day, weather and things, all drawn by code.
+- `look.ts`: the finished picture for page, PNG and MP4: soft lamp on faces, dark corners (ambient occlusion), soft background in close shots, glow and colour. Phones skip dark corners and blur.
+- `beast.ts`: 19 animals and birds with fur or feathers, faces and speaking mouths, all grown by code in the browser. Only the skin goes into the GLB, not the fur layers.
+- `four.ts`: 4D effects: camera shake, rain drops and frost on the glass, deep sound, vibration on Android (only while watching in the page). Older films open with these off.
+- `five.ts`: 5D: a scene can end with a question, and the viewer's answer decides which scene comes next. The page plays it that way. The MP4 holds one chosen way. The 5D file (HTML) holds all ways in one file with the video and the buttons.
+- Watching: the page can follow behind an actor or look through their eyes. PNG, MP4 and GLB always use the film camera.
+- While a film plays, a device that cannot keep up (under about 22 pictures a second) gets a lighter picture step by step. The MP4 and PNG are not changed.
+- `animal.ts`, `lib/animals/` and `tools/animals/build.py`: the earlier 17 animals. The studio does not use them now.
 - MP4 is made by `js/export.js` (WebCodecs) on the user's own device. It needs a new Chrome or Edge.
 
 ## 3D animation (`app/src/motion.ts`, `app/src/movestage.ts`, `app/src/capture.ts`)
@@ -77,6 +94,8 @@ A story becomes a film: scenes, people, animals, camera, voice and subtitles joi
 The user makes own movements for people and animals on a timeline: ready movements with soft changes between them, own poses, faces, speech and places. Everything runs in the browser.
 
 - `motion.ts`: what a movement is, how it is played, pulling a hand or foot (two-bone IK), ready poses, saving. Movements are kept in the browser, are part of the backup and appear with ★ in the 3D Film Studio.
+- People (cartoon or lifelike) and animals are the same ones as in the 3D film, so a movement looks the same in both. Animal poses saved with the earlier animals are read with the new bone names.
+- Hands of cartoon people go beside or in front of the big head, never into it.
 - `movestage.ts`: the stage with joints to pull, frames for the MP4, Blender file (GLB) with the movement inside.
 - `capture.ts`: movement from the user's own video (MediaPipe, on the device, first 60 seconds, one person, no fingers or face) or from a BVH file.
 

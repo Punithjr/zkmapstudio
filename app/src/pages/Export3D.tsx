@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as F from '../film';
 import type { Film } from '../film';
-import { about, clock, dims, filmMp4, lineOf, moveMp4, now, safe, save, SHAPES, SIZES, why, type Clips } from '../make3d';
+import { about, clock, dims, filmMp4, lineOf, moveMp4, now, oneWay, safe, save, SHAPES, SIZES, why, type Clips } from '../make3d';
 import * as M from '../motion';
 import type { Motion } from '../motion';
 import { BACKS } from '../movestage';
@@ -13,7 +13,7 @@ type State = { s: 'wait' | 'now' | 'done' | 'err' | 'off'; t: string; url?: stri
 const read = (k: string) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
 /** everything that can become a video: what was saved, and work that is open but not saved yet */
 function rows(): Row[] {
-  const films = F.films(), moves = M.motions(), o: Row[] = [], d = read('zkmap-film3d-draft'), e = read('zkmap-moves3d-draft'), len = (f: Film) => F.timeline(f).total;
+  const films = F.films(), moves = M.motions(), o: Row[] = [], d = read('zkmap-film3d-draft'), e = read('zkmap-moves3d-draft'), len = (f: Film) => F.timeline(oneWay(f)).total;
   if (d?.scenes) { const f = F.fix(d), x = films.find((y) => y.film.id === f.id); if (!x || JSON.stringify(x.film) !== JSON.stringify(f)) o.push({ key: 'fd', name: f.title || 'ಹೆಸರಿಲ್ಲದ film', pic: x?.pic || '', secs: len(f), draft: true, film: f }); }
   for (const x of films) o.push({ key: 'f:' + x.film.id, name: x.film.title, pic: x.pic, secs: len(x.film), draft: false, film: x.film });
   if (e?.blocks) { const m = M.fixMotion(e), x = moves.find((y) => y.motion.id === m.id); if (!x || JSON.stringify(x.motion) !== JSON.stringify(m)) o.push({ key: 'md', name: m.name || 'ಹೆಸರಿಲ್ಲದ ಚಲನೆ', pic: x?.pic || '', secs: M.total(m), draft: true, move: m }); }
@@ -35,7 +35,7 @@ export default function Export3D({ engine, active }: { engine: Engine | null; ac
       if (stop.current) { mark(r.key, { s: 'off', t: 'ಮಾಡಲಿಲ್ಲ' }); continue; } mark(r.key, { s: 'now', t: 'ತಯಾರಾಗುತ್ತಿದೆ…' });
       try {
         const job = { tools, shape: shapeOf(r), p: SIZES[size][1], fps: +fps, halted: () => stop.current, say: (t: string, p: number) => { if (!stop.current) setMsg([`${picked.length > 1 ? `${i + 1} / ${picked.length}. ` : ''}${r.name}: ${t}`, '']); setProg((i + p) / picked.length); }, see: (c: HTMLCanvasElement) => { const v = view.current; if (!v) return; v.width = 640; v.height = Math.round(640 * c.height / c.width); v.getContext('2d')!.drawImage(c, 0, 0, v.width, v.height); } };
-        const x = r.film ? await filmMp4(r.film, job, clips.current) : await moveMp4(r.move!, back, job); ok++; mark(r.key, { s: 'done', t: `${x.W}×${x.H}, ${clock(x.secs)}, ${(x.blob.size / 1e6).toFixed(1)} MB`, url: URL.createObjectURL(x.blob), blob: x.blob, file: `${safe(r.name)} ${SIZES[size][0].split(' ')[0]}.mp4`, about: r.film ? about(r.film, lineOf(r.film, clips.current)) : undefined });
+        const x = r.film ? await filmMp4(r.film, job, clips.current) : await moveMp4(r.move!, back, job); ok++; mark(r.key, { s: 'done', t: `${x.W}×${x.H}, ${clock(x.secs)}, ${(x.blob.size / 1e6).toFixed(1)} MB`, url: URL.createObjectURL(x.blob), blob: x.blob, file: `${safe(r.name)} ${SIZES[size][0].split(' ')[0]}.mp4`, about: r.film ? about(oneWay(r.film), lineOf(oneWay(r.film), clips.current)) : undefined });
       } catch (e) { const off = (e as Error).message === 'stop', t = why(e); if (!off) bad++; mark(r.key, { s: off ? 'off' : 'err', t }); }
     }
     setBusy(false); setProg(0); setMsg(stop.current ? [`ನಿಲ್ಲಿಸಲಾಗಿದೆ. ${ok} ವಿಡಿಯೋ ಸಿದ್ಧ.`, ''] : bad ? [`${ok} ಸಿದ್ಧ, ${bad} ಆಗಲಿಲ್ಲ. ಕಾರಣ ಪಟ್ಟಿಯಲ್ಲಿದೆ.`, 'err'] : [`${ok} ವಿಡಿಯೋ ಸಿದ್ಧ. ಪುಟ ಮುಚ್ಚುವ ಮೊದಲು download ಮಾಡಿ.`, 'ok']); load();

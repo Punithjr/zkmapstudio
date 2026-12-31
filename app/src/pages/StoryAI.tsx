@@ -5,10 +5,10 @@ import { pass } from '../open';
 
 const GENRE: Record<string, [string, string]> = { moral: ['ನೀತಿ ಕಥೆ', 'a moral story'], folk: ['ಜಾನಪದ', 'a Karnataka folk tale'], family: ['ಕುಟುಂಬ', 'a family drama'], adventure: ['ಸಾಹಸ', 'an adventure'], comedy: ['ಹಾಸ್ಯ', 'a comedy'], history: ['ರಾಜರ ಕಾಲ', 'an original tale set in the time of kings'], suspense: ['ಕುತೂಹಲ', 'a suspense story'], kids: ['ಮಕ್ಕಳ ಕಥೆ', 'a story for small children'] };
 const WHO: Record<string, [string, string]> = { man: ['ಗಂಡಸು', 'man'], woman: ['ಹೆಂಗಸು', 'woman'], boy: ['ಹುಡುಗ', 'boy'], girl: ['ಹುಡುಗಿ', 'girl'], grandpa: ['ಅಜ್ಜ', 'grandfather'], grandma: ['ಅಜ್ಜಿ', 'grandmother'], farmer: ['ರೈತ', 'farmer'], king: ['ರಾಜ', 'king'], queen: ['ರಾಣಿ', 'queen'], soldier: ['ಸೈನಿಕ', 'soldier'], teacher: ['ಶಿಕ್ಷಕ', 'teacher'], lion: ['ಸಿಂಹ', 'lion'], elephant: ['ಆನೆ', 'elephant'], dog: ['ನಾಯಿ', 'dog'], monkey: ['ಕೋತಿ', 'monkey'], parrot: ['ಗಿಳಿ', 'parrot'] };
-const PLACES = 'village, forest, home, palace, river, field, hill, city, school, temple, beach';
+const PLACES = 'village, forest, home, palace, river, field, hill, city, school, temple, beach, military control room, space';
 const NARR = /^(ನಿರೂಪಕ|narrator)/i;
 
-function promptFor(o: { lang: string; genre: string; who: string[]; scenes: number; idea: string }) {
+export function promptFor(o: { lang: string; genre: string; who: string[]; scenes: number; idea: string }) {
   const kn = o.lang === 'kn';
   return `Write ${GENRE[o.genre][1]} for a short animated film. Language of the title, description, names and every line: ${kn ? 'simple, natural spoken Kannada in Kannada script' : 'simple English'}.
 ${o.idea ? `The person's idea: ${o.idea}\n` : ''}${o.who.length ? `Characters to include: ${o.who.map((k) => WHO[k][1]).join(', ')}. Give people short names.\n` : ''}Exactly ${o.scenes} scenes, 3 to 6 lines each, at most 3 characters speaking in a scene. Each line is at most 16 words.
@@ -16,7 +16,7 @@ Mix narration and dialogue. For narration the speaker is "${kn ? 'ನಿರೂ�
 Make an original story with a clear beginning, problem and ending. No real people.
 Answer only with JSON: {"title": string, "description": one sentence, "scenes": [{"place": string, "lines": [{"speaker": string, "text": string}]}]}`;
 }
-const toText = (s: G.Story) => [s.title.replace(/[.!?:"“”]/g, ' ').trim().slice(0, 48), ...s.scenes.map((x) => x.lines.map((l) => (!l.speaker || NARR.test(l.speaker) ? l.text : `${l.speaker.replace(/[:"“”.!?]/g, ' ').trim().slice(0, 28)}: ${l.text}`)).join('\n'))].join('\n\n');
+export const toText = (s: G.Story) => [s.title.replace(/[.!?:"“”]/g, ' ').trim().slice(0, 48), ...s.scenes.map((x) => x.lines.map((l) => (!l.speaker || NARR.test(l.speaker) ? l.text : `${l.speaker.replace(/[:"“”.!?]/g, ' ').trim().slice(0, 28)}: ${l.text}`)).join('\n'))].join('\n\n');
 
 export default function StoryAI({ engine }: { engine: Engine | null }) {
   const [on, setOn] = useState(!!G.key()), [k, setK] = useState(''), [models, setModels] = useState<string[]>(G.model() ? [G.model()] : []), [model, setModel] = useState(G.model());

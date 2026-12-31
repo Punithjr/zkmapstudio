@@ -1,9 +1,8 @@
 // A movement made by the user: ready moves in a row, own poses, face, place and words on one timeline.
 import * as THREE from 'three';
-import { poseA, pace, type Animal } from './animal';
-import { actorOf, fixActor, mouth, type Actor } from './film';
+import { beastPace, type Beast } from './beast';
+import { actorOf, fixActor, mouth, MOVES_A, type Actor } from './film';
 import { FEEL, LOOKS, MOVES, pose, seat, type Human } from './human';
-import { MOVES_A } from './animal';
 import { uid } from './people';
 
 export interface Block { id: string; move: string; d: number; mix: number; speed: number; go: boolean; from: number }
@@ -29,11 +28,13 @@ export const myMove = (move: string) => (move.startsWith('my:') ? mine().get(mov
 
 export const block = (move: string, o: Partial<Block> = {}): Block => ({ id: uid(), move, d: 2, mix: 0.3, speed: 1, go: false, from: 0, ...o });
 export const motion = (o: Partial<Motion> = {}): Motion => ({ id: uid(), name: '', actor: actorOf('ರಾಮು', 'farmer'), loop: false, rate: 135, blocks: [block('stand', { d: 4 })], poses: [], faces: [], places: [], says: [], caps: [], ...o });
+/** the first animals of this studio had other bone names */
+const OLD: Record<string, string> = { root: 'Root', hips: 'Root', chest: 'spine', neck: 'neck_01', ...Object.fromEntries([['fl', 'f_l'], ['fr', 'f_r'], ['bl', 'h_l'], ['br', 'h_r']].flatMap(([a, b]) => ['_up', '_low', '_foot'].map((n, i) => [a + (i + 1), b + n]))) };
 export function fixMotion(o: any): Motion {
   const num = (x: unknown, lo: number, hi: number, d: number) => (typeof x === 'number' && isFinite(x) ? clamp(x, lo, hi) : d), list = (x: unknown): any[] => (Array.isArray(x) ? x.filter((y) => y && typeof y === 'object').slice(0, 2000) : []), key = (x: unknown) => (typeof x === 'string' && /^[\w-]{1,40}$/.test(x) ? x : uid()), t = (x: any) => num(x.t, 0, 600, 0), sort = <T extends { t: number }>(l: T[]) => l.sort((a, b) => a.t - b.t);
   const actor = fixActor(o.actor || {}), caps: CapInfo[] = list(o.caps).map((c) => ({ id: key(c.id), name: String(c.name ?? '').slice(0, 80), secs: num(c.secs, 0.1, 600, 1) })), moves = actor.kind === 'man' ? MOVES : MOVES_A, known = (x: unknown) => typeof x === 'string' && (Object.hasOwn(moves, x) || caps.some((c) => 'cap:' + c.id === x));
   const m: Motion = { id: key(o.id), name: String(o.name ?? '').slice(0, 60), actor, loop: !!o.loop, rate: num(o.rate, 80, 220, 135), caps, blocks: list(o.blocks).map((b) => ({ id: key(b.id), move: known(b.move) ? b.move : 'stand', d: num(b.d, 0.2, 300, 2), mix: num(b.mix, 0, 2, 0.3), speed: num(b.speed, 0.2, 3, 1), go: !!b.go, from: num(b.from, 0, 600, 0) })),
-    poses: sort(list(o.poses).map((p) => ({ id: key(p.id), t: t(p), q: Object.fromEntries(Object.entries((p.q || {}) as Record<string, unknown>).filter(([k, q]) => /^\w{1,24}$/.test(k) && Array.isArray(q) && q.length === 4 && q.every((n) => typeof n === 'number' && isFinite(n)) && Math.hypot(...q) > 0.5)) as Record<string, number[]> }))),
+    poses: sort(list(o.poses).map((p) => ({ id: key(p.id), t: t(p), q: Object.fromEntries(Object.entries((p.q || {}) as Record<string, unknown>).filter(([k, q]) => /^\w{1,24}$/.test(k) && Array.isArray(q) && q.length === 4 && q.every((n) => typeof n === 'number' && isFinite(n)) && Math.hypot(...q) > 0.5).map(([k, q]) => [actor.kind === 'animal' && Object.hasOwn(OLD, k) ? OLD[k] : k, q])) as Record<string, number[]> }))),
     faces: sort(list(o.faces).map((f) => ({ id: key(f.id), t: t(f), feel: Object.hasOwn(FEEL, f.feel) ? f.feel : 'none', k: num(f.k, 0, 1, 0.9) }))), places: sort(list(o.places).map((p) => ({ id: key(p.id), t: t(p), x: num(p.x, -30, 30, 0), y: num(p.y, 0, 10, 0), z: num(p.z, -30, 30, 0), yaw: num(p.yaw, -40, 40, 0) }))), says: sort(list(o.says).map((s) => ({ id: key(s.id), t: t(s), text: String(s.text ?? '').slice(0, 1000), secs: num(s.secs, 0, 300, 0), own: !!s.own }))) };
   if (!m.blocks.length) m.blocks.push(block('stand')); return m;
 }
@@ -56,17 +57,25 @@ export const capOf = (id: string) => caps.get(id);
 export async function loadCaps(m: Motion): Promise<string[]> { const lost: string[] = [], get = window.__studio?.tools.getPic; for (const id of new Set(m.blocks.filter((b) => b.move.startsWith('cap:')).map((b) => b.move.slice(4)))) { if (caps.has(id)) continue; try { const b = await get?.(capKey(id)); if (!b) throw new Error('none'); caps.set(id, await unpackCap(b)); } catch { lost.push(m.caps.find((c) => c.id === id)?.name || id); } } return lost; }
 
 /* ---------- one moment ---------- */
-export interface Body { man?: Human; beast?: Animal; stool?: THREE.Group }
+export interface Body { man?: Human; beast?: Beast; stool?: THREE.Group }
 export const bonesOf = (b: Body): Record<string, THREE.Object3D> => (b.man ? b.man.bones : b.beast!.bones);
 const LOWJ = ['foot_l', 'foot_r', 'ball_l', 'ball_r', 'hand_l', 'hand_r', 'pelvis', 'head', 'calf_l', 'calf_r'], q0 = new THREE.Quaternion(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), v0 = V();
 /** the lowest part of the body, in the height of its own floor */
-function low(m: Human) { m.root.updateMatrixWorld(true); let y = 1e9; for (const j of LOWJ) { const pad = /foot|ball/.test(j) ? m.rest[j].y - m.floor : (j === 'pelvis' ? 0.068 : j === 'head' ? 0.05 : j[0] === 'c' ? 0.035 : 0.02) * m.tall; y = Math.min(y, m.root.worldToLocal(m.bones[j].getWorldPosition(v0)).y - pad); } return y - m.floor; }
+function low(m: Human) { m.root.updateMatrixWorld(true); let y = 1e9; for (const j of LOWJ) { const pad = /foot|ball/.test(j) ? m.rest[j].y - m.floor : (j === 'pelvis' ? 0.068 : j === 'head' ? (m.spec.toon ? 0.12 : 0.05) : j[0] === 'c' ? 0.035 : 0.02) * m.tall; y = Math.min(y, m.root.worldToLocal(m.bones[j].getWorldPosition(v0)).y - pad); } return y - m.floor; }
+/** recordings are kept against the resting body of the lifelike people; the forearms and hands of cartoon people rest another way */
+const MAN: Record<string, number[]> = { upperarm: [0.659, -0.752, 0], lowerarm: [0.51, -0.51, 0.692], hand: [0.434, -0.49, 0.756], thigh: [0.1, -0.991, 0.09], calf: [0.1, -0.993, -0.05], foot: [0.036, -0.463, 0.886] }, KNUCKLE = [-0.384, 0.425, 0.82], NEXT: Record<string, string> = { upperarm: 'lowerarm', lowerarm: 'hand', hand: 'middle_01', thigh: 'calf', calf: 'foot', foot: 'ball' };
+const manDir = (a: number[], s: string) => V(s === 'l' ? a[0] : -a[0], a[1], a[2]).normalize();
+/** the resting joints that a recording is measured against */
+export function restOf(m: Human): Record<string, V3> { if (!m.spec.toon) return m.rest; const o: Record<string, V3> = {}; for (const s of ['l', 'r']) { for (const a of [['upperarm', 'lowerarm', 'hand'], ['thigh', 'calf', 'foot']]) { const p = V(); for (const b of a) { o[`${b}_${s}`] = p.clone(); p.add(manDir(MAN[b], s)); o[`${NEXT[b]}_${s}`] = p.clone(); } } o['pinky_01_' + s] = o['middle_01_' + s].clone(); o['index_01_' + s] = o['middle_01_' + s].clone().add(manDir(KNUCKLE, s)); } return o; }
+const fits = new WeakMap<Human, Record<string, Q>>();
+function fitOf(m: Human) { let f = fits.get(m); if (f) return f; f = {}; const T = m.rest, R = restOf(m), frame = (r: Record<string, V3>, s: string) => { const x = r['middle_01_' + s].clone().sub(r['hand_' + s]).normalize(), z = r['index_01_' + s].clone().sub(r['pinky_01_' + s]).cross(x).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, z.clone().cross(x), z)); }; for (const s of ['l', 'r']) { for (const b of ['upperarm', 'lowerarm', 'thigh', 'calf']) { const d = (r: Record<string, V3>) => r[`${NEXT[b]}_${s}`].clone().sub(r[`${b}_${s}`]).normalize(); f[`${b}_${s}`] = new THREE.Quaternion().setFromUnitVectors(d(T), d(R)); } f['hand_' + s] = frame(R, s).multiply(frame(T, s).invert()); } fits.set(m, f); return f; }
+const ABOVE: Record<string, string> = { lowerarm: 'upperarm', hand: 'lowerarm', calf: 'thigh', foot: 'calf' };
 function playCap(m: Human, id: string, t: number) {
-  pose(m, 'stand', 0); const c = caps.get(id); if (!c) return; const f = clamp(t * c.fps, 0, c.n - 1), i = Math.floor(f), j = Math.min(c.n - 1, i + 1), k = f - i, N = CAPB.length; m.bones.pelvis.position.copy(m.rest.pelvis).sub(m.rest.Root);
-  CAPB.forEach((b, x) => { const a = (i * N + x) * 4, e = (j * N + x) * 4; qa.fromArray(c.q, a).normalize(); qb.fromArray(c.q, e).normalize(); m.bones[b].quaternion.copy(qa.slerp(qb, k)); }); m.bones.ball_l.quaternion.identity(); m.bones.ball_r.quaternion.identity();
+  pose(m, 'stand', 0); const c = caps.get(id); if (!c) return; const f = clamp(t * c.fps, 0, c.n - 1), i = Math.floor(f), j = Math.min(c.n - 1, i + 1), k = f - i, N = CAPB.length, fit = m.spec.toon ? fitOf(m) : null; m.bones.pelvis.position.copy(m.rest.pelvis).sub(m.rest.Root);
+  CAPB.forEach((b, x) => { const a = (i * N + x) * 4, e = (j * N + x) * 4; qa.fromArray(c.q, a).normalize(); qb.fromArray(c.q, e).normalize(); m.bones[b].quaternion.copy(qa.slerp(qb, k)); if (fit) { if (fit[b]) m.bones[b].quaternion.multiply(fit[b]); const up = ABOVE[b.slice(0, -2)]; if (up) m.bones[b].quaternion.premultiply(qb.copy(fit[up + b.slice(-2)]).invert()); } }); m.bones.ball_l.quaternion.identity(); m.bones.ball_r.quaternion.identity();
   m.root.position.y = 0; m.root.position.y = -m.floor - low(m) + (c.p[i * 3 + 1] * (1 - k) + c.p[j * 3 + 1] * k) * m.tall;
 }
-function ready(b: Body, k: Block, t: number, talk: number) { const u = k.from + t * k.speed; if (b.man) { if (k.move.startsWith('cap:')) playCap(b.man, k.move.slice(4), u); else pose(b.man, k.move, u); } else poseA(b.beast!, k.move, u, talk); }
+function ready(b: Body, k: Block, t: number, talk: Record<string, number>, feel: string) { const u = k.from + t * k.speed; if (b.man) { if (k.move.startsWith('cap:')) playCap(b.man, k.move.slice(4), u); else pose(b.man, k.move, u); } else b.beast!.pose(k.move, u, feel, talk); }
 export function blockAt(m: Motion, t: number) { let a = 0; for (let i = 0; i < m.blocks.length; i++) { const b = m.blocks[i]; if (t < a + b.d || i === m.blocks.length - 1) return { i, a, b }; a += b.d; } return { i: 0, a: 0, b: m.blocks[0] }; }
 /** the user's own turns at a moment */
 export function turnsAt(m: Motion, t: number): Record<string, number[]> {
@@ -76,7 +85,7 @@ export function placeAt(m: Motion, t: number) { const l = m.places; if (!l.lengt
 /** how far walking has carried the body: added up in small steps along the way it looks */
 const ways = new WeakMap<Motion, { k: string; x: number[] }>(); const STEP = 1 / 20;
 function way(m: Motion, b: Body, t: number) {
-  if (!m.blocks.some((k) => k.go)) return [0, 0]; const S = b.man ? b.man.tall : b.beast!.h, k = `${b.man ? b.man.tall : b.beast!.kind}|${m.blocks.map((x) => (x.move.startsWith('cap:') && caps.has(x.move.slice(4)) ? 1 : 0)).join('')}`; let w = ways.get(m); if (!w || w.k !== k) { w = { k, x: [0, 0] }; ways.set(m, w); const T = m.blocks.reduce((a, q) => a + q.d, 0); let x = 0, z = 0; for (let s = 0; s < T; s += STEP) { const { b: q, a } = blockAt(m, s); let vx = 0, vz = 0; if (q.go) { const id = q.move.slice(4), c = q.move.startsWith('cap:') ? caps.get(id) : null; if (c) { const g = (u: number, i: number) => { const f = clamp((q.from + u * q.speed) * c.fps, 0, c.n - 1), n = Math.floor(f), o = Math.min(c.n - 1, n + 1); return (c.p[n * 3 + i] * (1 - f + n) + c.p[o * 3 + i] * (f - n)) * S; }; vx = g(s - a + STEP, 0) - g(s - a, 0); vz = g(s - a + STEP, 2) - g(s - a, 2); } else if (/^(walk|run|fly)$/.test(q.move)) vz = (b.man ? (q.move === 'run' ? 3 : 1.2) * (S / 1.7) : pace(b.beast!, q.move !== 'walk')) * q.speed * STEP * ease((s - a + 0.1) / Math.max(0.1, q.mix)); } const y = placeAt(m, s).yaw, c = Math.cos(y), n = Math.sin(y); x += vx * c + vz * n; z += vz * c - vx * n; w.x.push(x, z); } }
+  if (!m.blocks.some((k) => k.go)) return [0, 0]; const S = b.man ? b.man.tall : b.beast!.h, k = `${b.man ? (b.man.spec.toon ? 't' : '') + b.man.tall : b.beast!.spec.kind}|${m.blocks.map((x) => (x.move.startsWith('cap:') && caps.has(x.move.slice(4)) ? 1 : 0)).join('')}`; let w = ways.get(m); if (!w || w.k !== k) { w = { k, x: [0, 0] }; ways.set(m, w); const T = m.blocks.reduce((a, q) => a + q.d, 0); let x = 0, z = 0; for (let s = 0; s < T; s += STEP) { const { b: q, a } = blockAt(m, s); let vx = 0, vz = 0; if (q.go) { const id = q.move.slice(4), c = q.move.startsWith('cap:') ? caps.get(id) : null; if (c) { const g = (u: number, i: number) => { const f = clamp((q.from + u * q.speed) * c.fps, 0, c.n - 1), n = Math.floor(f), o = Math.min(c.n - 1, n + 1); return (c.p[n * 3 + i] * (1 - f + n) + c.p[o * 3 + i] * (f - n)) * S; }; vx = g(s - a + STEP, 0) - g(s - a, 0); vz = g(s - a + STEP, 2) - g(s - a, 2); } else if (/^(walk|run|fly)$/.test(q.move)) vz = (b.man ? (q.move === 'run' ? 3 : 1.2) * (S / 1.7) * (b.man.spec.toon ? 0.6 : 1) : beastPace(b.beast!.spec, q.move)) * q.speed * STEP * ease((s - a + 0.1) / Math.max(0.1, q.mix)); } const y = placeAt(m, s).yaw, c = Math.cos(y), n = Math.sin(y); x += vx * c + vz * n; z += vz * c - vx * n; w.x.push(x, z); } }
   const f = clamp(t / STEP, 0, w.x.length / 2 - 1), i = Math.floor(f), j = Math.min(w.x.length / 2 - 1, i + 1), u = f - i; return [w.x[i * 2] * (1 - u) + w.x[j * 2] * u, w.x[i * 2 + 1] * (1 - u) + w.x[j * 2 + 1] * u];
 }
 /** back to the middle, for the ready moves */
@@ -86,16 +95,27 @@ export const bases = new WeakMap<object, Map<string, Q>>();
 export function sayAt(m: Motion, t: number) { return m.says.find((s) => t >= s.t - 0.02 && t < s.t + sayLong(s) + 0.05); }
 /** moves a body to a moment. `talk` are mouth shapes from outside, as in a film */
 export function perform(b: Body, m: Motion, t: number, talk?: Record<string, number>, clips?: Map<string, { env: number[] }>, feel = 'none') {
-  const T = total(m); t = m.loop && t >= T ? t % T : clamp(t, 0, T); home(b); const B = bonesOf(b), root = (b.man || b.beast!).root, s = talk ? undefined : sayAt(m, t), mo = talk || (s ? mouth(s.text || 'ಆ ಮ ಎ ಓ ಆ ಮ', t - s.t, sayLong(s), clips?.get(s.id)?.env) : {}), open = Math.min(1, (mo.aa || 0) + (mo.oh || 0) * 0.8 + (mo.ee || 0) * 0.55 + (mo.oo || 0) * 0.45 + (mo.ff || 0) * 0.2);
-  const { i, a, b: now } = blockAt(m, t), lt = t - a, u = i && now.mix > 0.01 ? ease(lt / Math.min(now.mix, now.d)) : 1, prev = m.blocks[i - 1]; if (u < 1) { ready(b, prev, prev.d + lt, open); const was = Object.values(B).map((x) => x.quaternion.clone()), y = root.position.y, yb = B.root?.position.y || 0; ready(b, now, lt, open); Object.values(B).forEach((x, n) => x.quaternion.copy(was[n].slerp(x.quaternion, u))); root.position.y = y + (root.position.y - y) * u; if (B.root) B.root.position.y = yb + (B.root.position.y - yb) * u; } else ready(b, now, lt, open);
+  const T = total(m); t = m.loop && t >= T ? t % T : clamp(t, 0, T); home(b); const B = bonesOf(b), root = (b.man || b.beast!).root, s = talk ? undefined : sayAt(m, t), mo = talk || (s ? mouth(s.text || 'ಆ ಮ ಎ ಓ ಆ ಮ', t - s.t, sayLong(s), clips?.get(s.id)?.env) : {}), core = b.beast?.core;
+  const { i, a, b: now } = blockAt(m, t), lt = t - a, u = i && now.mix > 0.01 ? ease(lt / Math.min(now.mix, now.d)) : 1, prev = m.blocks[i - 1]; if (u < 1) { ready(b, prev, prev.d + lt, mo, feel); const was = Object.values(B).map((x) => x.quaternion.clone()), y = root.position.y, yb = core?.position.y || 0; ready(b, now, lt, mo, feel); Object.values(B).forEach((x, n) => x.quaternion.copy(was[n].slerp(x.quaternion, u))); root.position.y = y + (root.position.y - y) * u; if (core) core.position.y = yb + (core.position.y - yb) * u; } else ready(b, now, lt, mo, feel);
   if (b.man && b.stool) seat(b.man, b.stool, now.move);
   // own poses
   bases.set(root, new Map(Object.entries(B).map(([n, x]) => [n, x.quaternion.clone()]))); const turns = turnsAt(m, t), names = Object.keys(turns).filter((n) => B[n]);
   if (names.length) { const legs = b.man && now.move !== 'sit' && names.some((n) => /thigh|calf|foot|pelvis|Root|spine/.test(n)), y = legs ? low(b.man!) : 0; for (const n of names) B[n].quaternion.premultiply(qa.fromArray(turns[n])); if (legs) root.position.y += y - low(b.man!); }
+  if (b.man?.spec.toon) clearHead(b.man);
   // place
   const p = placeAt(m, t), [x, z] = way(m, b, t); root.position.set(p.x + x, root.position.y + p.y, p.z + z); root.rotation.y = p.yaw; if (b.stool?.visible) { b.stool.position.applyAxisAngle(V(0, 1, 0), p.yaw).add(V(root.position.x, 0, root.position.z)); b.stool.rotation.y = p.yaw; }
   if (b.man) { const w: Record<string, number> = {}, at = (time: number) => { const f = [...m.faces].reverse().find((k) => k.t <= time); return f || null; }, f = at(t), g = f ? at(f.t - 0.001) : null, v = f ? ease((t - f.t) / 0.3) : 1, add = (k: FaceKey | null, n: number) => { if (k && k.feel !== 'none') w[k.feel] = (w[k.feel] || 0) + k.k * n; }; add(f, v); add(g, 1 - v); if (!m.faces.length) { const own = feel !== 'none' ? feel : now.move === 'sad' ? 'sad' : ''; if (own) w[own] = 0.9; } const some = Object.values(w).reduce((q, n) => q + n, 0); w.calm = Math.max(0, 1 - some); const bl = t % 3.7; w.blink = now.move === 'sleep' ? 1 : bl < 0.16 ? Math.sin(bl / 0.16 * Math.PI) * (w.surprise || w.fear ? 0.8 : 1) : 0; for (const k in mo) if (LOOKS.includes(k)) w[k] = (w[k] || 0) + mo[k]; b.man.look(w); }
   root.updateMatrixWorld(true);
+}
+
+/** the big head of a cartoon person: a hand that would be inside or behind it goes beside it, or in front when it is in front */
+function clearHead(m: Human) {
+  const H = m.rest.head.y / 0.512, B = m.bones, R = [0.16, 0.156, 0.15].map((r) => (r + 0.05) * H), mid = V(0, 0.137 * H, 0.004 * H); m.root.updateMatrixWorld(true);
+  for (const [s, k] of [['l', 1], ['r', -1]] as [string, number][]) {
+    const wrist = at(B['hand_' + s]), hand = at(B['middle_03_' + s]).add(wrist).multiplyScalar(0.5), p = B.head.worldToLocal(hand.clone()).sub(mid), n = Math.hypot(p.x / R[0], p.y / R[1], p.z / R[2]); if (n >= 1 || n < 1e-3) continue;
+    const side = p.clone(), front = p.clone().multiplyScalar(1 / n); side.x = k * R[0] * Math.sqrt(Math.max(0, 1 - (p.y / R[1]) ** 2 - (p.z / R[2]) ** 2)); const to = B.head.localToWorld(side.lerp(front, ease(p.z / R[2] / 0.5)).add(mid)), q = B['hand_' + s].getWorldQuaternion(new THREE.Quaternion());
+    reach(B['upperarm_' + s], B['lowerarm_' + s], B['hand_' + s], wrist.add(to.sub(hand))); const h = B['hand_' + s]; h.quaternion.copy(h.parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q)); h.updateMatrixWorld(true);
+  }
 }
 
 /* ---------- moving a joint by hand ---------- */
@@ -116,7 +136,7 @@ export function turnsNow(b: Body): Record<string, number[]> { const B = bonesOf(
 export interface Handle { bone: string; t: string; by?: string; ik?: [string, string] }
 /** joints that can be taken by hand: `by` is the bone that turns when the joint is pulled */
 export const HANDLES: Handle[] = [{ bone: 'head', t: 'ತಲೆ', by: 'neck_01' }, { bone: 'spine_03', t: 'ಎದೆ', by: 'spine_01' }, { bone: 'pelvis', t: 'ಸೊಂಟ' }, ...['l', 'r'].flatMap((s): Handle[] => { const k = s === 'l' ? 'ಎಡ ' : 'ಬಲ '; return [{ bone: 'upperarm_' + s, t: k + 'ಭುಜ' }, { bone: 'lowerarm_' + s, t: k + 'ಮೊಣಕೈ', by: 'upperarm_' + s }, { bone: 'hand_' + s, t: k + 'ಕೈ', ik: ['upperarm_' + s, 'lowerarm_' + s] }, { bone: 'thigh_' + s, t: k + 'ತೊಡೆ' }, { bone: 'calf_' + s, t: k + 'ಮೊಣಕಾಲು', by: 'thigh_' + s }, { bone: 'foot_' + s, t: k + 'ಪಾದ', ik: ['thigh_' + s, 'calf_' + s] }]; })];
-export const HANDLES_A: Handle[] = [{ bone: 'head', t: 'ತಲೆ', by: 'neck' }, { bone: 'neck', t: 'ಕುತ್ತಿಗೆ' }, { bone: 'jaw', t: 'ಬಾಯಿ' }, { bone: 'chest', t: 'ಎದೆ' }, { bone: 'hips', t: 'ಸೊಂಟ' }, { bone: 'tail1', t: 'ಬಾಲ' }, { bone: 'tail3', t: 'ಬಾಲದ ತುದಿ', by: 'tail2' }, { bone: 'trunk2', t: 'ಸೊಂಡಿಲು', by: 'trunk1' }, ...[['fl', 'ಮುಂದಿನ ಎಡ '], ['fr', 'ಮುಂದಿನ ಬಲ '], ['bl', 'ಹಿಂದಿನ ಎಡ '], ['br', 'ಹಿಂದಿನ ಬಲ ']].flatMap(([k, n]): Handle[] => [{ bone: k + '1', t: n + 'ಕಾಲು' }, { bone: k + '2', t: n + 'ಮೊಣಕಾಲು', by: k + '1' }, { bone: k + '3', t: n + 'ಪಾದ', by: k + '2' }])];
+export const HANDLES_A: Handle[] = [{ bone: 'head', t: 'ತಲೆ', by: 'neck_01' }, { bone: 'neck_01', t: 'ಕುತ್ತಿಗೆ' }, { bone: 'jaw', t: 'ಬಾಯಿ' }, { bone: 'spine', t: 'ಎದೆ' }, { bone: 'Root', t: 'ಸೊಂಟ' }, { bone: 'tail1', t: 'ಬಾಲ' }, { bone: 'tail3', t: 'ಬಾಲದ ತುದಿ', by: 'tail2' }, { bone: 'trunk4', t: 'ಸೊಂಡಿಲು', by: 'trunk1' }, ...[['f_l', 'ಮುಂದಿನ ಎಡ '], ['f_r', 'ಮುಂದಿನ ಬಲ '], ['h_l', 'ಹಿಂದಿನ ಎಡ '], ['h_r', 'ಹಿಂದಿನ ಬಲ ']].flatMap(([k, n]): Handle[] => [{ bone: k + '_up', t: n + 'ಕಾಲು' }, { bone: k + '_low', t: n + 'ಮೊಣಕಾಲು', by: k + '_up' }, { bone: k + '_foot', t: n + 'ಪಾದ', by: k + '_low' }])];
 export const handlesOf = (b: Body) => { const B = bonesOf(b); return (b.man ? HANDLES : HANDLES_A).filter((h) => B[h.bone]); };
 export function pull(b: Body, h: Handle, to: V3) { const B = bonesOf(b); if (h.ik) reach(B[h.ik[0]], B[h.ik[1]], B[h.bone], to); else if (h.by && B[h.by]) { const o = at(B[h.by]); turnWorld(B[h.by], q0.setFromUnitVectors(at(B[h.bone]).sub(o).normalize(), to.clone().sub(o).normalize())); } }
 

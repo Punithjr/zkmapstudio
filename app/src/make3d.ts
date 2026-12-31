@@ -1,6 +1,8 @@
 // Turns a finished 3D film or movement into pictures and an MP4, away from its editing page. Used by the Video Generator, Render & Export and the studios.
 import { timeline, type Actor, type Clip, type Film, type Line, type Shot } from './film';
 import { FilmStage } from './filmstage';
+import { branched, only, route } from './five';
+import { deepen } from './four';
 import * as M from './motion';
 import type { Motion } from './motion';
 import { MoveStage } from './movestage';
@@ -36,6 +38,10 @@ export async function voices(g: Film, t: Tools, clips: Clips, say: (s: string, p
     if (clip?.data.length) clips.set(x.id, { key, clip }); else clips.delete(x.id);
   }
 }
+/** music, voices, sounds of nature and the deep sounds of the 4D moments */
+export const filmSound = async (f: Film, l: Line, t: Tools) => deepen(await t.mixFilm(l, { music: f.music, musicVol: f.vol / 100, sfx: f.sfx }), f, l);
+/** a story where the viewer chooses becomes one video: the first way through it */
+export const oneWay = (f: Film): Film => (branched(f) ? only(f, route(f, {})) : f);
 
 /* ---------- the sound of a movement ---------- */
 /** makes the voices that are missing; the movement comes back with their true length */
@@ -63,9 +69,9 @@ async function run(j: Job, body: (W: number, H: number) => Promise<{ total: numb
   } finally { now.making = false; removeEventListener('beforeunload', hold); end(); }
 }
 export function filmMp4(f0: Film, j: Job, clips: Clips = new Map()): Promise<Made> {
-  const f: Film = { ...f0, aspect: j.shape as Film['aspect'] }; let x: FilmStage | null = null;
+  const f: Film = { ...oneWay(f0), aspect: j.shape as Film['aspect'] }; let x: FilmStage | null = null;
   return run(j, async () => {
-    x = new FilmStage(document.createElement('div')); x.detail = 1; x.editable = false; const s = x; await voices(f, j.tools, clips, j.say, j.halted); const l = lineOf(f, clips, j.tools.envelope); j.say('ಸಂಗೀತ ಸೇರಿಸಲಾಗುತ್ತಿದೆ…', 0.001); const audio = await j.tools.mixFilm(l, { music: f.music, musicVol: f.vol / 100, sfx: f.sfx });
+    x = new FilmStage(document.createElement('div')); x.detail = 1; x.editable = false; const s = x; await voices(f, j.tools, clips, j.say, j.halted); const l = lineOf(f, clips, j.tools.envelope); j.say('ಸಂಗೀತ ಸೇರಿಸಲಾಗುತ್ತಿದೆ…', 0.001); const audio = await filmSound(f, l, j.tools);
     await document.fonts.load('800 40px "Baloo Tamma 2"', 'ಅ').catch(() => {}); await document.fonts.ready; await s.load(f, l, 0, (m) => j.say(m, 0.001)); const [W, H] = dims(j.shape, j.p); return { total: l.total, audio, frame: (t) => s.frame(t, W, H), max: s.r.capabilities.maxTextureSize };
   }, () => x?.dispose());
 }

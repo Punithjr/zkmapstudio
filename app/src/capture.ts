@@ -1,14 +1,14 @@
 // Movement of a real person: from a BVH motion capture file, or read from a video on the user's own device.
 import * as THREE from 'three';
 import type { Human } from './human';
-import { CAPB, type Cap } from './motion';
+import { CAPB, restOf, type Cap } from './motion';
 
 type V3 = THREE.Vector3; type Q = THREE.Quaternion; type Turns = Record<string, Q>;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), SIDES = ['l', 'r'] as const;
 const PARENT: Record<string, string> = { spine_01: 'pelvis', spine_02: 'spine_01', spine_03: 'spine_02', neck_01: 'spine_03', head: 'neck_01', ...Object.fromEntries(SIDES.flatMap((s) => [['clavicle_', 'spine_03'], ['upperarm_', 'clavicle_' + s], ['lowerarm_', 'upperarm_' + s], ['hand_', 'lowerarm_' + s], ['thigh_', 'pelvis'], ['calf_', 'thigh_' + s], ['foot_', 'calf_' + s]].map(([a, b]) => [a + s, b]))) };
 const NEXT: Record<string, string> = { upperarm: 'lowerarm', lowerarm: 'hand', hand: 'middle_01', thigh: 'calf', calf: 'foot', foot: 'ball' };
 /** the way a bone points when the person is at rest */
-const restDir = (h: Human, b: string) => { const [k, s] = [b.slice(0, -2), b.slice(-1)]; const d = h.rest[`${NEXT[k]}_${s}`].clone().sub(h.rest[b]); if (k === 'foot') d.y = 0; return d.normalize(); };
+const restDir = (h: Human, b: string) => { const [k, s] = [b.slice(0, -2), b.slice(-1)]; const R = restOf(h), d = R[`${NEXT[k]}_${s}`].clone().sub(R[b]); if (k === 'foot') d.y = 0; return d.normalize(); };
 /** turns in the world become turns against the bone above */
 function store(world: Turns, q: Float32Array, i: number) { CAPB.forEach((b, x) => { const p = PARENT[b], w = world[b] || (world[b] = (p ? world[p] : new THREE.Quaternion()).clone()), l = p ? world[p].clone().invert().multiply(w) : w.clone(); const a = (i * CAPB.length + x) * 4; if (i && l.x * q[a - CAPB.length * 4] + l.y * q[a - CAPB.length * 4 + 1] + l.z * q[a - CAPB.length * 4 + 2] + l.w * q[a - CAPB.length * 4 + 3] < 0) l.set(-l.x, -l.y, -l.z, -l.w); l.toArray(q, a); }); }
 const spines = (w: Turns) => { w.spine_01 = w.pelvis.clone().slerp(w.spine_03, 0.34); w.spine_02 = w.pelvis.clone().slerp(w.spine_03, 0.67); w.neck_01 = w.neck_01 || w.spine_03.clone().slerp(w.head, 0.5); };
@@ -37,13 +37,14 @@ export async function fromBvh(text: string, h: Human): Promise<Cap> {
 export interface Seen { w: number[][]; at: number }
 const blur = (a: number[], s: number) => { const R = Math.ceil(s * 3), k = Array.from({ length: R * 2 + 1 }, (_, i) => Math.exp(-((i - R) ** 2) / 2 / s / s)); return a.map((_, i) => { let v = 0, w = 0; k.forEach((g, j) => { const n = i + j - R; if (n >= 0 && n < a.length) { v += a[n] * g; w += g; } }); return v / w; }); };
 export function solve(seen: (Seen | null)[], fps: number, h: Human): Cap {
+  const rest = restOf(h);
   const n = seen.length, okay = seen.filter(Boolean).length; if (okay < Math.max(4, n * 0.2)) throw new Error('nobody');
   // points that are hidden for a while move straight between the moments when they are seen
   const pts: V3[][] = [], sure: boolean[] = []; for (let j = 0; j < 33; j++) { const good: number[] = []; seen.forEach((s, i) => { if (s && s.w[j][3] > 0.35) good.push(i); }); sure[j] = good.length > n * 0.15; const ax = [0, 1, 2].map((c) => { const a = new Array(n).fill(0); if (good.length) { let g = 0; for (let i = 0; i < n; i++) { while (g < good.length - 1 && good[g + 1] <= i) g++; const l = good[g], r = good[Math.min(g + 1, good.length - 1)], u = i <= l || l === r ? 0 : (i - l) / (r - l); a[i] = seen[l]!.w[j][c] * (1 - u) + seen[r]!.w[j][c] * u; } } return blur(a, fps * 0.055); }); pts.push(ax[0].map((_, i) => V(ax[0][i], -ax[1][i], -ax[2][i]))); }
   if (![11, 12].every((j) => sure[j])) throw new Error('nobody'); const q = new Float32Array(n * CAPB.length * 4), p = new Float32Array(n * 3), face = (x: V3, y: V3) => { x = x.clone().normalize(); const z = x.clone().cross(y).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, z.clone().cross(x), z)); }, mid = (a: V3, b: V3) => a.clone().add(b).multiplyScalar(0.5), hips = sure[23] && sure[24];
   const along = (frame: Q, rest: V3, d: V3) => frame.clone().multiply(new THREE.Quaternion().setFromUnitVectors(rest, d.clone().normalize().applyQuaternion(frame.clone().invert()))), R: Record<string, V3> = {}; for (const s of SIDES) for (const k in NEXT) R[`${k}_${s}`] = restDir(h, `${k}_${s}`);
   /** the hand turns with the knuckles, but never further than a wrist can */
-  const palm = (w: Turns, s: string, f: V3, side: V3) => { const low = 'lowerarm_' + s, d = R[low].clone().applyQuaternion(w[low]), bend = f.normalize().angleTo(d); if (bend > 0.9) f = d.clone().lerp(f, 0.9 / bend).normalize(); const flat = along(w[low], R['hand_' + s], f), own = h.rest['index_01_' + s].clone().sub(h.rest['pinky_01_' + s]).applyQuaternion(flat), cut = (v: V3) => v.addScaledVector(f, -v.dot(f)).normalize(), a = cut(own), b = cut(side), t = Math.max(-2.2, Math.min(2.2, Math.atan2(a.clone().cross(b).dot(f), a.dot(b)))); w[low].premultiply(new THREE.Quaternion().setFromAxisAngle(d, t * 0.6)); return flat.premultiply(new THREE.Quaternion().setFromAxisAngle(f, t)); };
+  const palm = (w: Turns, s: string, f: V3, side: V3) => { const low = 'lowerarm_' + s, d = R[low].clone().applyQuaternion(w[low]), bend = f.normalize().angleTo(d); if (bend > 0.9) f = d.clone().lerp(f, 0.9 / bend).normalize(); const flat = along(w[low], R['hand_' + s], f), own = rest['index_01_' + s].clone().sub(rest['pinky_01_' + s]).applyQuaternion(flat), cut = (v: V3) => v.addScaledVector(f, -v.dot(f)).normalize(), a = cut(own), b = cut(side), t = Math.max(-2.2, Math.min(2.2, Math.atan2(a.clone().cross(b).dot(f), a.dot(b)))); w[low].premultiply(new THREE.Quaternion().setFromAxisAngle(d, t * 0.6)); return flat.premultiply(new THREE.Quaternion().setFromAxisAngle(f, t)); };
   for (let i = 0; i < n; i++) {
     const P = (j: number) => pts[j][i], sh = mid(P(11), P(12)), hp = mid(P(23), P(24)), up = hips ? sh.clone().sub(hp) : V(0, 1, 0), w: Turns = {}; w.spine_03 = face(P(11).clone().sub(P(12)), up); w.pelvis = hips ? face(P(23).clone().sub(P(24)), up) : w.spine_03.clone();
     const ears = P(7).clone().sub(P(8)), fwd = P(0).clone().sub(mid(P(7), P(8))); w.head = sure[7] && sure[8] && sure[0] ? face(ears, fwd.clone().cross(ears)) : w.spine_03.clone(); const far = w.spine_03.clone().invert().multiply(w.head), a = 2 * Math.acos(Math.min(1, Math.abs(far.w))); if (a > 1.2) w.head = w.spine_03.clone().slerp(w.head, 1.2 / a); spines(w);
