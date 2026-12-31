@@ -54,8 +54,9 @@ export function turban(): Kit {
     { act: 'ಮನೆ ಮುಂದೆ ಚಿನ್ನು ಮುಂದೆ, ಅಮ್ಮ ಹಿಂದೆ ಓಡುತ್ತಾರೆ', en: 'The boy runs along the street, the mother runs after him', place: yard, who: [c.id, m.id], to: 'happy', cam: 'wide', secs: 3.5 },
     { act: 'ಚಿನ್ನು ನಿಂತು ಗತ್ತಿನಿಂದ ಬೆರಳು ಎತ್ತುತ್ತಾನೆ', en: 'The boy stops and proudly lifts one finger', place: yard, who: [c.id, m.id], to: 'proud', cam: 'low', secs: 2.5, by: c.id, say: 'ನಾನೇ ರಾಜ!' },
     { act: 'ಅಮ್ಮ ಹಿಂದೆಯೇ ಬಂದದ್ದು ಗೊತ್ತಾಗಿ ಚಿನ್ನು ಬೆಚ್ಚುತ್ತಾನೆ', en: 'The boy notices that his mother is right behind him; his eyes go wide', place: yard, who: [c.id, m.id], to: 'wow', cam: 'close', secs: 1.8 },
-    { act: 'ಇಬ್ಬರೂ ಜೋರಾಗಿ ನಗುತ್ತಾರೆ', en: 'Both burst out laughing', place: yard, who: [c.id, m.id], to: 'happy', cam: 'two', secs: 2.5 },
-    { act: 'ಚಿನ್ನು ಕುಣಿಯುತ್ತಾನೆ, ಅಮ್ಮ ಚಪ್ಪಾಳೆ ತಟ್ಟುತ್ತಾಳೆ', en: 'The boy dances and the mother claps', place: yard, who: [c.id, m.id], to: 'happy', cam: 'wide', secs: 3.5, by: m.id, say: 'ಸರಿ, ನೀನೇ ನಮ್ಮ ಮನೆಯ ರಾಜ!' }
+    { act: 'ಅಮ್ಮ ಚಿನ್ನುವನ್ನು ಮೇಲೆ ಎತ್ತುತ್ತಾಳೆ', en: 'The mother lifts the boy up; he kicks his feet and laughs', place: yard, who: [m.id, c.id], to: 'happy', cam: 'two', secs: 2.8 },
+    { act: 'ಅಮ್ಮ ಕಚಗುಳಿ ಇಡುತ್ತಾಳೆ, ಚಿನ್ನು ಜೋರಾಗಿ ನಗುತ್ತಾನೆ', en: 'The mother kneels and tickles the boy; he bursts out laughing', place: yard, who: [m.id, c.id], to: 'happy', cam: 'two', secs: 2.8 },
+    { act: 'ಇಬ್ಬರೂ ಕೆನ್ನೆಗೆ ಕೆನ್ನೆ ತಾಗಿಸಿ ಅಪ್ಪಿಕೊಳ್ಳುತ್ತಾರೆ', en: 'They hug cheek to cheek with closed smiling eyes', place: yard, who: [m.id, c.id], to: 'love', cam: 'two', secs: 3.5, by: m.id, say: 'ಸರಿ, ನೀನೇ ನಮ್ಮ ಮನೆಯ ರಾಜ!' }
   ]; return kit({ title: 'ಅಜ್ಜನ ಪೇಟ', music: 'comedy', film, cast: [c, m], cuts: l.map((x, i) => joined(cut({ ...x, shot: ids[i] }))) });
 }
 export const MOVES3: Record<string, string> = movesOf({ kind: 'man', ref: '' } as Parameters<typeof movesOf>[0]);

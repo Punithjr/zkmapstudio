@@ -3,6 +3,9 @@
 export interface Told { move?: string; hold?: string; /** everybody named does it */ all?: boolean }
 /** words of the story and the move they ask for; the first that fits counts */
 const DO: [string, RegExp][] = [
+  ['tickle', /ಕಚಗುಳಿ|ಕಚಕುಳಿ|\btickl(e|es|ed|ing)\b/i],
+  ['hug', /ಅಪ್ಪಿ(ಕೊ|ದ|\s)|ತಬ್ಬಿ(ಕೊ|ದ)|ಅಪ್ಪುಗೆ|ಆಲಿಂಗ|ಮುದ್ದಾಡಿ|\bhug(s|ged|ging)?\b|\bembrac(e|es|ed|ing)\b/i],
+  ['lift', /(ಮಗು|ಮಗಳ|ಮಗನ|ಕಂದ|ಹುಡುಗ|\S(ನನ್ನು|ಳನ್ನು)(?=\s))\S*( \S+)? ಎತ್ತಿ(ಕೊ|ದ|\s)|\b(lift|lifts|lifted|pick|picks|picked) (up )?(the |her |his )?(child|baby|boy|girl|son|daughter|toddler)\b/i],
   ['bow', /ಬಾಣ(ಗಳನ್ನು|ವನ್ನು|ಗಳು|ದಿಂದ|\s|$)|ಬಿಲ್ಲು|\barchers?\b|\barrows?\b/i],
   ['spear', /ಈಟಿ|ಭರ್ಜಿ|\bspears?\b/i],
   ['cheer', /ಜಯಘೋಷ|ಜಯಕಾರ|(ಯುದ್ಧ|ಕದನ|ಯುದ್ದ)\S* ಗೆದ್ದ|ವಿಜಯೋತ್ಸವ|\bcheer(ed|ing|s)?\b|won the (war|battle|fight)|\bvictor(y|ious)\b/i],
@@ -35,7 +38,7 @@ const CARRY: [string, RegExp][] = [
 /** said of something that did not happen */
 const NOT = /(ಮಾಡಲಿಲ್ಲ|ಮಾಡುವುದಿಲ್ಲ|ಮಾಡಬಾರದು|ಬೇಡ ಎಂ|ನಿಲ್ಲಿಸಿದ|ನಿಂತಿತು|did not|didn't|never|stopped)/i;
 export function toldOf(text: string): Told {
-  if (NOT.test(text)) return {}; const move = DO.find(([, r]) => r.test(text))?.[0], hold = CARRY.find(([, r]) => r.test(text))?.[0];
+  if (NOT.test(text)) return {}; const found = DO.find(([, r]) => r.test(text))?.[0], move = /^(lift|tickle|hug)$/.test(found || '') && /ಲಿಲ್ಲ|ವುದಿಲ್ಲ|ಬಾರದು/.test(text) ? undefined : found, hold = CARRY.find(([, r]) => r.test(text))?.[0];
   return { move, hold: hold === 'shield' || !move ? hold : move === 'cheer' ? 'sword' : undefined, all: move === 'sword' || move === 'punch' || (/^(cheer|bow|spear|clap|eat|dig|stir)$/.test(move || '') && /ರು[\s.!।]*$|\b(they|all|everyone|both)\b/i.test(text)) };
 }
 
