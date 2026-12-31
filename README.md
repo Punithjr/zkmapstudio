@@ -73,6 +73,15 @@ Animation Studio → **Anima**. ಪಾತ್ರಗಳು ತಾವಾಗಿ ನ�
 ## AI Engines (`app/src/engines.ts`, `app/src/pages/Engines.tsx`)
 Studio ದ ಎಲ್ಲಾ engine ಗಳು ಒಂದೇ page ನಲ್ಲಿ (`#engines`): ಕಥೆ, ಚಿತ್ರ, ಧ್ವನಿ, ಸಂಗೀತ, 3D, animation, ಚಲನೆ, ವಿಡಿಯೋ. ಪ್ರತಿಯೊಂದರ ಸ್ಥಿತಿ (ಸಿದ್ಧ, key ಬೇಕು, ಈ browser ನಲ್ಲಿ ಇಲ್ಲ), ಅದನ್ನು ಬಳಸುವ page ಗೆ link, ಮತ್ತು "ಪರೀಕ್ಷಿಸಿ" button ಇದೆ. ಪರೀಕ್ಷೆ ನಿಜವಾಗಿ ಚಿಕ್ಕ ಕೆಲಸ ಮಾಡಿ ಫಲಿತಾಂಶವನ್ನು ಪರಿಶೀಲಿಸುತ್ತದೆ. Online ಸೇವೆಗಳಲ್ಲಿ ಸಂಪರ್ಕ ಮಾತ್ರ ನೋಡುತ್ತದೆ, credit ಬಳಸುವುದಿಲ್ಲ. ಹೊಸ engine ಸೇರಿಸಲು `GROUPS` ಪಟ್ಟಿಗೆ ಒಂದು ಸಾಲು ಸೇರಿಸಿ.
 
+Gemini, ElevenLabs, Pollinations ಮತ್ತು ಸ್ವಂತ ಚಿತ್ರ server ಅನ್ನು ಇದೇ page ನಲ್ಲಿ "ಜೋಡಿಸಿ" ಒತ್ತಿ ಜೋಡಿಸಬಹುದು: ಹಂತಗಳು, key ಹಾಕುವ ಜಾಗ, ಮತ್ತು ನಿಜವಾದ ಚಿಕ್ಕ ಕೆಲಸ ಮಾಡಿಸುವ button (ಇದು ನಿಮ್ಮ credit ಬಳಸುತ್ತದೆ). Key ಗಳು ಈ browser ನಲ್ಲಿ ಮಾತ್ರ ಉಳಿಯುತ್ತವೆ, ಈ repo ಗೆ ಎಂದೂ ಸೇರಿಸಬೇಡಿ.
+
+## ಸ್ವಂತ ಚಿತ್ರ server (`server/pictures.py`)
+ನಿಮ್ಮ computer ನಲ್ಲೇ ಚಿತ್ರ ಮಾಡುವ ಚಿಕ್ಕ server. ಅದೇ computer ನಿಂದ, ಈ studio ಮಾತ್ರ ಬಳಸಬಹುದು.
+- `pip install torch diffusers transformers accelerate`
+- `python server/pictures.py`, ನಂತರ studio ದಲ್ಲಿ `http://localhost:8080/v1` ಹಾಕಿ
+- ಬೇರೆ ವಿಳಾಸದಲ್ಲಿ studio ನಡೆಸಿದರೆ `--site http://...`, key ಬೇಕಿದ್ದರೆ `--key ...`, ಬೇರೆ model ಗೆ `--model ...`
+- SD-Turbo model ಗೆ ಅದರದೇ licence ಇದೆ: https://huggingface.co/stabilityai/sd-turbo
+
 ## Audio Studio (`app/src/mixer.ts`, `synth.ts`, `compose.ts`, `effects.ts`, `voicefx.ts`)
 
 ಮಾತು, ಸಂಗೀತ, ಶಬ್ದ ಮತ್ತು ವಾತಾವರಣವನ್ನು ಒಂದು time line ಮೇಲೆ ಸೇರಿಸುವ audio engine. ಎಲ್ಲವೂ browser ಒಳಗೆ ಲೆಕ್ಕ ಹಾಕಿ ತಯಾರಾಗುತ್ತದೆ; ಹೊರಗಿನ sound file ಅಥವಾ ಪಾವತಿ ಸೇವೆ ಇಲ್ಲ.
