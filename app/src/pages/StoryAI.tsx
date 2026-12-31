@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Engine } from '../studio';
 import * as G from '../gemini';
+import { pass } from '../open';
 
 const GENRE: Record<string, [string, string]> = { moral: ['ನೀತಿ ಕಥೆ', 'a moral story'], folk: ['ಜಾನಪದ', 'a Karnataka folk tale'], family: ['ಕುಟುಂಬ', 'a family drama'], adventure: ['ಸಾಹಸ', 'an adventure'], comedy: ['ಹಾಸ್ಯ', 'a comedy'], history: ['ರಾಜರ ಕಾಲ', 'an original tale set in the time of kings'], suspense: ['ಕುತೂಹಲ', 'a suspense story'], kids: ['ಮಕ್ಕಳ ಕಥೆ', 'a story for small children'] };
 const WHO: Record<string, [string, string]> = { man: ['ಗಂಡಸು', 'man'], woman: ['ಹೆಂಗಸು', 'woman'], boy: ['ಹುಡುಗ', 'boy'], girl: ['ಹುಡುಗಿ', 'girl'], grandpa: ['ಅಜ್ಜ', 'grandfather'], grandma: ['ಅಜ್ಜಿ', 'grandmother'], farmer: ['ರೈತ', 'farmer'], king: ['ರಾಜ', 'king'], queen: ['ರಾಣಿ', 'queen'], soldier: ['ಸೈನಿಕ', 'soldier'], teacher: ['ಶಿಕ್ಷಕ', 'teacher'], lion: ['ಸಿಂಹ', 'lion'], elephant: ['ಆನೆ', 'elephant'], dog: ['ನಾಯಿ', 'dog'], monkey: ['ಕೋತಿ', 'monkey'], parrot: ['ಗಿಳಿ', 'parrot'] };
@@ -30,7 +31,7 @@ export default function StoryAI({ engine }: { engine: Engine | null }) {
   const use = () => { if (!engine || !story) return; if (engine.use(toText(story))) { setStory(null); setPasted(''); setMsg([`"${engine.title}" ಸಿದ್ಧ. ಕೆಳಗೆ ತಿದ್ದಬಹುದು, ನಂತರ “ನೋಡಿ” ಒತ್ತಿ.`, 'ok']); document.getElementById('top')?.scrollIntoView(); } else setMsg(['ಈಗ ಬೇರೆ ಕೆಲಸ ನಡೆಯುತ್ತಿದೆ. ಮುಗಿದ ಮೇಲೆ ಪ್ರಯತ್ನಿಸಿ.', 'err']); };
   return (
     <div className="page" id="ai-story" style={{ paddingBottom: 0 }}>
-      <h1>AI Story Studio</h1><p className="lead">AI ನಿಂದ ಕಥೆ ಬರೆಸಿ, ಅಥವಾ ಕೆಳಗೆ ನೀವೇ ಬರೆಯಿರಿ.</p>
+      <h1>AI Story Studio</h1><p className="lead">AI ನಿಂದ ಕಥೆ ಬರೆಸಿ, ಅಥವಾ ಕೆಳಗೆ ನೀವೇ ಬರೆಯಿರಿ.</p><div className="row" style={{ marginTop: 12 }}><button type="button" id="to-3d" disabled={!engine} onClick={() => { dispatchEvent(new Event('zkmap-3d')); pass('generate', engine!.tools.story() || {}); }}>ಈಗಿನ ಕಥೆಯಿಂದ 3D ವಿಡಿಯೋ</button></div>
       <div className="grid2">
         <div className="form">
           <div className="two">

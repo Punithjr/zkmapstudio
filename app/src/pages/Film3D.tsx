@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { buzz, cues, deepen, glass, JOLTS, LEVELS } from '../four';
+import { buzz, cues, glass, JOLTS, LEVELS } from '../four';
 import * as F from '../film';
 import * as V from '../five';
 import type { Actor, Clip, Film, Line, Saved, Scene, Shot } from '../film';
 import { calm, FilmStage, overlay, type Watch } from '../filmstage';
 import { FEEL, flags, STYLES, styleOf, type Style } from '../human';
-import { send } from '../open';
 import * as H from '../helper';
 import { HOLDS } from '../house';
+import { filmSound, lineOf, voiceKey, voices } from '../make3d';
+import { send, taken } from '../open';
 import { laddus, toReel } from '../reel';
 import { all, uid } from '../people';
 import type { Engine } from '../studio';
@@ -25,9 +26,8 @@ export default function Film3D({ engine, active }: { engine: Engine | null; acti
   const [f, setF] = useState<Film | null>(old), [si, setSi] = useState(0), [ki, setKi] = useState(0), [tab, setTab] = useState<string>('scene'), [pick, setPick] = useState(''), [list, setList] = useState<Saved[]>(F.films), [people, setPeople] = useState(all), [msg, setMsg] = useState<[string, string]>(['', '']), [busy, setBusy] = useState(''), [playing, setPlaying] = useState(false), [T, setT] = useState(0), [free, setFree] = useState(false), [text, setText] = useState(''), [aim, setAim] = useState(false), [undo, setUndo] = useState<string[]>([]), [q, setQ] = useState('720'), [prog, setProg] = useState(0), [out, setOut] = useState<{ url: string; blob: Blob; name: string } | null>(null), [ready, setReady] = useState(false), [clean, setClean] = useState(''), [noGl, setNoGl] = useState(false), [seat, setSeat] = useState<Watch | null>(null), felt = useRef(0), [ask, setAsk] = useState<number | null>(null), [picks, setPicks] = useState<Record<string, number>>({});
   const box = useRef<HTMLDivElement>(null), st = useRef<FilmStage | null>(null), line = useRef<Line | null>(null), clips = useRef(new Map<string, { key: string; clip: Clip }>()), sound = useRef<{ key: string; buf: AudioBuffer } | null>(null), cur = useRef({ f, si, ki, pick, T, free }), play = useRef<{ ctx: AudioContext; src: AudioBufferSourceNode; from: number; at: number; si: number } | null>(null), stop = useRef(false), paint = useRef(true), last = useRef(0), loading = useRef(0);
   cur.current = { f, si, ki, pick, T: cur.current.T, free }; const s: Scene | undefined = f?.scenes[si], k: Shot | undefined = s?.shots[ki], tools = engine?.tools, say = (t: string, c = '') => setMsg([t, c]);
-  const voiceKey = (g: Film, x: Shot) => { const a = g.cast.find((c) => c.id === x.who); return [x.text, x.emo, x.own ? 'own' : '', a ? [a.voice, a.pitch, a.el] : [g.narr, g.narrEl], g.rate].join('|'); };
   /** voices that are already made and still fit give the true length of a line */
-  const relay = (g: Film) => { const m = new Map<string, Clip>(); for (const x of g.scenes.flatMap((y) => y.shots)) { const c = clips.current.get(x.id); if (c && c.key === voiceKey(g, x)) m.set(x.id, c.clip); } return (line.current = F.timeline(g, m, tools?.envelope)); };
+  const relay = (g: Film) => (line.current = lineOf(g, clips.current, tools?.envelope));
   const go = (t: number) => { cur.current.T = t; setT(t); paint.current = true; }, here = (l: Line, a: number, b: number) => l.items.find((i) => i.si === a && i.ki === b) || l.items[0], stand = (l: Line, a: number, b: number) => { const i = here(l, a, b); return i.t + Math.min(i.d - 0.05, i.lead + Math.max(0.35, i.say * 0.4)); };
   const show = async (g: Film, a: number, t?: number) => { const x = st.current; if (!x) return; const n = ++loading.current; const l = line.current || relay(g); try { await x.load(g, l, a, (m) => n === loading.current && say(m)); if (n === loading.current) { setReady(true); setMsg((m) => (m[0].endsWith('…') || m[0].startsWith('ಪಾತ್ರ ಬರುತ್ತಿದೆ') || m[0].startsWith('ದೃಶ್ಯ ತೆರೆಯಲಿಲ್ಲ') ? ['', ''] : m)); } } catch (e) { console.error(e); if (n === loading.current) say('ದೃಶ್ಯ ತೆರೆಯಲಿಲ್ಲ. Internet ನೋಡಿ, ಮತ್ತೆ ದೃಶ್ಯ ಒತ್ತಿ.', 'err'); } if (t !== undefined) go(t); paint.current = true; };
   /** every change passes here: undo, timing, picture and the unsaved copy */
@@ -46,6 +46,7 @@ export default function Film3D({ engine, active }: { engine: Engine | null; acti
   }, [has]);
   const over = (c: CanvasRenderingContext2D, W: number, H: number) => { const x = st.current!, l = line.current!; overlay(c, cur.current.f!, l, x.item(cur.current.T), cur.current.T, W, H, calm); };
   useEffect(() => { paint.current = true; if (!active) halt(); }, [active, pick, f?.aspect]);
+  /* a film made in the Video Generator */ useEffect(() => { if (!active || busy) return; const g = taken<Film>('film3d'); if (g && leave()) { start(g); setClean(JSON.stringify(g)); } }, [active]);
   useEffect(() => { const a = () => { setPeople(all()); if (cur.current.f && st.current) show(cur.current.f, cur.current.si); }, b = () => setList(F.films()); addEventListener('zkmap-people', a); addEventListener('zkmap-moves', a); addEventListener('zkmap-films', b); return () => { removeEventListener('zkmap-people', a); removeEventListener('zkmap-moves', a); removeEventListener('zkmap-films', b); }; }, []);
   useEffect(() => { if (active) { const p = all(); setPeople((o) => { if (JSON.stringify(o) !== JSON.stringify(p) && cur.current.f && st.current) show(cur.current.f, cur.current.si); return p; }); } }, [active]);
   const take = (w: Watch | null) => { setSeat(w); st.current?.setWatch(w); if (w) { see(false); setPick(''); } paint.current = true; };
@@ -53,12 +54,8 @@ export default function Film3D({ engine, active }: { engine: Engine | null; acti
 
   /* ---------- voice, play, video ---------- */
   async function prepare(g: Film): Promise<AudioBuffer> {
-    const t = tools!, l = g.scenes.flatMap((x) => x.shots); say('ಧ್ವನಿ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…'); if (l.some((x) => x.text.trim())) await t.loadVoice(); let i = 0; for (const x of l) {
-      i++; const key = voiceKey(g, x); if (!x.text.trim() && !x.own) { clips.current.delete(x.id); continue; } if (clips.current.get(x.id)?.key === key) continue; say(`ಧ್ವನಿ ${i} / ${l.length}…`); setProg(i / l.length); await new Promise((r) => setTimeout(r)); if (stop.current) throw new Error('stop'); const a = g.cast.find((c) => c.id === x.who), el = a ? a.el : g.narrEl; let clip: Clip | null = null;
-      const from = async (n: string) => { try { const b = await t.getPic(n); if (b) clip = await t.EL.toClip(b); } catch (e) { console.warn(e); } }; if (x.own) await from(`f3:${g.id}:${x.id}`); if (!clip && x.src) await from(x.src); if (!clip && el && x.text.trim() && (a || g.narr !== 'none')) await from(t.EL.lineKey(x, el));
-      if (!clip && x.text.trim() && (a || g.narr !== 'none')) { const kn = t.isKannada(x.text), v = a ? a.voice : g.narr; clip = await t.speak(x.text, kn ? v : v.replace('kn', 'en'), a ? a.pitch : g.narr.includes('f') ? 52 : 40, g.rate + (/angry|scared/.test(x.emo) ? 14 : x.emo === 'sad' ? -14 : 0)); } if (clip?.data.length) clips.current.set(x.id, { key, clip }); else clips.current.delete(x.id);
-    }
-    const L = relay(g), key = JSON.stringify([g.music, g.vol, g.sfx, L.items.map((q) => [q.t, q.d, q.lead, q.beat.emo, q.shot.id, voiceKey(g, q.shot)]), L.spans, g.four, cues(g, L)]); if (sound.current?.key === key) return sound.current.buf; say('ಸಂಗೀತ ಸೇರಿಸಲಾಗುತ್ತಿದೆ…'); const buf = await deepen(await t.mixFilm(L, { music: g.music, musicVol: g.vol / 100, sfx: g.sfx }), g, L); sound.current = { key, buf }; return buf;
+    const t = tools!; await voices(g, t, clips.current, (m, p) => { say(m); setProg(p); }, () => stop.current);
+    const L = relay(g), key = JSON.stringify([g.music, g.vol, g.sfx, L.items.map((q) => [q.t, q.d, q.lead, q.beat.emo, q.shot.id, voiceKey(g, q.shot)]), L.spans, g.four, cues(g, L)]); if (sound.current?.key === key) return sound.current.buf; say('ಸಂಗೀತ ಸೇರಿಸಲಾಗುತ್ತಿದೆ…'); const buf = await filmSound(g, L, t); sound.current = { key, buf }; return buf;
   }
   /** the sound goes on from another moment, for a story that does not go to the next scene */
   function hop(p: NonNullable<typeof play.current>, to: number) { const s = p.ctx.createBufferSource(); s.buffer = p.src.buffer; try { p.src.stop(); } catch { /* already ended */ } s.connect(p.ctx.destination); s.start(p.ctx.currentTime, to); p.src = s; p.from = to; p.at = p.ctx.currentTime; felt.current = to - 0.01; }
