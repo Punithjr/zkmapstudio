@@ -3,7 +3,7 @@ import type { Engine } from '../studio';
 import { Icon } from '../icons';
 
 const TILES: [string, string, string, string][] = [
-  ['film3d', '3D Film Studio', '3D ಸಿನಿಮಾ', '#1d4ed8'], ['story', 'AI Story Studio', 'ಕಥೆ ರಚನೆ', '#c2410c'], ['characters', 'Character Studio', '3D ಪಾತ್ರಗಳು', '#9333ea'], ['animation', 'Animation Studio', '3D ಮತ್ತು 2D ಚಲನೆ', '#15803d'], ['generate', 'Video Generator', 'ಚಿತ್ರ ಮತ್ತು ಧ್ವನಿ', '#0369a1'],
+  ['film3d', '3D Film Studio', '3D ಸಿನಿಮಾ', '#1d4ed8'], ['story', 'AI Story Studio', 'ಕಥೆ ರಚನೆ', '#c2410c'], ['characters', 'Character Studio', '3D ಪಾತ್ರಗಳು', '#9333ea'], ['animation', 'Animation Studio', '3D ಮತ್ತು 2D ಚಲನೆ', '#15803d'], ['generate', 'Video Generator', 'ಕಥೆಯಿಂದ 3D ವಿಡಿಯೋ', '#0369a1'],
   ['convert', 'Video Converter', 'ವಿಡಿಯೋ ಪರಿವರ್ತನೆ', '#7e22ce'], ['player', 'Video Player', 'ವಿಡಿಯೋ ವೀಕ್ಷಣೆ', '#047857'], ['export', 'Render & Export', 'MP4 ತಯಾರಿ', '#4338ca'], ['projects', 'My Projects', 'ಉಳಿಸಿದ ಕಥೆಗಳು', '#475569'], ['settings', 'Settings', 'ಆಯ್ಕೆಗಳು', '#475569']
 ];
 const Dusk = () => (

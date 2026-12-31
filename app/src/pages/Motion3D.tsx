@@ -7,6 +7,7 @@ import { FEEL } from '../human';
 import * as M from '../motion';
 import type { Motion } from '../motion';
 import { BACKS, MoveStage } from '../movestage';
+import { moveSound, moveVoices } from '../make3d';
 import { send } from '../open';
 import { all, uid } from '../people';
 import type { Engine } from '../studio';
@@ -52,10 +53,9 @@ export default function Motion3D({ engine, active }: { engine: Engine | null; ac
   const gest = (k: string) => { const b = st.current?.body; if (!b?.man) return; const at = r2(cur.current.t), l = M.gesture(b, cur.current.m, k, at), end = Math.max(...M.GESTURES[k][1].map(([d]) => d)), n = { ...cur.current.m, poses: l }, need = at + end + 0.4 - M.total(n); if (need > 0) n.blocks = n.blocks.map((x, i) => (i === n.blocks.length - 1 ? { ...x, d: r2(x.d + need) } : x)); put(n); if (!end) { const id = l.find((x) => Math.abs(x.t - at) < 0.01)?.id; if (id) setSel({ k: 'poses', id }); } else if (tools) watch(Math.max(0, at - 0.3)); };
 
   /* ---------- voice and playing ---------- */
-  const key = (n: Motion, s: M.Say) => [s.text, s.own, n.actor.voice, n.actor.pitch, n.rate].join('|');
   /** makes the voices that are missing; the timeline then shows their true length */
-  const voices = async (): Promise<Motion> => { const x = tools!; let n = cur.current.m, did = false; if (n.says.some((s) => !s.own && s.text.trim())) await x.loadVoice(); for (const s of n.says) { const k = key(n, s); if (clips.current.get(s.id)?.key === k && s.secs) continue; let c: Clip | null = null; if (s.own) { const b = await x.getPic(`mv:${n.id}:${s.id}`); if (b) c = await x.EL.toClip(b); } if (!c && s.text.trim()) c = await x.speak(s.text, x.isKannada(s.text) ? n.actor.voice : n.actor.voice.replace('kn', 'en'), n.actor.pitch, n.rate); if (!c?.data.length) continue; clips.current.set(s.id, { key: k, clip: c, env: x.envelope(c) }); const secs = r2(c.data.length / c.sr); if (Math.abs(secs - s.secs) > 0.01) { n = { ...n, says: n.says.map((y) => (y.id === s.id ? { ...y, secs } : y)) }; did = true; } } if (did) { cur.current.m = n; setM(n); } return n; };
-  const mix = async (n: Motion): Promise<AudioBuffer> => { const SR = 48000, x = new OfflineAudioContext(2, Math.max(1, Math.ceil(M.total(n) * SR)), SR); for (const s of n.says) { const c = clips.current.get(s.id)?.clip; if (!c) continue; const b = x.createBuffer(1, c.data.length, c.sr); b.copyToChannel(c.data as Float32Array<ArrayBuffer>, 0); const q = x.createBufferSource(); q.buffer = b; q.connect(x.destination); q.start(s.t); } return x.startRendering(); };
+  const voices = async (): Promise<Motion> => { const was = cur.current.m, n = await moveVoices(was, tools!, clips.current); if (n !== was) { cur.current.m = n; setM(n); } return n; };
+  const mix = (n: Motion) => moveSound(n, clips.current);
   function halt() { const p = play.current; if (!p) return; play.current = null; p.ctx.close(); setPlaying(false); paint.current = true; }
   async function watch(from?: number) { const again = play.current; if (again && from === undefined) { halt(); return; } halt(); if (!tools || busy) return; const ctx = new AudioContext(); try { if (cur.current.m.says.length && !again) say('ಧ್ವನಿ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…'); const n = await voices(), buf = await mix(n); let v = from ?? cur.current.t; if (v > M.total(n) - 0.1) v = 0; const s = ctx.createBufferSource(); s.buffer = buf; s.connect(ctx.destination); s.start(ctx.currentTime, v); play.current = { ctx, from: v, at: ctx.currentTime }; setPlaying(true); setMsg((o) => (o[0].startsWith('ಧ್ವನಿ ಸಿದ್ಧ') ? ['', ''] : o)); } catch (e) { console.error(e); ctx.close(); say('ಧ್ವನಿ ಸಿದ್ಧವಾಗಲಿಲ್ಲ. ಪುಟವನ್ನು refresh ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.', 'err'); } }
 

@@ -52,7 +52,7 @@ npm run build
 - `app/src/gemini.ts`: AI ಕಥೆ, ಬಳಸುವವರ ಸ್ವಂತ Gemini key ಜೊತೆ
 - Backup ನಲ್ಲಿ ಈಗ ಚಿತ್ರ ಮತ್ತು ಧ್ವನಿ ಕೂಡ ಸೇರುತ್ತವೆ. ಹಳೆಯ backup file ಗಳೂ ತೆರೆಯುತ್ತವೆ.
 
-ಹಂತಗಳು: Dashboard, AI Story, 3D Character Studio, 3D Film Studio, 3D Animation Studio, Converter, Player ಆಗಿವೆ. 2D animation, Generator ಮತ್ತು Export ಈಗ 2D engine ಬಳಸುತ್ತವೆ. VR ತೆಗೆಯಲಾಗಿದೆ.
+ಹಂತಗಳು: Dashboard, AI Story, 3D Character Studio, 3D Film Studio, 3D Animation Studio, 3D Video Generator, 3D Render & Export, Converter, Player ಆಗಿವೆ. ಹಳೆಯ 2D animation, generator ಮತ್ತು export ಆಯಾ ಪುಟದ "2D" button ನಲ್ಲಿ ಇವೆ. VR ತೆಗೆಯಲಾಗಿದೆ.
 
 ## 3D characters (`app/src/human.ts`, `lib/humans/`, `tools/humans/`)
 
@@ -79,3 +79,9 @@ The user makes own movements for people and animals on a timeline: ready movemen
 - `motion.ts`: what a movement is, how it is played, pulling a hand or foot (two-bone IK), ready poses, saving. Movements are kept in the browser, are part of the backup and appear with ★ in the 3D Film Studio.
 - `movestage.ts`: the stage with joints to pull, frames for the MP4, Blender file (GLB) with the movement inside.
 - `capture.ts`: movement from the user's own video (MediaPipe, on the device, first 60 seconds, one person, no fingers or face) or from a BVH file.
+
+## 3D videos (`app/src/make3d.ts`, `app/src/pages/Generate3D.tsx`, `app/src/pages/Export3D.tsx`)
+
+- `make3d.ts`: turns a film or a movement into an MP4 away from its editing page: voices, music, frames, progress, cancel. One video is made at a time.
+- Video Generator: a story becomes scenes with a real 3D picture of each; place, time, weather and who plays whom can be changed, then the video is made. It can be kept and edited in the 3D Film Studio.
+- Render & Export: all saved 3D films and movements in one list; the chosen ones are made one after another. A failed one does not stop the rest.
