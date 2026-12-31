@@ -38,12 +38,12 @@ export const answer = (l: Task[]) => l.map((t) => (t.do === 'place' ? `ಸ್ಥ
 
 /* ---------- listening ---------- */
 interface Heard { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }
-interface Ear { lang: string; continuous: boolean; interimResults: boolean; onresult: (e: Heard) => void; onerror: (e: { error: string }) => void; onend: () => void; start(): void; stop(): void; abort(): void }
+interface Ear { lang: string; continuous: boolean; interimResults: boolean; onresult: (e: Heard) => void; onerror: (e: { error: string }) => void; onstart: () => void; onend: () => void; start(): void; stop(): void; abort(): void }
 const Ears = () => (window as unknown as Record<string, new () => Ear>).SpeechRecognition || (window as unknown as Record<string, new () => Ear>).webkitSpeechRecognition;
 export const canHear = () => !!Ears();
 /** listens until stop() or a long silence; every pause ends a sentence */
-export function listen(lang: string, on: (text: string) => void, end: (text: string, error: string) => void) {
-  const e = new (Ears())(); let text = '', error = ''; e.lang = lang; e.continuous = true; e.interimResults = true;
+export function listen(lang: string, on: (text: string) => void, end: (text: string, error: string) => void, begun?: () => void) {
+  const e = new (Ears())(); let text = '', error = ''; e.lang = lang; e.continuous = true; e.interimResults = true; e.onstart = () => begun?.();
   e.onresult = (r) => { const p: string[] = []; for (let i = 0; i < r.results.length; i++) { const s = r.results[i][0].transcript.trim(); if (s) p.push(s + (r.results[i].isFinal && !/[.!?]$/.test(s) ? '.' : '')); } text = p.join(' '); on(text); };
   e.onerror = (x) => { if (x.error !== 'aborted') error = x.error; }; e.onend = () => end(text, error); e.start(); return { stop: () => e.stop(), cancel: () => { e.onresult = () => {}; e.onend = () => {}; e.abort(); } };
 }

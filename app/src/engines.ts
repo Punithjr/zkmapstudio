@@ -73,13 +73,13 @@ async function mic({ say, signal }: Run): Promise<Out> {
 async function ears({ say, signal, pick }: Run): Promise<Out> {
   const H = await import('./helper'), kn = pick !== 'en-IN', ask = kn ? 'ಒಂದು ಹಳ್ಳಿಯಲ್ಲಿ ರೈತ ಇದ್ದನು' : 'There was a farmer in a village';
   return new Promise((ok, no) => {
-    let asked = false, quiet: ReturnType<typeof setTimeout>, h: ReturnType<typeof H.listen>; const wait = (ms: number) => { clearTimeout(quiet); quiet = setTimeout(() => { asked = true; h.stop(); }, ms); }, halt = () => { clearTimeout(quiet); h?.cancel(); no(bad('stop')); };
+    let asked = false, begun = false, quiet: ReturnType<typeof setTimeout>, h: ReturnType<typeof H.listen>; const wait = (ms: number) => { clearTimeout(quiet); quiet = setTimeout(() => { asked = true; h.stop(); }, ms); }, halt = () => { clearTimeout(quiet); h?.cancel(); no(bad('stop')); };
     say(`Mic ಗೆ ಅನುಮತಿ ಕೊಟ್ಟು, "${ask}" ಎಂದು ಹೇಳಿ…`);
     try {
       h = H.listen(kn ? 'kn-IN' : 'en-IN', (t) => { say(`ಕೇಳಿಸಿದ್ದು: ${t}`); wait(2500); }, (t, e) => {
         clearTimeout(quiet); signal.removeEventListener('abort', halt); if (t.trim()) { ok({ text: `ಕೇಳಿಸಿದ್ದು: "${t.trim()}"` }); return; }
-        no(bad(e === 'not-allowed' ? NOMIC : e === 'service-not-allowed' || e === 'network' || (!e && !asked) /* a browser without the service ends at once and gives no reason */ ? 'Browser ನ ಮಾತು ಕೇಳುವ ಸೇವೆ ಸಿಗಲಿಲ್ಲ. Internet ನೋಡಿ, Chrome ಅಥವಾ Edge ಬಳಸಿ.' : e === 'audio-capture' ? NONE : e === 'language-not-supported' ? 'ಈ browser ಗೆ ಈ ಭಾಷೆ ಗೊತ್ತಿಲ್ಲ. ಬೇರೆ ಭಾಷೆ ಅಥವಾ Chrome ಪ್ರಯತ್ನಿಸಿ.' : 'ಏನೂ ಕೇಳಿಸಲಿಲ್ಲ. ಮೊದಲು ಮೇಲಿನ "Mic" ಪರೀಕ್ಷಿಸಿ, ನಂತರ ಮತ್ತೆ ಮಾತನಾಡಿ.'));
-      });
+        no(bad(e === 'not-allowed' ? NOMIC : e === 'service-not-allowed' || e === 'network' || (!e && !asked) /* a browser without the service ends at once and gives no reason */ ? 'Browser ನ ಮಾತು ಕೇಳುವ ಸೇವೆ ಸಿಗಲಿಲ್ಲ. Internet ನೋಡಿ, Chrome ಅಥವಾ Edge ಬಳಸಿ.' : e === 'audio-capture' ? NONE : e === 'language-not-supported' ? 'ಈ browser ಗೆ ಈ ಭಾಷೆ ಗೊತ್ತಿಲ್ಲ. ಬೇರೆ ಭಾಷೆ ಅಥವಾ Chrome ಪ್ರಯತ್ನಿಸಿ.' : !e && !begun ? 'ಮಾತು ಕೇಳುವುದು ಶುರುವಾಗಲಿಲ್ಲ. Mic ಗೆ ಅನುಮತಿ ಕೊಟ್ಟಿದ್ದೀರಾ ನೋಡಿ. ಕೊಟ್ಟಿದ್ದರೆ ಈ browser ನಲ್ಲಿ ಈ ಸೇವೆ ಇಲ್ಲ, Chrome ಅಥವಾ Edge ಬಳಸಿ.' : 'ಏನೂ ಕೇಳಿಸಲಿಲ್ಲ. ಮೊದಲು ಮೇಲಿನ "Mic" ಪರೀಕ್ಷಿಸಿ, ನಂತರ ಮತ್ತೆ ಮಾತನಾಡಿ.'));
+      }, () => { begun = true; });
     } catch (e) { console.error(e); no(bad('ಮಾತು ಕೇಳುವುದು ಶುರುವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.')); return; }
     signal.addEventListener('abort', halt, { once: true }); wait(20000);
   });
