@@ -122,7 +122,7 @@ const sheetOf = async (pic: Blob) => { const b = await createImageBitmap(pic), s
 async function restorer(): Promise<Sess> {
   const u = new Uint8Array(FACE), box = await caches.open(KEPT_FACE).catch(() => undefined); let have = 0; const tell = (n: number) => { have += n; say(`ಮುಖ ಸರಿಪಡಿಸುವ AI ಇಳಿಯುತ್ತಿದೆ: ${Math.round(have / 1e6)} / ${Math.round(FACE / 1e6)} MB`, 0.3 * have / FACE); };
   for (let a = 0, i = 0; a < FACE; a += PART, i++) { const key = `${home}face/restore.onnx.${i}`, b = Math.min(FACE, a + PART), r = await box?.match(key); let p: Uint8Array<ArrayBuffer>; if (r) { p = new Uint8Array(await r.arrayBuffer()); have += p.length; } else { p = await fetchPart(key, a, b, true, tell); await box?.put(key, new Response(p)).catch((e) => console.warn('not kept', e)); } u.set(p, a); }
-  say('ಮುಖ ಸರಿಪಡಿಸುವ AI ತೆರೆಯುತ್ತಿದೆ…', 0.32); return ort.InferenceSession.create(u, { executionProviders: ['wasm'], enableCpuMemArena: false, enableMemPattern: false });
+  say('ಮುಖ ಸರಿಪಡಿಸುವ AI ತೆರೆಯುತ್ತಿದೆ…', 0.32); return ort.InferenceSession.create(u, { executionProviders: ['wasm'], enableCpuMemArena: false, enableMemPattern: false, graphOptimizationLevel: 'disabled' /* measured: 150 MB less, as quick */ });
 }
 /** where the eyes, the nose and the corners of the mouth lie in the squares that the face maker learned from */
 const SPOTS = [192.98, 239.95, 318.9, 240.19, 256.63, 314.02, 201.26, 371.41, 313.09, 371.15];
@@ -132,6 +132,12 @@ function onto(p: number[]) { const mid = (l: number[], j: number) => l.reduce((s
 function even(d: Uint8ClampedArray, R: number) {
   const o = Uint8ClampedArray.from(d), half = ((2 * R + 1) ** 2) >> 1, at = (x: number, y: number, c: number) => (y * 512 + x) * 4 + c, x0 = 156, x1 = 358, y0 = 294, y1 = 423;
   for (let c = 0; c < 3; c++) for (let y = y0; y < y1; y++) { const h = new Uint16Array(256); for (let v = y - R; v <= y + R; v++) for (let u = x0 - R; u <= x0 + R; u++) h[o[at(u, v, c)]]++; for (let x = x0; x < x1; x++) { const m = Math.max(0, Math.min(1, (1.15 - Math.hypot((x - 257) / 88, (y - 358) / 56)) / 0.35)); if (m > 0) { let s = 0, v = 0; while ((s += h[v]) <= half) v++; d[at(x, y, c)] = o[at(x, y, c)] * (1 - m) + v * m; } for (let v = y - R; v <= y + R; v++) { h[o[at(x - R, v, c)]]--; h[o[at(x + R + 1, v, c)]]++; } } }
+}
+/** A face in deep shadow is lit a little, the darkest places most; a face with enough light stays as it is. */
+function light(c: OffscreenCanvas) {
+  const g = c.getContext('2d', { willReadFrequently: true }) as OffscreenCanvasRenderingContext2D, im = g.getImageData(0, 0, 512, 512), d = im.data, lum = (p: Uint8ClampedArray, i: number) => 0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2], skin: number[] = []; for (let y = 190; y < 400; y += 3) for (let x = 170; x < 342; x += 3) skin.push(lum(d, (y * 512 + x) * 4)); skin.sort((a, b) => a - b); const mid = skin[skin.length >> 1]; if (mid > 80) return;
+  const low = sheet(12), up = sheet(512); low.g.drawImage(c, 0, 0, 12, 12); up.g.drawImage(low.c, 0, 0, 512, 512); const l = up.g.getImageData(0, 0, 512, 512).data;
+  for (let q = 0; q < 262144; q++) { const a = Math.max(0, Math.min(1, (1 - Math.hypot((q % 512 - 256) / 190, (Math.floor(q / 512) - 290) / 215)) / 0.45)); if (a <= 0) continue; const k = 1 + (Math.max(1, Math.min(1.9, (115 / Math.max(20, lum(l, q * 4))) ** 0.75)) - 1) * a * a * (3 - 2 * a) * Math.min(1, (80 - mid) / 20), v = lum(d, q * 4), t = v * k / (1 + (k - 1) * (v / 255) ** 1.2) / Math.max(1, v); for (let j = 0; j < 3; j++) d[q * 4 + j] *= t; } g.putImageData(im, 0, 0);
 }
 /** Two plain eyes, drawn where the eyes are (e: x and y of both, and of the nose, in the square). The face maker turns them into real ones; from a blot it can only make a blot. */
 function sketch(c: OffscreenCanvas, e: number[]) {
@@ -151,7 +157,7 @@ async function whole(m: { pic: Blob; large: boolean; bad?: [number, number][] })
   const net = await restorer().catch((e) => { throw /net|memory|alloc/i.test(String(e?.message)) ? e : new Error(`memory ${e?.message}`); }), M = 512 * 512, x = new Float32Array(3 * M), laid: { c: OffscreenCanvas; t: ReturnType<typeof onto> }[] = [];
   for (const [i, f] of found.entries()) {
     const t = onto(f.slice(5)), cut = sheet(512), poor = Math.hypot(f[7] - f[5], f[8] - f[6]) / side < 0.11; cut.g.setTransform(t.a, t.b, -t.b, t.a, t.e, t.f); if (poor && side > 1280) { /* enlarged before: the lines made up then, such as swirls in the eyes, are left out */ const z = 512 / side, l = sheet(Math.round(s.c.width * z), Math.round(s.c.height * z)); l.g.drawImage(s.c, 0, 0, l.c.width, l.c.height); cut.g.drawImage(l.c, 0, 0, s.c.width, s.c.height); } else cut.g.drawImage(s.c, 0, 0); cut.g.setTransform(1, 0, 0, 1, 0, 0);
-    const was = sheet(16), now = sheet(16), mx = (f[5] + f[7]) / 2, my = (f[6] + f[8]) / 2, gap = Math.hypot(f[7] - f[5], f[8] - f[6]), e = [0, 2, 4].flatMap((j) => [t.a * f[5 + j] - t.b * f[6 + j] + t.e, t.b * f[5 + j] + t.a * f[6 + j] + t.f]);
+    light(cut.c); const was = sheet(16), now = sheet(16), mx = (f[5] + f[7]) / 2, my = (f[6] + f[8]) / 2, gap = Math.hypot(f[7] - f[5], f[8] - f[6]), e = [0, 2, 4].flatMap((j) => [t.a * f[5 + j] - t.b * f[6 + j] + t.e, t.b * f[5 + j] + t.a * f[6 + j] + t.f]);
     const anew = gap / side < 0.16 && !!m.bad?.some((q) => Math.hypot(q[0] - mx, q[1] - my) < gap * 0.6) && Math.abs((e[4] - (e[0] + e[2]) / 2) / (e[2] - e[0])) < 0.42, runs = poor || anew ? 2 : 1; if (anew) sketch(cut.c, e); was.g.drawImage(cut.c, 0, 0, 16, 16);
     const im = cut.g.getImageData(0, 0, 512, 512), d = im.data; for (let q = 3; q < d.length; q += 4) if (d[q] < 255) { const v = d[q] / 255; for (let c = 1; c < 4; c++) d[q - c] = d[q - c] * v + 128 * (1 - v); }
     for (let r = 0; r < runs; r++) {
