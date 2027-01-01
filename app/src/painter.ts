@@ -53,7 +53,7 @@ export async function paint(j: Job, say: Say, signal: AbortSignal): Promise<Blob
 export const FACE = 74375477, KEPT_FACE = 'zkmap-face-v1';
 export const faceKept = async () => { try { return await caches.has(KEPT_FACE) && (await (await caches.open(KEPT_FACE)).keys()).length === Math.ceil(FACE / PART); } catch { return false; } };
 /** eyes, nose and mouth of every face made whole; with `large` the picture also comes out larger and sharper. For a picture of any service. */
-export async function whole(pic: Blob, large: boolean, say: Say, signal: AbortSignal): Promise<Blob> { const o = (await ask({ t: 'whole', pic, large, base: new URL('.', document.baseURI).href, on: 'wasm' }, say, signal))!; if (small()) quit(); return o; }
+export async function whole(pic: Blob, large: boolean, say: Say, signal: AbortSignal, bad: [number, number][] = []): Promise<Blob> { const o = (await ask({ t: 'whole', pic, large, bad, base: new URL('.', document.baseURI).href, on: 'wasm' }, say, signal))!; if (small()) quit(); return o; }
 /** the picture larger and sharper; needs only one small file of this site, so it works for a picture of any service */
 export const LARGE = 1280;
 export async function clear(pic: Blob, say: Say, signal: AbortSignal): Promise<Blob> { const o = (await ask({ t: 'clear', pic, base: new URL('.', document.baseURI).href, on: 'wasm' }, say, signal))!; if (small()) quit(); return o; }
