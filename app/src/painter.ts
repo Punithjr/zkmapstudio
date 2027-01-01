@@ -23,7 +23,7 @@ async function room(): Promise<Hand> {
   } catch (e) { console.info('one core only', e); } end(); return plain();
 }
 type Say = (text: string, part: number) => void;
-const WHY: Record<string, string> = { net: 'AI ಕಡತ ಇಳಿಸಲಾಗಲಿಲ್ಲ. Internet ನೋಡಿ ಮತ್ತೆ ಒತ್ತಿ, ಇಳಿದಷ್ಟು ಉಳಿದಿದೆ.', full: 'Browser ನಲ್ಲಿ ಜಾಗ ಸಾಲಲಿಲ್ಲ. Disk ನಲ್ಲಿ ಜಾಗ ಮಾಡಿ ಮತ್ತೆ ಒತ್ತಿ.', missing: 'AI ಕಡತ ಪೂರ್ತಿ ಇಲ್ಲ. ಮತ್ತೆ ಇಳಿಸಿ.', large: 'ಈ ಚಿತ್ರ ಈಗಾಗಲೇ ದೊಡ್ಡದು, ಸ್ಪಷ್ಟವಾಗಿದೆ.', noface: 'ಈ ಚಿತ್ರದಲ್ಲಿ ಸರಿಪಡಿಸಬೇಕಾದ ಮುಖ ಸಿಗಲಿಲ್ಲ.', blank: 'ಈ computer ನಲ್ಲಿ ಚಿತ್ರ ಖಾಲಿ ಬಂತು. "Processor" ಆಯ್ಕೆಮಾಡಿ ಪ್ರಯತ್ನಿಸಿ.' };
+const WHY: Record<string, string> = { net: 'AI ಕಡತ ಇಳಿಸಲಾಗಲಿಲ್ಲ. Internet ನೋಡಿ ಮತ್ತೆ ಒತ್ತಿ, ಇಳಿದಷ್ಟು ಉಳಿದಿದೆ.', full: 'Browser ನಲ್ಲಿ ಜಾಗ ಸಾಲಲಿಲ್ಲ. Disk ನಲ್ಲಿ ಜಾಗ ಮಾಡಿ ಮತ್ತೆ ಒತ್ತಿ.', missing: 'AI ಕಡತ ಪೂರ್ತಿ ಇಲ್ಲ. ಮತ್ತೆ ಇಳಿಸಿ.', large: 'ಈ ಚಿತ್ರ ಈಗಾಗಲೇ ದೊಡ್ಡದು, ಸ್ಪಷ್ಟವಾಗಿದೆ.', noface: 'ಈ ಚಿತ್ರದಲ್ಲಿ ಸರಿಪಡಿಸಬೇಕಾದ ಮುಖ ಸಿಗಲಿಲ್ಲ.', scraps: 'ಈ ಸಾಧನದ graphics card ತಪ್ಪು ಚಿತ್ರ ಕೊಟ್ಟಿತು. "Processor" ಆಯ್ಕೆಮಾಡಿ ಪ್ರಯತ್ನಿಸಿ.', blank: 'ಈ computer ನಲ್ಲಿ ಚಿತ್ರ ಖಾಲಿ ಬಂತು. "Processor" ಆಯ್ಕೆಮಾಡಿ ಪ್ರಯತ್ನಿಸಿ.' };
 export const NOFACE = WHY.noface, BUSY = 'ಈಗ ಇನ್ನೊಂದು ಚಿತ್ರದ ಕೆಲಸ ನಡೆಯುತ್ತಿದೆ. ಅದು ಮುಗಿದ ಮೇಲೆ ಪ್ರಯತ್ನಿಸಿ.';
 let work = false;
 /** one piece of work at a time: there is one worker, and memory for one model */

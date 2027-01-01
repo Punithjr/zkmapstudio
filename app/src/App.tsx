@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { host, PAGES, showPart, startEngine, type Engine } from './studio';
 import { Icon } from './icons';
+import * as Phone from './phone';
 import Dashboard from './pages/Dashboard';
 import StoryAI from './pages/StoryAI';
 import Converter from './pages/Converter';
@@ -20,6 +21,7 @@ export default function App() {
   const alive = (k: boolean) => { setPet(k); try { localStorage.setItem('zkmap-anim-pet', k ? '1' : ''); } catch { /* only a wish */ } };
   const which = (k: boolean) => { alive(false); setFlat(k); try { localStorage.setItem('zkmap-anim', k ? '2d' : '3d'); } catch { /* only a wish */ } };
   useEffect(() => { const f = () => { setPet(false); setFlat(true); }, g = () => { setPet(false); setFlat(false); }; /* the steps of the 2D story lead to its 2D pages */ addEventListener('zkmap-2d', f); addEventListener('zkmap-3d', g); return () => { removeEventListener('zkmap-2d', f); removeEventListener('zkmap-3d', g); }; }, []);
+  const [fresh, setFresh] = useState(Phone.newer); useEffect(() => { const f = () => setFresh(true); addEventListener('zkmap-new', f); return () => removeEventListener('zkmap-new', f); }, []);
   const slot = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => { slot.current!.append(host); startEngine().then(setEngine, () => setFailed(true)); }, []);
   useEffect(() => { const f = () => { setPage(read()); setOpen(false); scrollTo(0, 0); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
@@ -31,6 +33,7 @@ export default function App() {
         <nav aria-label="ಮುಖ್ಯ ಮೆನು" className={open ? 'open' : ''}>{NAV.map(([k, t]) => <a key={k} href={`#${k}`} aria-current={page === k ? 'page' : undefined} onClick={() => setOpen(false)}><Icon n={k} />{t}</a>)}</nav>
       </header>
       <main>
+        {fresh && <div className="newer" role="status"><span>Studio ದ ಹೊಸ version ಬಂದಿದೆ.</span><button type="button" className="main" id="newer" onClick={Phone.renew}>ಈಗ ತೆರೆಯಿರಿ</button></div>}
         {failed && <p className="page err" role="alert">Studio engine ತೆರೆಯಲಿಲ್ಲ. Internet ನೋಡಿ, ಪುಟವನ್ನು refresh ಮಾಡಿ.</p>}
         {page === 'home' && <Dashboard engine={engine} />}
         {page === 'story' && <StoryAI engine={engine} />}

@@ -12,8 +12,15 @@ export async function install() { const a = ask; if (!a) return false; ask = nul
 /* ---------- without internet ---------- */
 export const able = 'serviceWorker' in navigator && 'caches' in window;
 const KEEP = 'zkmap-lib', LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-if (import.meta.env.PROD && able && (location.protocol === 'https:' || LOCAL)) addEventListener('load', () => { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch((e) => console.warn('offline copy:', e)); });
+if (import.meta.env.PROD && able && (location.protocol === 'https:' || LOCAL)) addEventListener('load', async () => {
+  const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) { newer = true; dispatchEvent(new Event('zkmap-new')); } });
+  try { const r = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }); let last = Date.now(); /* a phone keeps a page open for days: look again whenever it is shown */ document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last > 3e5) { last = Date.now(); r.update().catch(() => {}); } }); } catch (e) { console.warn('offline copy:', e); }
+});
 if (inside()) navigator.storage?.persist?.().catch(() => false);
+/** a newer studio has arrived while this page was open */
+export let newer = false;
+/** opens it; asks first when something is being made */
+export const renew = () => { if (!working() || confirm('ಈಗ ಒಂದು ಕೆಲಸ ನಡೆಯುತ್ತಿದೆ. ಹೊಸ version ತೆರೆದರೆ ಅದು ನಿಲ್ಲುತ್ತದೆ. ತೆರೆಯಲೇ?')) location.reload(); };
 type List = Record<string, [string, number]>;
 const at = (p: string, v: string) => new URL(`${p}?v=${v}`, document.baseURI).href;
 /** what is kept of all the big parts; the AI picture engine has its own download */
