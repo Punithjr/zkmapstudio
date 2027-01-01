@@ -3,23 +3,24 @@
 import { lit } from './look';
 import { GESTURES, gesture, isGesture } from './gesture';
 import { HANDS, carry, isJob, JOBS, work, type Rig } from './jobs';
+import { bend, faceMap, mapNow, PATCH, unpackBend, veilOf } from './facemap';
 import { inPair, PAIR, pairFace, pairPose, type Mate } from './pairs';
 import { coat, lines, Skin3, swept, trimmings, uniform } from './officer';
 import * as THREE from 'three';
 
-export interface Spec { /** a skin of another colour, as gods have it */ tint?: string;
+export interface Spec { /** the face of a photo, see photoface.ts: the bend of the head and the skin */ photo?: { w: string; skin?: string; tone?: string }; /** a skin of another colour, as gods have it */ tint?: string;
   id: string; name: string; sex: number; age: number; height: number; weight: number; muscle: number; race: [number, number, number]; face: Record<string, number>;
   skin: number; eyes: string; brows: number; lips: number; hair: string; hairColor: string; beard: string; outfit: string; cloth: Record<string, Paint>; extras: string[]; feet: string; /** a cartoon figure instead of a lifelike one */ toon?: boolean; /** a drawn figure in flat colours; never together with toon */ anime?: boolean; /** a cartoon with matte clay skin, combed hair, woven cloth, leather shoes and glassy eyes */ clay?: boolean /* only false turns it off */; /** grey hair beside the ears, 0..1 */ grey?: number; /** the lines of a grown face, 0..1 */ lines?: number;
 }
 export interface Paint { color: string; edge?: string; print?: string }
-interface Pack { meta: Record<string, any>; a: Record<string, any> }
+export interface Pack { meta: Record<string, any>; a: Record<string, any> }
 type V3 = THREE.Vector3;
 
 const HERE = () => new URL('lib/humans/', document.baseURI).href;
 const packs = new Map<string, Promise<Pack>>(), pics = new Map<string, Promise<ImageBitmap>>();
 const once = <T,>(m: Map<string, Promise<T>>, k: string, f: () => Promise<T>) => { let p = m.get(k); if (!p) { p = f(); p.catch(() => m.delete(k)); m.set(k, p); } return p; };
 async function get(file: string) { const r = await fetch(HERE() + file); if (!r.ok) throw new Error(file); return r; }
-const pack = (n: string) => once(packs, n, async () => {
+export const pack = (n: string) => once(packs, n, async () => {
   const r = await get(n + '.bin'), b = await new Response(r.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), hl = new DataView(b).getUint32(0, true), meta = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, hl))), a: Record<string, any> = {};
   const K: Record<string, any> = { f4: Float32Array, u2: Uint16Array, i2: Int16Array, u1: Uint8Array };
   for (const [k, [t, o, c]] of Object.entries(meta.arrays as Record<string, [string, number, number]>)) a[k] = new K[t](b, 4 + hl + o, c);
@@ -40,7 +41,7 @@ export function shapeOf(base: Pack, s: Spec): Float32Array {
   }
   const face: Record<string, number> = { ...s.face }, fem = s.sex * (s.age < 15 ? 0.4 : 1); for (const [k, x] of [['jaw', -0.5], ['chinWide', -0.45], ['noseWidth', -0.25], ['noseHump', -0.35], ['eyeSize', 0.35], ['lipFull', 0.25], ['faceLong', -0.2], ['eyeTilt', 0.2]] as [string, number][]) face[k] = (face[k] || 0) + x * fem; face.faceFat = (face.faceFat || 0) + s.weight * 0.55;
   for (const [k, x] of Object.entries(face)) if (x) add(`face/${k}${x < 0 ? '-' : '+'}`, Math.abs(x));
-  return v;
+  const map = s.photo && mapNow(), b = map && unpackBend(s.photo!.w); if (map && b) bend(v, map, b); return v;
 }
 const plains: Float32Array[] = [];
 const plain = (base: Pack, g: number) => (plains[g] ||= shapeOf(base, { sex: g, age: 24, height: 0, weight: 0, muscle: 0, race: [0.5, 0.15, 0.35], face: {} } as unknown as Spec));
@@ -82,6 +83,13 @@ function suitPic(im: ImageBitmap, suit: string, tie?: Paint) {
     if (own) { const white = smooth((l - 70) / 60), q = l / 43, k = q < 0.8 ? q : q > 1.2 ? 1.12 : 1 + (q - 1) * 0.6 - (q < 1 ? (1 - q) * (1 - q) * 2 : 0); /* its small stains stay faint */ for (let j = 0; j < 3; j++) d[i + j] = Math.min(255, S[j] * k) * (1 - white) + d[i + j] * white; } }
   g.putImageData(m, 0, 0); return c;
 }
+/** the skin of the photo over the painted one, in the tone of the person, so that the slider of the skin colour still works */
+async function worn2(x: CanvasRenderingContext2D, N: number, s: Spec, want: number[]) {
+  const im = new Image(); im.src = s.photo!.skin!; try { await im.decode(); } catch { return; } const base = await pack('base'), map = await faceMap(), veil = veilOf(base, map, plain(base, 0)), P = Math.sqrt(veil.length), [u0, v0, du, dv] = PATCH, X = Math.round(u0 * N), Y = Math.round(v0 * N), W = Math.round(du * N), H = Math.round(dv * N), c = canvas(W, H), g = c.getContext('2d', { willReadFrequently: true })!; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, W, H);
+  const a = g.getImageData(0, 0, W, H).data, D = x.getImageData(X, Y, W, H), d = D.data, mid = [1, 3, 5].map((k) => Math.max(0.01, lin(parseInt((s.photo!.tone || '#c8946c').slice(k, k + 2), 16)))), L = (c: number[]) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2], even = Math.max(0.3, Math.min(3, L(want) / L(mid))), gain = want.map((w, k) => Math.max(0.3, Math.min(3, w / mid[k]))), red = Math.max(0.1, 1 - mid[2] / mid[0]), out = Uint8ClampedArray.from({ length: 4096 }, (_, i) => { const l = i / 4095; return 255 * (l <= 0.0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - 0.055); }), into = Float32Array.from({ length: 256 }, (_, i) => lin(i));
+  for (let y = 0; y < H; y++) for (let u = 0; u < W; u++) { const fx = Math.max(0, Math.min(P - 1.001, (u + 0.5) / W * P - 0.5)), fy = Math.max(0, Math.min(P - 1.001, (y + 0.5) / H * P - 0.5)), A = Math.floor(fx), B = Math.floor(fy), p = fx - A, q = fy - B, w = (veil[B * P + A] * (1 - p) + veil[B * P + A + 1] * p) * (1 - q) + (veil[(B + 1) * P + A] * (1 - p) + veil[(B + 1) * P + A + 1] * p) * q; if (w < 0.004) continue; const i = (y * W + u) * 4; const R = into[a[i]], m = smooth(Math.max(0, 1 - into[a[i + 2]] / Math.max(0.004, R)) / red * 1.15); /* grey hair stays grey, skin takes the tone */ for (let k = 0; k < 3; k++) d[i + k] += (out[Math.min(4095, Math.round(into[a[i + k]] * (even + (gain[k] - even) * m) * 4095))] - d[i + k]) * w; }
+  x.putImageData(D, X, Y);
+}
 async function skinPic(s: Spec, mark?: (x: CanvasRenderingContext2D, N: number) => void) {
   const g = s.sex > 0.5 ? 'female' : 'male', a = s.age < 38 ? 'young' : s.age < 58 ? 'middle' : 'old', N = 2048, [light, dark, mask, lips] = await Promise.all([pic(`skin-light-${a}-${g}`), pic(`skin-dark-${a}-${g}`), pic('mask'), pic('lips')]), worn = s.lines && a !== 'old' ? await Promise.all([pic(`skin-light-old-${g}`), pic(`skin-dark-old-${g}`)]) : null;
   const c = canvas(N), x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(light, 0, 0, N, N); x.globalAlpha = Math.max(0, Math.min(1, (s.skin - 0.35) * 1.1)); x.drawImage(dark, 0, 0, N, N); if (worn) { const k = Math.min(1, s.lines!), q = x.globalAlpha; x.globalAlpha = k; x.drawImage(worn[0], 0, 0, N, N); x.globalAlpha = q * k; x.drawImage(worn[1], 0, 0, N, N); } /* photographed older skin */ x.globalAlpha = 1;
@@ -95,7 +103,7 @@ async function skinPic(s: Spec, mark?: (x: CanvasRenderingContext2D, N: number) 
   const kid = s.age < 15, tb = kid ? 0 : s.beard === 'none' ? (g === 'male' ? 0.1 : 0) : s.beard === 'stubble' ? 0.34 : 0.72, bb = kid ? 0 : s.beard.startsWith('beard') ? 0.72 : s.beard === 'stubble' ? 0.3 : g === 'male' ? 0.07 : 0, sb = s.hair === 'none' ? 0.08 : 0.8, lipC = [150, 32, 44], ls = s.lips * 0.55;
   const hs = hc.map((q) => 255 * (q <= 0.0031308 ? q * 12.92 : 1.055 * q ** (1 / 2.4) - 0.055));
   for (let i = 0; i < p.length; i += 4) { const h = Math.max(mk[i] / 255 * tb, mk[i + 1] / 255 * bb, mk[i + 2] / 255 * sb), l = lk[i] / 255 * ls; for (let k = 0; k < 3; k++) { let q = lut[k][p[i + k]]; q += (lipC[k] * (0.55 + q / 510) - q) * l; p[i + k] = q + (hs[k] * 0.8 - q) * h; } }
-  x.putImageData(d, 0, 0); mark?.(x, N); return c;
+  x.putImageData(d, 0, 0); if (s.photo?.skin) await worn2(x, N, s, want); mark?.(x, N); return c;
 }
 async function tinted(n: string, color: string, gain = 1) { // light and shade from the picture, colour from the person
   const im = await pic(n), c = canvas(im.width, im.height), x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, c.width, c.height), p = d.data, k = new THREE.Color(color).convertLinearToSRGB(), o = [k.r, k.g, k.b];
@@ -172,10 +180,10 @@ export class Human {
 
   /** builds everything again for the spec; a later call wins over an earlier one */
   async build(spec: Spec): Promise<boolean> {
-    const me = ++this.n, base = await pack('base'), o = OUTFITS[spec.outfit] || OUTFITS.panche, wear = [...o.wear], worn = [...wear];
+    const me = ++this.n, base = await pack('base').then(async (b) => { if (spec.photo) await faceMap(); return b; }), o = OUTFITS[spec.outfit] || OUTFITS.panche, wear = [...o.wear], worn = [...wear];
     if (spec.feet === 'sandals') worn.push('sandals'); if (spec.feet === 'shoes') worn.push('shoes');
-    const kid = spec.age < 15, head = ['eyes', 'teeth', 'tongue', 'lashes', 'brows' + spec.brows]; const comb = spec.hair === 'swept', army = spec.outfit === 'officer', old1 = spec.lines || 0; if (spec.hair !== 'none') head.push(...(comb ? ['hair-short04'] : STYLE[spec.hair] || ['hair-' + spec.hair])); if (!kid && /^(tache|beard)/.test(spec.beard)) head.push(spec.beard); head.push(...spec.extras.filter((e) => EXTRAS[e] && !/^(flowers|cape|jetpack)$/.test(e)));
-    const names = [...worn, ...head], ps = await Promise.all(names.map(pack)), v = shapeOf(base, spec), sk = JSON.stringify([spec.sex > 0.5, spec.age < 38 ? 0 : spec.age < 58 ? 1 : 2, kid, spec.skin, spec.hairColor, spec.beard, spec.hair === 'none', spec.lips, old1 && [old1, spec.age, spec.sex, spec.weight, spec.height, spec.muscle, spec.race, spec.face]]);
+    const kid = spec.age < 15, head = ['eyes', 'teeth', 'tongue', 'lashes', ...(spec.photo?.skin ? [] /* the photo has its own */ : ['brows' + spec.brows])]; const comb = spec.hair === 'swept', army = spec.outfit === 'officer', old1 = spec.lines || 0; if (spec.hair !== 'none') head.push(...(comb ? ['hair-short04'] : STYLE[spec.hair] || ['hair-' + spec.hair])); if (!kid && /^(tache|beard)/.test(spec.beard)) head.push(spec.beard); head.push(...spec.extras.filter((e) => EXTRAS[e] && !/^(flowers|cape|jetpack)$/.test(e)));
+    const names = [...worn, ...head], ps = await Promise.all(names.map(pack)), v = shapeOf(base, spec), sk = JSON.stringify([spec.sex > 0.5, spec.age < 38 ? 0 : spec.age < 58 ? 1 : 2, kid, spec.skin, spec.hairColor, spec.beard, spec.hair === 'none', spec.lips, spec.photo?.skin, old1 && [old1, spec.age, spec.sex, spec.weight, spec.height, spec.muscle, spec.race, spec.face]]);
     const skin = this.skin?.k === sk ? this.skin : { k: sk, t: texture(await skinPic(spec, old1 ? (x, N) => { const T = hang(ps[names.indexOf('teeth')], v), eb = base.meta.bones.length, [ea, ec] = base.meta.joints[eb], e = new THREE.Vector3(); for (let i = ea; i < ea + ec; i++) e.add(new THREE.Vector3(v[base.a.jv[i] * 3], v[base.a.jv[i] * 3 + 1], v[base.a.jv[i] * 3 + 2])); let my = 0; for (let i = 1; i < T.length; i += 3) my += T[i]; lines(x, N, v, base.a.tri, base.a.src, Float32Array.from(base.a.uv as Uint16Array, (q) => q / 65535), e.divideScalar(ec * 10).setX(Math.abs(e.x)), my / (T.length / 3) / 10, old1); } : undefined)) }, mats = await Promise.all(names.map((k) => this.paint(k, spec))), hairMat = comb ? (await this.paint('hair-swept', spec))[0] : null!; if (me !== this.n) return false;
     // bones, all unturned at rest
     const J = base.a.jv as Uint16Array, js = base.meta.joints as [number, number][], bn = [...(base.meta.bones as [string, number][])], hi = bn.findIndex((b) => b[0] === 'head'); bn.push(['eye_l', hi], ['eye_r', hi]);

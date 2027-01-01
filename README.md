@@ -19,7 +19,7 @@ New → Static Site → ಈ repo ಆಯ್ಕೆಮಾಡಿ. Build Command ಖ�
 ## Licences
 - `lib/espeak-ng.js`, `lib/voice-data.js`: eSpeak NG, GPL-3.0 (`lib/espeak-ng-COPYING.txt`). Source: https://github.com/espeak-ng/espeak-ng, build: npm `@echogarden/espeak-ng-emscripten` 0.3.5, ಕನ್ನಡ ಮತ್ತು English data ಮಾತ್ರ ಉಳಿಸಲಾಗಿದೆ.
 - `lib/mp4-muxer.js`: MIT (`lib/mp4-muxer-LICENSE.txt`)
-- `lib/mediapipe/`: MediaPipe Tasks Vision and the pose landmarker model, Apache-2.0 (`lib/mediapipe/LICENSE.txt`, `NOTICE.txt`)
+- `lib/mediapipe/`: MediaPipe Tasks Vision, the pose landmarker model and the face landmarker model (`face.task`), Apache-2.0 (`lib/mediapipe/LICENSE.txt`, `NOTICE.txt`)
 
 ## 3D / realistic look (`js/look.js`)
 ಪ್ರತಿ ಪಾತ್ರ ಮತ್ತು ಸಾಲಿಗೆ AI ಚಿತ್ರದ prompt ಬರೆಯುತ್ತದೆ. ಹಾಕಿದ ಚಿತ್ರಗಳು camera ಚಲನೆಯೊಂದಿಗೆ video ಆಗುತ್ತವೆ. ಚಿತ್ರಗಳು browser ನ IndexedDB ನಲ್ಲಿ ಉಳಿಯುತ್ತವೆ.
@@ -200,6 +200,8 @@ The user makes own movements for people and animals on a timeline: ready movemen
 - Hands of cartoon people go beside or in front of the big head, never into it.
 - `movestage.ts`: the stage with joints to pull, frames for the MP4, Blender file (GLB) with the movement inside.
 - `capture.ts`: movement from the user's own video (MediaPipe, on the device, first 60 seconds, one person, no fingers or face) or from a BVH file.
+- `photoface.ts`, `facemap.ts`: a 3D face from the user's own photo. The 478 points of the MediaPipe face landmarker are fitted to the face sliders (with pose and expression), what is left becomes a smooth bend, and the skin is taken from the photo. All on the device; only the measures and the small skin picture are saved with the person. `lib/humans/face-map.json` ties the 478 points to the MakeHuman mesh.
+- `eyes.ts`: makes the two eyes of an AI picture match, by laying the better eye mirrored over the other. Faces from the side or looking sideways stay as they are.
 
 ## 3D videos (`app/src/make3d.ts`, `app/src/pages/Generate3D.tsx`, `app/src/pages/Export3D.tsx`)
 

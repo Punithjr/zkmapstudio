@@ -20,7 +20,7 @@ const get = (k: string) => { try { return localStorage.getItem(`zkmap-img-${k}`)
 export const setting = get, setSetting = put, ready = (s: Service) => (s === 'self' || s === 'horde' ? true : s === 'pollen' ? !!get('pollen') : !!get('url'));
 
 export interface Shot { id: string; words: string; look: string; service: Service; model: string; seed: number; w: number; h: number; at: number }
-export interface Ask { words: string; look: string; shape: string; seed: number; service: Service; model: string; faces?: boolean }
+export interface Ask { words: string; look: string; shape: string; seed: number; service: Service; model: string; faces?: boolean; eyes?: boolean }
 type Say = (text: string) => void;
 const KEEP = 'zkmap-images-v1';
 export const shots = (): Shot[] => { try { const l = JSON.parse(localStorage.getItem(KEEP) || '[]'); return Array.isArray(l) ? l.filter((x) => x?.id && typeof x.words === 'string') : []; } catch { return []; } };
@@ -91,8 +91,10 @@ const arms = (w: string) => /\b(arms?|hands?|hold|carry|fight|pray|danc|cook|wor
 async function self(a: Ask, say: Say, signal: AbortSignal, pic?: Blob): Promise<Made> {
   const phone = P.small(), style = styleOf(a.look), t0 = Date.now(), gpu = !a.model.startsWith('cpu') && (a.model === 'gpu' ? await P.card() : await P.usable()), crowd = folk(a.words), people = crowd.length > 0, text = people ? arms(a.words.trim()) : a.words.trim();
   let card = gpu; const job = (gpu: boolean) => P.paint({ text: `${style.slice(0, 2).join(',')}. ${/Indian character/.test(text) ? 'medium shot of ' : ''}${brief(text)}. ${people ? 'fully clothed. ' : ''}${style.slice(2).join(',')}`, pic, face: phone ? '' : pic || (people && a.faces !== false) ? portrait(a, crowd.length === 1 ? brief(crowd[0]).split(/\s+/).slice(0, 30).join(' ') : 'an Indian person') : '', seed: a.seed, gpu, quick: !gpu && a.model !== 'cpu-fine' }, (t) => say(`${gpu ? 'GPU' : 'Processor'}: ${t} (${mins(Math.round((Date.now() - t0) / 1000))})`), signal);
-  const blob = await job(gpu).catch((e) => { if (!gpu || (e as Error).name === 'AbortError' || signal.aborted || [P.NOFACE, P.BUSY].includes(e.message)) throw e; console.info('the graphics card failed, now the processor', e); say('GPU ಯಲ್ಲಿ ಆಗಲಿಲ್ಲ. Processor ನಲ್ಲಿ ಮಾಡುತ್ತಿದೆ…'); card = false; return job(false); }), b = await createImageBitmap(blob), size = { w: b.width, h: b.height }; b.close();
-  return { blob, ...size, model: `${phone ? 'SDXS' : 'SD-Turbo'}, ${card ? 'GPU' : 'processor'}` };
+  let blob = await job(gpu).catch((e) => { if (!gpu || (e as Error).name === 'AbortError' || signal.aborted || [P.NOFACE, P.BUSY].includes(e.message)) throw e; console.info('the graphics card failed, now the processor', e); say('GPU ಯಲ್ಲಿ ಆಗಲಿಲ್ಲ. Processor ನಲ್ಲಿ ಮಾಡುತ್ತಿದೆ…'); card = false; return job(false); }), eyes = '';
+  if (pic || (people && a.eyes !== false)) { say('ಕಣ್ಣುಗಳನ್ನು ಪರಿಶೀಲಿಸುತ್ತಿದೆ…'); try { const r = await (await import('./eyes')).mendEyes(blob); if (r.done) { blob = r.blob; eyes = ', ಕಣ್ಣು ಸರಿಪಡಿಸಿದೆ'; } } catch (e) { console.warn('the eyes stay as they were', e); } } /* a picture is never lost for this */
+  const b = await createImageBitmap(blob), size = { w: b.width, h: b.height }; b.close();
+  return { blob, ...size, model: `${phone ? 'SDXS' : 'SD-Turbo'}, ${card ? 'GPU' : 'processor'}${eyes}` };
 }
 /** the faces of a picture made here before, drawn again in detail */
 export const mend = (s: Shot, pic: Blob, model: string, say: Say, signal: AbortSignal) => self({ words: s.words, look: s.look, shape: '1:1', seed: Math.floor(Math.random() * 1e6), service: 'self', model }, say, signal, pic);
