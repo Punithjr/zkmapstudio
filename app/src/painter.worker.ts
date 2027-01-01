@@ -104,4 +104,16 @@ async function paintSmall(m: { text: string; seed: number }) {
 }
 /** the faces of a picture that is already there */
 async function fix(m: { pic: Blob; face: string; seed: number; quick: boolean }) { const b = await createImageBitmap(m.pic), s = sheet(b.width, b.height); s.g.drawImage(b, 0, 0); b.close(); say('ಮುಖ ಹುಡುಕುತ್ತಿದೆ…', 0.02); const f = await poor(s.c); if (!f.length) throw new Error('noface'); return done(await mend(s.c, f, (await understand([m.face]))[0], m.seed, m.quick)); }
-onmessage = async (e: MessageEvent) => { const m = e.data; try { if (m.t === 'get') { home = `${m.base}lib/paint/`; await download(m.small); postMessage({ t: 'ok' }); } else { await ready(m.base, m.on); postMessage({ t: 'ok', blob: m.small ? await paintSmall(m) : m.t === 'fix' ? await fix(m) : await paint(m) }); } } catch (x) { console.error(x); postMessage({ t: 'bad', why: String((x as Error)?.message || x) }); } };
+/** The same picture with four times as many pixels along each side (twice for a large one), by Real-ESRGAN: edges, hair and cloth become sharp. It goes square by square; the squares overlap, so no seam is seen. */
+async function clear(m: { pic: Blob }) {
+  const b = await createImageBitmap(m.pic), W = b.width, H = b.height, s = sheet(W, H); s.g.drawImage(b, 0, 0); b.close(); if (Math.max(W, H) > 1280) throw new Error('large'); const k = Math.max(W, H) > 640 ? 2 : 4, src = s.g.getImageData(0, 0, W, H).data, out = new OffscreenCanvas(W * k, H * k), g = out.getContext('2d')!;
+  say('ಸ್ಪಷ್ಟ ಮಾಡುವ AI ತೆರೆಯುತ್ತಿದೆ…', 0.02); let net: Sess; try { const r = await fetch(`${home}realesr-clear.onnx`); if (!r.ok) throw new Error(String(r.status)); net = await ort.InferenceSession.create(new Uint8Array(await r.arrayBuffer()), { executionProviders: ['wasm'] }); } catch (e) { console.error(e); throw new Error('net'); }
+  const S = 208, E = 16, C = S - 2 * E, nx = Math.ceil(W / C), ny = Math.ceil(H / C), x = new Float32Array(3 * S * S), at = (v: number, n: number) => (v < 0 ? 0 : v >= n ? n - 1 : v), q = 4 / k;
+  for (let ty = 0, n = 0; ty < ny; ty++) for (let tx = 0; tx < nx; tx++, n++) {
+    say(`ಸ್ಪಷ್ಟ ಮಾಡುತ್ತಿದೆ: ${n + 1} / ${nx * ny}`, 0.05 + 0.93 * n / (nx * ny)); const x0 = tx * C - E, y0 = ty * C - E; for (let j = 0, i = 0; j < S; j++) for (let u = 0; u < S; u++, i++) { const p = (at(y0 + j, H) * W + at(x0 + u, W)) * 4; for (let c = 0; c < 3; c++) x[c * S * S + i] = src[p + c] / 255; }
+    const o = (await net.run({ input: T('float32', x, [1, 3, S, S]) })).output, d = o.data, F = S * 4, w = Math.min(C, W - tx * C) * k, h = Math.min(C, H - ty * C) * k, px = new Uint8ClampedArray(w * h * 4);
+    for (let j = 0; j < h; j++) for (let u = 0; u < w; u++) { const i = (j * w + u) * 4, a = E * 4 + u * q, e = E * 4 + j * q; for (let c = 0; c < 3; c++) { let v = 0; for (let r = 0; r < q; r++) for (let z = 0; z < q; z++) v += d[c * F * F + (e + r) * F + a + z]; px[i + c] = v / q / q * 255; } px[i + 3] = 255; } o.dispose?.(); g.putImageData(new ImageData(px, w, h), tx * C * k, ty * C * k);
+  }
+  await net.release(); return done(out);
+}
+onmessage = async (e: MessageEvent) => { const m = e.data; try { if (m.t === 'get') { home = `${m.base}lib/paint/`; await download(m.small); postMessage({ t: 'ok' }); } else { await ready(m.base, m.on); postMessage({ t: 'ok', blob: m.t === 'clear' ? await clear(m) : m.small ? await paintSmall(m) : m.t === 'fix' ? await fix(m) : await paint(m) }); } } catch (x) { console.error(x); postMessage({ t: 'bad', why: String((x as Error)?.message || x) }); } };

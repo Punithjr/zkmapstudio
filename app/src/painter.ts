@@ -23,7 +23,7 @@ async function room(): Promise<Hand> {
   } catch (e) { console.info('one core only', e); } end(); return plain();
 }
 type Say = (text: string, part: number) => void;
-const WHY: Record<string, string> = { net: 'AI ಕಡತ ಇಳಿಸಲಾಗಲಿಲ್ಲ. Internet ನೋಡಿ ಮತ್ತೆ ಒತ್ತಿ, ಇಳಿದಷ್ಟು ಉಳಿದಿದೆ.', full: 'Browser ನಲ್ಲಿ ಜಾಗ ಸಾಲಲಿಲ್ಲ. Disk ನಲ್ಲಿ ಜಾಗ ಮಾಡಿ ಮತ್ತೆ ಒತ್ತಿ.', missing: 'AI ಕಡತ ಪೂರ್ತಿ ಇಲ್ಲ. ಮತ್ತೆ ಇಳಿಸಿ.', noface: 'ಈ ಚಿತ್ರದಲ್ಲಿ ಸರಿಪಡಿಸಬೇಕಾದ ಮುಖ ಸಿಗಲಿಲ್ಲ.', blank: 'ಈ computer ನಲ್ಲಿ ಚಿತ್ರ ಖಾಲಿ ಬಂತು. "Processor" ಆಯ್ಕೆಮಾಡಿ ಪ್ರಯತ್ನಿಸಿ.' };
+const WHY: Record<string, string> = { net: 'AI ಕಡತ ಇಳಿಸಲಾಗಲಿಲ್ಲ. Internet ನೋಡಿ ಮತ್ತೆ ಒತ್ತಿ, ಇಳಿದಷ್ಟು ಉಳಿದಿದೆ.', full: 'Browser ನಲ್ಲಿ ಜಾಗ ಸಾಲಲಿಲ್ಲ. Disk ನಲ್ಲಿ ಜಾಗ ಮಾಡಿ ಮತ್ತೆ ಒತ್ತಿ.', missing: 'AI ಕಡತ ಪೂರ್ತಿ ಇಲ್ಲ. ಮತ್ತೆ ಇಳಿಸಿ.', large: 'ಈ ಚಿತ್ರ ಈಗಾಗಲೇ ದೊಡ್ಡದು, ಸ್ಪಷ್ಟವಾಗಿದೆ.', noface: 'ಈ ಚಿತ್ರದಲ್ಲಿ ಸರಿಪಡಿಸಬೇಕಾದ ಮುಖ ಸಿಗಲಿಲ್ಲ.', blank: 'ಈ computer ನಲ್ಲಿ ಚಿತ್ರ ಖಾಲಿ ಬಂತು. "Processor" ಆಯ್ಕೆಮಾಡಿ ಪ್ರಯತ್ನಿಸಿ.' };
 export const NOFACE = WHY.noface, BUSY = 'ಈಗ ಇನ್ನೊಂದು ಚಿತ್ರದ ಕೆಲಸ ನಡೆಯುತ್ತಿದೆ. ಅದು ಮುಗಿದ ಮೇಲೆ ಪ್ರಯತ್ನಿಸಿ.';
 let work = false;
 /** one piece of work at a time: there is one worker, and memory for one model */
@@ -49,3 +49,6 @@ if (typeof window !== 'undefined') addEventListener('pagehide', () => { if (note
 export interface Job { text?: string; pic?: Blob; face: string; seed: number; gpu: boolean; quick: boolean }
 /** a new picture from `text`, or the faces of `pic` drawn again; `face` says what the faces are like, empty leaves them alone */
 export async function paint(j: Job, say: Say, signal: AbortSignal): Promise<Blob> { if (!await kept()) throw new Error('ಮೊದಲು "AI ಕಡತ ಇಳಿಸಿ" ಒತ್ತಿ. ಒಮ್ಮೆ ಮಾತ್ರ ಸಾಕು.'); if (j.gpu) note('busy'); let done = false; try { const o = (await ask({ t: j.pic ? 'fix' : 'paint', ...j, base: new URL('.', document.baseURI).href, small: small(), on: j.gpu ? 'webgpu' : 'wasm' }, say, signal))!; if (small()) quit(); /* a telephone needs the memory back */ done = true; return o; } catch (e) { if ((e as Error).name === 'AbortError' || [WHY.noface, WHY.missing, BUSY].includes((e as Error).message)) done = true; throw e; } finally { if (j.gpu) note(done ? '' : 'failed'); } }
+/** the picture larger and sharper; needs only one small file of this site, so it works for a picture of any service */
+export const LARGE = 1280;
+export async function clear(pic: Blob, say: Say, signal: AbortSignal): Promise<Blob> { const o = (await ask({ t: 'clear', pic, base: new URL('.', document.baseURI).href, on: 'wasm' }, say, signal))!; if (small()) quit(); return o; }
