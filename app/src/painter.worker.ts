@@ -68,6 +68,11 @@ async function show(x: Float32Array, quick: boolean) {
   for (let i = 0; i < M; i++) { for (let c = 0; c < 3; c++) { const v = d[c * M + i] / 2 + 0.5; if (v < low) low = v; if (v > high) high = v; px[i * 4 + c] = v * 255; } px[i * 4 + 3] = 255; } im.dispose?.(); if (!(high - low > 0.05)) throw new Error('blank');
   const s = sheet(512); s.g.putImageData(new ImageData(px, 512, 512), 0, 0); return s.c;
 }
+/** Some graphics cards, mostly in telephones, count wrongly and give stripes and scraps without an error. In a real picture the places next to each other are alike (measured: 0.5 to 1 for pictures, -0.05 for such scraps). */
+function scraps(c: OffscreenCanvas) {
+  const s = sheet(256); s.g.drawImage(c, 0, 0, 256, 256); const p = s.g.getImageData(0, 0, 256, 256).data, v = new Float64Array(4096); for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { const i = (y * 256 + x) * 4; v[(y >> 2) * 64 + (x >> 2)] += (0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2]) / 16; }
+  const mid = v.reduce((a, b) => a + b) / 4096; let all = 1e-6, h = 0, d = 0; for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { const a = v[y * 64 + x] - mid; all += a * a; if (x < 63) h += a * (v[y * 64 + x + 1] - mid); if (y < 63) d += a * (v[y * 64 + x + 64] - mid); } return Math.min(h, d) / all < 0.3;
+}
 /** faces in a picture, by YuNet: [how sure, x, y, wide, high, then x and y of both eyes, the nose and the corners of the mouth] in pixels, the largest first */
 async function faces(c: OffscreenCanvas): Promise<number[][]> {
   finder ||= await ort.InferenceSession.create(`${home}yunet-face.onnx`, { executionProviders: ['wasm'] }) as Sess; const k = 640 / Math.max(c.width, c.height), { g } = sheet(640); g.drawImage(c, 0, 0, c.width * k, c.height * k); const p = g.getImageData(0, 0, 640, 640).data, a = new Float32Array(3 * 409600); for (let i = 0; i < 409600; i++) for (let j = 0; j < 3; j++) a[j * 409600 + i] = p[i * 4 + 2 - j];
@@ -93,14 +98,14 @@ const done = (c: OffscreenCanvas) => c.convertToBlob({ type: 'image/webp', quali
 const poor = async (c: OffscreenCanvas) => (await faces(c)).filter((f) => Math.max(f[3], f[4]) < 0.42 * Math.min(c.width, c.height)).slice(0, 4);
 async function paint(m: { text: string; face: string; seed: number; quick: boolean }) {
   const h = await understand(m.face ? [m.text, m.face] : [m.text]), rnd = noise(m.seed), x = new Float32Array(N), first = Math.sqrt(SIGMA[TIMES[0]] ** 2 + 1); for (let i = 0; i < N; i++) x[i] = rnd() * first;
-  await draw(x, h[0], TIMES, rnd, (k) => say(`ಚಿತ್ರ ಬಿಡಿಸುತ್ತಿದೆ: ಹಂತ ${k + 1} / ${TIMES.length}`, 0.2 + k * 0.13)); say('ಬಣ್ಣ ತುಂಬುತ್ತಿದೆ…', 0.58); const c = await show(x, m.quick); if (!m.face) return done(c); say('ಮುಖ ಹುಡುಕುತ್ತಿದೆ…', 0.6); const f = await poor(c); return done(f.length ? await mend(c, f, h[1], m.seed, m.quick) : c);
+  await draw(x, h[0], TIMES, rnd, (k) => say(`ಚಿತ್ರ ಬಿಡಿಸುತ್ತಿದೆ: ಹಂತ ${k + 1} / ${TIMES.length}`, 0.2 + k * 0.13)); say('ಬಣ್ಣ ತುಂಬುತ್ತಿದೆ…', 0.58); const c = await show(x, m.quick); if (on === 'webgpu' && scraps(c)) throw new Error('scraps'); if (!m.face) return done(c); say('ಮುಖ ಹುಡುಕುತ್ತಿದೆ…', 0.6); const f = await poor(c); return done(f.length ? await mend(c, f, h[1], m.seed, m.quick) : c);
 }
 /** the small model draws in one step. Its faces cannot be drawn again: it knows only pure noise as a start. */
 async function paintSmall(m: { text: string; seed: number }) {
   say('ಪದಗಳನ್ನು ಓದುತ್ತಿದೆ…', 0.05); const t = await openSmall('words'), l = (await t.run({ input_ids: T('int64', BigInt64Array.from(words!.ids(m.text, END), BigInt), [1, 77]) })).last_hidden_state, h = Float32Array.from(l.data); l.dispose?.(); await t.release();
   say('AI ಕಡತ ತೆರೆಯುತ್ತಿದೆ…', 0.25); const d = await openSmall('draw', on), s = SIGMA[999], rnd = noise(m.seed), x = new Float32Array(N); for (let i = 0; i < N; i++) x[i] = rnd() * s;
   say('ಚಿತ್ರ ಬಿಡಿಸುತ್ತಿದೆ…', 0.45); const o = (await d.run({ sample: T('float32', x.map((v) => v / Math.sqrt(s * s + 1)), [1, 4, 64, 64]), timestep: T('float32', Float32Array.of(999), [1]), encoder_hidden_states: T('float32', h, [1, 77, 768]) })).out_sample; for (let i = 0; i < N; i++) x[i] -= s * o.data[i]; o.dispose?.(); await d.release();
-  say('ಬಣ್ಣ ತುಂಬುತ್ತಿದೆ…', 0.92); return done(await show(x, true));
+  say('ಬಣ್ಣ ತುಂಬುತ್ತಿದೆ…', 0.92); const c = await show(x, true); if (on === 'webgpu' && scraps(c)) throw new Error('scraps'); return done(c);
 }
 /** the faces of a picture that is already there */
 async function fix(m: { pic: Blob; face: string; seed: number; quick: boolean }) { const b = await createImageBitmap(m.pic), s = sheet(b.width, b.height); s.g.drawImage(b, 0, 0); b.close(); say('ಮುಖ ಹುಡುಕುತ್ತಿದೆ…', 0.02); const f = await poor(s.c); if (!f.length) throw new Error('noface'); return done(await mend(s.c, f, (await understand([m.face]))[0], m.seed, m.quick)); }
