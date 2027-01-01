@@ -29,13 +29,13 @@ function warp(from: Point[], to: Point[]) { // thin plate spline, from -> to
 }
 const ease = (x: number) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 
-/** mends one face; says what was done */
-export function mendFace(c: HTMLCanvasElement, F: Found): 'done' | 'fine' | 'side' | 'small' {
-  const p = F.p, L = eyeOf(p, 0), R = eyeOf(p, 1); if (Math.min(L.w, R.w) < 9) return 'small'; if (Math.abs(F.yaw) > 0.42 || Math.min(L.w, R.w) / Math.max(L.w, R.w) < 0.68 || Math.min(F.look.eyeBlinkLeft || 0, F.look.eyeBlinkRight || 0) > 0.6) return 'side';
-  const g = c.getContext('2d', { willReadFrequently: true })!, d = g.getImageData(0, 0, c.width, c.height), W = d.width, H = d.height, D = d.data, O = new Uint8ClampedArray(D), gl = good(d, L), gr = good(d, R), [A, B] = gl >= gr ? [L, R] : [R, L];
+/** mends one face; says what was done. "asked": the person wants it, so a half turned face is mended too, from the eye nearer to the viewer */
+export function mendFace(c: HTMLCanvasElement, F: Found, asked = false): 'done' | 'fine' | 'side' | 'small' {
+  const p = F.p, L = eyeOf(p, 0), R = eyeOf(p, 1); if (Math.min(L.w, R.w) < 9) return 'small'; const part = Math.min(L.w, R.w) / Math.max(L.w, R.w), turned = Math.abs(F.yaw) > 0.42 || part < 0.68; if ((turned && !asked) || Math.abs(F.yaw) > 0.62 || part < 0.5 || Math.min(F.look.eyeBlinkLeft || 0, F.look.eyeBlinkRight || 0) > 0.6) return 'side';
+  const g = c.getContext('2d', { willReadFrequently: true })!, d = g.getImageData(0, 0, c.width, c.height), W = d.width, H = d.height, D = d.data, O = new Uint8ClampedArray(D), gl = good(d, L), gr = good(d, R), [A, B] = (turned ? L.w > R.w : gl >= gr) ? [L, R] : [R, L];
   if (Math.abs(gaze(L) + gaze(R)) / 2 > 0.13) return 'side'; /* a mirrored eye would look the other way */
   const pA = [...A.rim, ...A.out, A.c], pB = [...B.rim, ...B.out, B.c], to = warp(pB, pA), take = (x: number, y: number, k: number) => { x = Math.max(0, Math.min(W - 1.001, x)); y = Math.max(0, Math.min(H - 1.001, y)); const X = Math.floor(x), Y = Math.floor(y), a = x - X, b = y - Y, i = (Y * W + X) * 4 + k; return (O[i] * (1 - a) + O[i + 4] * a) * (1 - b) + (O[i + W * 4] * (1 - a) + O[i + W * 4 + 4] * a) * b; };
-  const m = { x: B.rim.reduce((a, q) => a + q.x, 0) / 16, y: B.rim.reduce((a, q) => a + q.y, 0) / 16 }, ang = Math.atan2(B.rim[8].y - B.rim[0].y, B.rim[8].x - B.rim[0].x), ca = Math.cos(ang), sa = Math.sin(ang), rx = B.w * 0.78, ry = B.w * 0.46, far = (x: number, y: number) => { const u = (x - m.x) * ca + (y - m.y) * sa, v = -(x - m.x) * sa + (y - m.y) * ca; return Math.hypot(u / rx, v / ry); };
+  const m = { x: B.rim.reduce((a, q) => a + q.x, 0) / 16, y: B.rim.reduce((a, q) => a + q.y, 0) / 16 }, ang = Math.atan2(B.rim[8].y - B.rim[0].y, B.rim[8].x - B.rim[0].x), ca = Math.cos(ang), sa = Math.sin(ang), rx = B.w * (turned ? 1.02 : 0.78), ry = B.w * (turned ? 0.6 : 0.46), far = (x: number, y: number) => { const u = (x - m.x) * ca + (y - m.y) * sa, v = -(x - m.x) * sa + (y - m.y) * ca; return Math.hypot(u / rx, v / ry); };
   const px: [number, number, number, number[]][] = []; for (let y = Math.max(0, Math.floor(m.y - rx)); y < Math.min(H, m.y + rx); y++) for (let x = Math.max(0, Math.floor(m.x - rx)); x < Math.min(W, m.x + rx); x++) { const f = far(x, y); if (f >= 1) continue; const [X, Y] = to(x, y); px.push([x, y, f, [0, 1, 2].map((k) => take(X, Y, k))]); }
   // the light on the two sides of the face is not the same: take it from the skin around the eyes
   const ring = px.filter((q) => q[2] > 0.72), gain = [0, 1, 2].map((k) => { let a = 1, b = 1; for (const [x, y, , s] of ring) { a += s[k]; b += O[(y * W + x) * 4 + k]; } return Math.max(0.6, Math.min(1.6, b / a)); });
@@ -45,8 +45,8 @@ export function mendFace(c: HTMLCanvasElement, F: Found): 'done' | 'fine' | 'sid
   g.putImageData(d, 0, 0); return 'done';
 }
 /** mends every face of a picture; gives the picture back unchanged when there is nothing to do */
-export async function mendEyes(b: Blob): Promise<{ blob: Blob; done: number; seen: number }> {
+export async function mendEyes(b: Blob, asked = false): Promise<{ blob: Blob; done: number; seen: number }> {
   const im = await createImageBitmap(b), c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d', { willReadFrequently: true })!.drawImage(im, 0, 0); im.close();
-  const l = (await faces(c)).filter((f) => wide(f.p) > 40); let done = 0; for (const f of l) if (mendFace(c, f) === 'done') done++; if (!done) return { blob: b, done, seen: l.length };
+  const l = (await faces(c)).filter((f) => wide(f.p) > 40); let done = 0; for (const f of l) if (mendFace(c, f, asked) === 'done') done++; if (!done) return { blob: b, done, seen: l.length };
   const out = await new Promise<Blob | null>((r) => c.toBlob(r, b.type || 'image/png', 0.95)); return { blob: out || b, done: out ? done : 0, seen: l.length };
 }
