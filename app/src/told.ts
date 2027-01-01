@@ -44,7 +44,7 @@ export const DO: [string, RegExp][] = [
   ['cut', /ತರಕಾರಿ\S* .{0,14}(ಹೆಚ್ಚಿ|ಹೆಚ್ಚು|ಕತ್ತರಿಸ)|\b(cut|cuts|cutting|chopp?ed|chopping|chops) (the |some )?vegetables/i],
   ['stir', /(ಅಡುಗೆ|ಅಡಿಗೆ|ಸಾರು|ಪಾಯಸ|ಅನ್ನ|ಊಟ)(ಯನ್ನು|ವನ್ನು)? ?(ತಯಾರಿಸ|ಬೇಯಿಸ|ಸಿದ್ಧಪಡಿಸ)|(ಅಡುಗೆ|ಅಡಿಗೆ|ಸಾರು|ಪಾಯಸ)(ಯನ್ನು|ವನ್ನು)? ?(ಮಾಡಿ|ಮಾಡು)|ಬೇಯಿಸಿದ|ಬೇಯಿಸುತ್ತ|\b(cook(ed|ing|s)|stirr(ed|ing))\b/i],
   ['chop', /ಕೊಡಲಿ(?!ಲ್ಲ)|(ಮರ|ಸೌದೆ|ಕಟ್ಟಿಗೆ)(ವನ್ನು|ಯನ್ನು|ಗಳನ್ನು)? ?(ಕಡಿ|ಒಡೆ)|\b(chop|chopp?ed|chopping|cut|cutting) (the |down |some |a )*(wood|trees?|logs?|firewood)\b|\baxe\b/i],
-  ['dig', /ಗುದ್ದಲಿ|ಅಗೆದ|ಅಗೆಯು|ಅಗೆಯಲು|ಉಳುಮೆ|(ಹೊಲ|ಗದ್ದೆ|ತೋಟ|ಜಮೀನಿ)\S* (ಕಷ್ಟಪಟ್ಟು )?(ಕೆಲಸ ಮಾಡ|ದುಡಿ)|ಬಿತ್ತನೆ|\b(dug|digging|digs|hoe|plough(ed|ing)|plow(ed|ing))\b|work(ed|ing|s) (hard )?(in|on) (the |his |her |their )(field|farm)/i],
+  ['dig', /(ಗಿಡ|ಸಸಿ|ಮರ|ಬೀಜ)\S* (\S+ ){0,2}(ನೆಟ್ಟ|ನೆಡು|ನೆಡಲು)|\bplant(ed|ing|s) (\w+ ){0,3}(trees?|saplings?|seeds?)\b|ಗುದ್ದಲಿ|ಅಗೆದ|ಅಗೆಯು|ಅಗೆಯಲು|ಉಳುಮೆ|(ಹೊಲ|ಗದ್ದೆ|ತೋಟ|ಜಮೀನಿ)\S* (ಕಷ್ಟಪಟ್ಟು )?(ಕೆಲಸ ಮಾಡ|ದುಡಿ)|ಬಿತ್ತನೆ|\b(dug|digging|digs|hoe|plough(ed|ing)|plow(ed|ing))\b|work(ed|ing|s) (hard )?(in|on) (the |his |her |their )(field|farm)/i],
   ['hammer', /ಸುತ್ತಿಗೆ|(ಕಮ್ಮಾರ|ಬಡಗಿ|ಅಕ್ಕಸಾಲಿ)\S* .{0,20}(ಕೆಲಸ ಮಾಡ|ತಯಾರಿಸ|ಬಡಿ)|\bhammer(ed|ing|s)?\b/i],
   ['sweep', /ಪೊರಕೆ|ಕಸ ?ಗುಡಿಸ(ಿ|ು|ತ|ಲು)|ಗುಡಿಸಿದ|ಗುಡಿಸುತ್ತ|\b(swept|sweeping|sweeps|broom)\b/i],
   ['read', /(ಪುಸ್ತಕ|ಓಲೆ|ಪತ್ರ|ಪಾಠ|ಕಥೆ)\S* .{0,10}(ಓದಿ|ಓದು)|\b(read|reads|reading) (a |the |his |her )?(book|letter|story|lesson)/i],
@@ -79,7 +79,13 @@ const THINGS = /ಗಾಳಿಪಟ|ವಿಮಾನ|ಹಕ್ಕಿ|ಪಕ್ಷ�
 const NO_GIFT = /(ಮಾತು|ಮುತ್ತು|ಭರವಸೆ|ಉತ್ತರ|ಒಪ್ಪಿಗೆ|ಅನುಮತಿ|ಶಿಕ್ಷೆ|ಏಟು|ಬಿಟ್ಟು|ಗಮನ|ಜನ್ಮ|ಸಲಹೆ|ಧೈರ್ಯ)(ಯನ್ನು|ವನ್ನು)? ?ಕೊಟ್ಟ/;
 export function toldOf(text: string): Told {
   if (NOT.test(text)) return {}; const found = DO.find(([m, r]) => r.test(text) && !(m === 'soar' && THINGS.test(text)) && !(m === 'give' && NO_GIFT.test(text)))?.[0], move = (/^(lift|tickle|hug)$/.test(found || '') || isGesture(found || '')) && /ಲಿಲ್ಲ|ವುದಿಲ್ಲ|ಬಾರದು/.test(text) ? undefined : found, hold = CARRY.find(([, r]) => r.test(text))?.[0]; if (hold && isGesture(move || '')) return { hold }; /* what is carried is seen, not the empty hand */
-  return { move, hold: hold === 'shield' || !move ? hold : move === 'cheer' ? 'sword' : undefined, all: move === 'sword' || move === 'punch' || (/^(cheer|bow|spear|clap|eat|dig|stir|raise|cup)$/.test(move || '') && /ರು[\s.!।]*$|\b(they|all|everyone|both)\b/i.test(text)) };
+  return { move, hold: hold === 'shield' || !move ? hold : move === 'cheer' ? 'sword' : undefined, all: move === 'sword' || move === 'punch' || (/^(cheer|bow|spear|clap|eat|dig|stir|raise|cup|laugh)$/.test(move || '') && /ರು[\s.!।]*$|\b(they|all|everyone|both)\b/i.test(text)) };
+}
+
+/** things that the story speaks of and that must be seen: a tree by its name, a young plant that is planted */
+export function thingsOf(text: string): string[] {
+  const out: string[] = []; if (/(ಗಿಡ|ಸಸಿ)\S* (\S+ ){0,2}(ನೆಟ್ಟ|ನೆಡು|ನೆಡಲು)|\bplant(ed|ing|s) (\w+ ){0,3}(trees?|saplings?)\b/i.test(text)) out.push('sapling');
+  const t = ([['palm', /ತೆಂಗಿನ ?ಮರ|\bcoconut (tree|palm)/i], ['neem', /ಬೇವಿನ ?ಮರ|\bneem tree/i], ['peepal', /(ಅಶ್ವತ್ಥ|ಅರಳಿ) ?ಮರ|ಅರಳಿ ?ಕಟ್ಟೆ|\bpeepal/i], ['tree', /(ಮಾವಿನ|ದೊಡ್ಡ|ಹಳೆಯ|ಹಳೇ) ?ಮರ|\b(mango|big|old|huge) tree\b/i]] as [string, RegExp][]).find(([, r]) => r.test(text)); if (t) out.push(t[0]); return out;
 }
 
 /** words that name the new places */

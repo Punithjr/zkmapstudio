@@ -24,7 +24,7 @@ const ROLE = words({
   farmer: 'ರೈತ ಕೃಷಿಕ', grandpa: 'ಅಜ್ಜ ತಾತ ಮುದುಕ ವೃದ್ಧ', grandma: 'ಅಜ್ಜಿ ಮುದುಕಿ ವೃದ್ಧೆ', sage: 'ಗುರು ಋಷಿ ಮುನಿ ಸನ್ಯಾಸಿ ಸಾಧು ಪೂಜಾರಿ', merchant: 'ವ್ಯಾಪಾರಿ ಶ್ರೀಮಂತ ಅಂಗಡಿಯವ ಮಾಲೀಕ', teacherF: 'ಶಿಕ್ಷಕಿ', teacher: 'ಶಿಕ್ಷಕ ಮೇಷ್ಟ್ರು',
   hero: 'ಸೂಪರ್‌ಹೀರೋ ಸೂಪರ್ಹೀರೋ ಸೂಪರ್‌ಮ್ಯಾನ್ ಮಹಾವೀರ', heroF: 'ಸೂಪರ್‌ವುಮನ್ ಸೂಪರ್‌ಗರ್ಲ್ ಮಹಾವೀರೆ', robot: 'ರೋಬೋಟ್ ರೋಬೊಟ್ ರೋಬೋ ಯಂತ್ರಮಾನವ', scientist: 'ವಿಜ್ಞಾನಿ', wizard: 'ಮಾಯಾವಿ ಮಾಂತ್ರಿಕ ಮಂತ್ರವಾದಿ ಜಾದೂಗಾರ', witch: 'ಮಾಯಾವಿನಿ ಮಾಂತ್ರಿಕಿ ಜಾದೂಗಾರ್ತಿ ರಾಕ್ಷಸಿ', coder: 'ಹ್ಯಾಕರ್',
   business: 'ಉದ್ಯಮಿ ಬಿಸಿನೆಸ್‌ಮನ್ ಬಿಸಿನೆಸ್ಮನ್', doctor: 'ವೈದ್ಯ ಡಾಕ್ಟರ್', police: 'ಪೊಲೀಸ್ ಪೋಲೀಸ್', thief: 'ಕಳ್ಳ ದರೋಡೆಕೋರ', demon: 'ರಾಕ್ಷಸ ಭೂತ ದೆವ್ವ ಅಸುರ ದೈತ್ಯ ದಾನವ', man: 'ಯುವಕ ತಂದೆ ಅಪ್ಪ ಗಂಡ ಮನುಷ್ಯ ಬೇಟೆಗಾರ ಮರಕಡಿಯುವವ ಅಣ್ಣ ಸೇವಕ', woman: 'ಯುವತಿ ತಾಯಿ ಅಮ್ಮ ಹೆಂಡತಿ ಮಹಿಳೆ ಹೆಂಗಸು ಅಕ್ಕ',
-  boy: 'ಹುಡುಗ ಬಾಲಕ ಮಗ ಮಗು ತಮ್ಮ', girl: 'ಹುಡುಗಿ ಬಾಲಕಿ ಮಗಳು ಮಗಳ ತಂಗಿ', lion: 'ಸಿಂಹ ಶರಭ ಯಾಳಿ', tiger: 'ಹುಲಿ ಚಿರತೆ', fox: 'ನರಿ ತೋಳ', rabbit: 'ಮೊಲ', bear: 'ಕರಡಿ', monkey: 'ಕೋತಿ ಮಂಗ ವಾನರ ಕಪಿ', elephant: 'ಆನೆ ಐರಾವತ', dog: 'ನಾಯಿ', cat: 'ಬೆಕ್ಕು ಬೆಕ್ಕಿ', mouse: 'ಇಲಿ',
+  boy: 'ಹುಡುಗ ಬಾಲಕ ಮೊಮ್ಮಗ ಮಗ ಮಗು ತಮ್ಮ', girl: 'ಹುಡುಗಿ ಬಾಲಕಿ ಮೊಮ್ಮಗಳು ಮೊಮ್ಮಗಳ ಮಗಳು ಮಗಳ ತಂಗಿ', lion: 'ಸಿಂಹ ಶರಭ ಯಾಳಿ', tiger: 'ಹುಲಿ ಚಿರತೆ', fox: 'ನರಿ ತೋಳ', rabbit: 'ಮೊಲ', bear: 'ಕರಡಿ', monkey: 'ಕೋತಿ ಮಂಗ ವಾನರ ಕಪಿ', elephant: 'ಆನೆ ಐರಾವತ', dog: 'ನಾಯಿ', cat: 'ಬೆಕ್ಕು ಬೆಕ್ಕಿ', mouse: 'ಇಲಿ',
   cow: 'ಹಸು ಆಕಳು ಆಕಳ ಎತ್ತು ನಂದಿ ಕಾಮಧೇನು', turtle: 'ಆಮೆ', crow: 'ಕಾಗೆ', parrot: 'ಗಿಳಿ ಹಕ್ಕಿ ಪಕ್ಷಿ ಗುಬ್ಬ',
   horse: 'ಕುದುರೆ ಉಚ್ಚೈಃಶ್ರವ', deer: 'ಜಿಂಕೆ', buffalo: 'ಕೋಣ ಎಮ್ಮೆ', boar: 'ಹಂದಿ', eagle: 'ಹದ್ದು ಹದ್ದಿ ಗರುಡ ಜಟಾಯು ಗಂಡಭೇರುಂಡ', peacock: 'ನವಿಲು ನವಿಲಿ', swan: 'ಹಂಸ', snake: 'ಹಾವು ಹಾವಿ ಸರ್ಪ ನಾಗರಹಾವು ಆದಿಶೇಷ ವಾಸುಕಿ', crocodile: 'ಮೊಸಳೆ'
 });
@@ -82,6 +82,12 @@ function findNames(text, all0) {
   return [...names].sort((a, b) => b[0].length - a[0].length);
 }
 
+/** who speaks as "ಕಿಟ್ಟು: …" is a name wherever it stands in the story */
+function spoken(text, names) {
+  const out = [...names]; for (const l of text.split('\n')) { const m = l.trim().match(/^([^:"“.!?\s]{2,20})\s*[:：]\s*\S/); if (!m || NARR.test(m[1]) || /^(ಶೀರ್ಷಿಕೆ|title)$/i.test(m[1]) || roleOf(m[1]) || COMMON.test(m[1]) || out.some(([s]) => starts(m[1], s))) continue; out.push([m[1].replace(/ಾ$/, ''), { name: m[1], kind: FEMALE.test(m[1]) ? 'woman' : 'man' }]); }
+  return out.sort((a, b) => b[0].length - a[0].length);
+}
+
 const SKIN = ['#f2c49b', '#e3a878', '#c98a5c', '#f6d2ae'], CLOTH = ['#e23b3b', '#2f7fd1', '#f29b1d', '#1f9d74', '#8a46c4', '#d63384', '#0d9aa8', '#c65a1e'];
 const VOICE = { m: ['kn+m3', 38], f: ['kn+f2', 58] };
 
@@ -95,7 +101,7 @@ export function makeChar(name, kind, n) {
 }
 
 export function parseStory(text) {
-  const gods = divine(text), names = findNames(bare(text, gods), gods), chars = [], alias = [], add = (name, kind) => { const c = makeChar(name, kind, chars.length); if (gods && /^(ಶಿವ|ಮಹಾದೇವ|ಪರಮೇಶ್ವರ|ವಿಷ್ಣು|ಮಹಾವಿಷ್ಣು|ನಾರಾಯಣ|ಶ್ರೀ?ರಾಮ|ರಾಮ|ಕೃಷ್ಣ|ಶ್ರೀಕೃಷ್ಣ|ಕಾಳಿ)$/.test(name)) c.skin = '#7fa9dc'; chars.push(c); return c; };
+  const gods = divine(text), names = spoken(text, findNames(bare(text, gods), gods)), chars = [], alias = [], add = (name, kind) => { const c = makeChar(name, kind, chars.length); if (gods && /^(ಶಿವ|ಮಹಾದೇವ|ಪರಮೇಶ್ವರ|ವಿಷ್ಣು|ಮಹಾವಿಷ್ಣು|ನಾರಾಯಣ|ಶ್ರೀ?ರಾಮ|ರಾಮ|ಕೃಷ್ಣ|ಶ್ರೀಕೃಷ್ಣ|ಕಾಳಿ)$/.test(name)) c.skin = '#7fa9dc'; chars.push(c); return c; };
   const link = (stem, c) => { alias.push([stem, c.id]); alias.sort((a, b) => b[0].length - a[0].length); };
   // "ಹುಡುಗಿ" also starts with "ಹುಡುಗ": a longer role word is somebody else
   const who = (w) => { const r = roleOf(w); for (const [s, id] of alias) if (starts(w, s) && !NOTROLE.test(w) && (!NAME.test(w) || NAME.test(s)) && !(r && r.s.length > s.length && r.s.startsWith(s) && ROLE.some(([x]) => x === s))) return id; return null; };
@@ -115,6 +121,10 @@ export function parseStory(text) {
     ws.forEach((w, j) => { // "ಕಮಾಂಡರ್ ವಿಕ್ರಮ್": a rank and then the name
       const r = roleOf(w), n = ws[j + 1]; if (!r || !/^(officer|general|pilot)$/.test(r.k) || !n || roleOf(n) || who(n) || !(n.endsWith(VIRAMA) || names.some(([s]) => starts(n, s)))) return;
       const c = add(n, r.k), stem = n.replace(/್$/, ''); link(n, c); if (stem !== n) link(stem, c); else link(stem.replace(/[ಾಿೀುೆ]$/, ''), c); if (!who(w)) link(r.s, c);
+    });
+    ws.forEach((w, j) => { // "ಹುಡುಗ ಕಿಟ್ಟು", "ಮೊಮ್ಮಗಳು ಗೌರಿ": the word for a person and then the name are one person
+      const r = roleOf(w), n = ws[j + 1]; if (!r || KINDS[r.k].a || !n || !(w === r.s || w === r.s + 'ು') || roleOf(n) || who(w)) return; const nm = names.find(([s, o]) => n === s || n === o.name); if (!nm) return;
+      const id = who(n), c = id ? chars.find((x) => x.id === id) : add(nm[1].name, r.k); if (id) { if (c.kind !== r.k && !/^(man|woman)$/.test(c.kind)) return; if (c.kind !== r.k) Object.assign(c, makeChar(c.name, r.k, chars.indexOf(c)), { id: c.id }); } else link(nm[0], c); link(r.s, c);
     });
     for (const w of ws) {
       let id = who(w);
