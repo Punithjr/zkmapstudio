@@ -8,7 +8,7 @@ const list = () => (small() ? SMALL : FILES), box = () => (small() ? KEPT_SMALL 
 export const SIZE = list().reduce((s, f) => s + f[1], 0), GB = small() ? `${Math.round(SIZE / 1e6)} MB` : `${(SIZE / 1e9).toFixed(1)} GB`;
 export async function card(): Promise<boolean> { try { const a = await (navigator as any).gpu?.requestAdapter({ powerPreference: 'high-performance' }); return !!a && a.limits.maxStorageBufferBindingSize >= 2 ** 27 && !(a.info?.isFallbackAdapter ?? a.isFallbackAdapter); } catch { return false; } }
 export async function kept(): Promise<boolean> { try { if (!await caches.has(box())) return false; const n = (await (await caches.open(box())).keys()).length; return n === list().reduce((s, f) => s + Math.ceil(f[1] / PART), 0); } catch { return false; } }
-export async function forget() { quit(); await caches.delete(box()); }
+export async function forget() { quit(); await caches.delete(box()); await caches.delete(KEPT_FACE); }
 /** the worker, or a hidden page that has it: only on such a page may a program use every core of the processor (see lib/paint/sw.js) */
 interface Hand { send(m: object): void; end(): void; got?: (d: any) => void }
 let w: Hand | undefined;
@@ -49,6 +49,11 @@ if (typeof window !== 'undefined') addEventListener('pagehide', () => { if (note
 export interface Job { text?: string; pic?: Blob; face: string; seed: number; gpu: boolean; quick: boolean }
 /** a new picture from `text`, or the faces of `pic` drawn again; `face` says what the faces are like, empty leaves them alone */
 export async function paint(j: Job, say: Say, signal: AbortSignal): Promise<Blob> { if (!await kept()) throw new Error('ಮೊದಲು "AI ಕಡತ ಇಳಿಸಿ" ಒತ್ತಿ. ಒಮ್ಮೆ ಮಾತ್ರ ಸಾಕು.'); if (j.gpu) note('busy'); let done = false; try { const o = (await ask({ t: j.pic ? 'fix' : 'paint', ...j, base: new URL('.', document.baseURI).href, small: small(), on: j.gpu ? 'webgpu' : 'wasm' }, say, signal))!; if (small()) quit(); /* a telephone needs the memory back */ done = true; return o; } catch (e) { if ((e as Error).name === 'AbortError' || [WHY.noface, WHY.missing, BUSY].includes((e as Error).message)) done = true; throw e; } finally { if (j.gpu) note(done ? '' : 'failed'); } }
+/** the face maker (lib/paint/face), 74 MB, fetched once at its first use */
+export const FACE = 74375477, KEPT_FACE = 'zkmap-face-v1';
+export const faceKept = async () => { try { return await caches.has(KEPT_FACE) && (await (await caches.open(KEPT_FACE)).keys()).length === Math.ceil(FACE / PART); } catch { return false; } };
+/** eyes, nose and mouth of every face made whole; with `large` the picture also comes out larger and sharper. For a picture of any service. */
+export async function whole(pic: Blob, large: boolean, say: Say, signal: AbortSignal, bad: [number, number][] = []): Promise<Blob> { const o = (await ask({ t: 'whole', pic, large, bad, base: new URL('.', document.baseURI).href, on: 'wasm' }, say, signal))!; if (small()) quit(); return o; }
 /** the picture larger and sharper; needs only one small file of this site, so it works for a picture of any service */
 export const LARGE = 1280;
 export async function clear(pic: Blob, say: Say, signal: AbortSignal): Promise<Blob> { const o = (await ask({ t: 'clear', pic, base: new URL('.', document.baseURI).href, on: 'wasm' }, say, signal))!; if (small()) quit(); return o; }

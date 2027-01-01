@@ -17,6 +17,8 @@ function good(d: ImageData, e: Eye) {
   let n = 0, a = 0, b = 0, ab = 0, aa = 0, bb = 0; for (let y = Math.floor(e.c.y - e.w / 2); y <= e.c.y + e.w / 2; y++) for (let x = Math.floor(Math.min(e.rim[0].x, e.rim[8].x)); x <= Math.max(e.rim[0].x, e.rim[8].x); x++) { if (x < 0 || y < 0 || x >= d.width || y >= d.height || !inside(e.rim, x, y)) continue; const r = Math.hypot(x - e.c.x, y - e.c.y) / e.r, t = r < 0.42 ? 0 : r < 0.95 ? 0.35 : r < 1.1 ? 0.6 : 1, v = lum(d.data, (y * d.width + x) * 4); n++; a += t; b += v; ab += t * v; aa += t * t; bb += v * v; }
   return n < 12 ? 0 : (n * ab - a * b) / Math.sqrt(Math.max(1e-6, (n * aa - a * a) * (n * bb - b * b)));
 }
+/** an eye with less than this in `good` is not well drawn */
+const WELL = 0.6;
 /** where the eye looks along its width, 0 is the middle; positive towards the right of the picture */
 const gaze = (e: Eye) => { const l = e.rim[0].x < e.rim[8].x ? e.rim[0] : e.rim[8], r = l === e.rim[0] ? e.rim[8] : e.rim[0]; return ((e.c.x - l.x) * (r.x - l.x) + (e.c.y - l.y) * (r.y - l.y)) / e.w / e.w - 0.5; };
 
@@ -45,8 +47,9 @@ export function mendFace(c: HTMLCanvasElement, F: Found, asked = false): 'done' 
   g.putImageData(d, 0, 0); return 'done';
 }
 /** mends every face of a picture; gives the picture back unchanged when there is nothing to do */
-export async function mendEyes(b: Blob, asked = false): Promise<{ blob: Blob; done: number; seen: number }> {
+export async function mendEyes(b: Blob, asked = false): Promise<{ blob: Blob; done: number; seen: number; /** between the eyes of every face whose eyes are open but badly drawn */ bad: [number, number][] }> {
   const im = await createImageBitmap(b), c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d', { willReadFrequently: true })!.drawImage(im, 0, 0); im.close();
-  const l = (await faces(c)).filter((f) => wide(f.p) > 40); let done = 0; for (const f of l) if (mendFace(c, f, asked) === 'done') done++; if (!done) return { blob: b, done, seen: l.length };
-  const out = await new Promise<Blob | null>((r) => c.toBlob(r, b.type || 'image/png', 0.95)); return { blob: out || b, done: out ? done : 0, seen: l.length };
+  const l = (await faces(c)).filter((f) => wide(f.p) > 40), d = c.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, c.width, c.height); let done = 0;
+  const bad = l.filter((f) => { const e = [0, 1].map((s) => good(d, eyeOf(f.p, s))); return Math.min(...e) < WELL && Math.min(f.look.eyeBlinkLeft || 0, f.look.eyeBlinkRight || 0) < 0.6; }).map((f): [number, number] => [(f.p[33].x + f.p[263].x) / 2, (f.p[33].y + f.p[263].y) / 2]); for (const f of l) if (mendFace(c, f, asked) === 'done') done++; if (!done) return { blob: b, done, seen: l.length, bad };
+  const out = await new Promise<Blob | null>((r) => c.toBlob(r, b.type || 'image/png', 0.95)); return { blob: out || b, done: out ? done : 0, seen: l.length, bad };
 }
