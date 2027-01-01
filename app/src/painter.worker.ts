@@ -6,12 +6,22 @@ type Sess = { run(f: Record<string, unknown>): Promise<Record<string, { data: Fl
 const say = (text: string, part = 0) => postMessage({ t: 'say', text, part });
 let ort: any, words: ReturnType<typeof reader> | undefined, unet: Sess | undefined, vae: Sess | undefined, on = '';
 
+/** One part. A weak connection may stop without an error, so after 25 quiet seconds it is asked again, from the byte where it stopped. It gives up only after several tries in a row that bring nothing. */
 async function fetchPart(url: string, a: number, b: number, whole: boolean, got: (n: number) => void): Promise<Uint8Array<ArrayBuffer>> {
-  for (let go = 0; ; go++) { let n = 0; try { const r = await fetch(url, whole ? {} : { headers: { Range: `bytes=${a}-${b - 1}` } }); if (r.status !== (whole ? 200 : 206) || !r.body) throw new Error(`status ${r.status}`); const u = new Uint8Array(b - a), rd = r.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; u.set(value, n); n += value.length; got(value.length); } if (n !== u.length) throw new Error('short'); return u; } catch (e) { got(-n); if (go > 3) { console.error(e); throw new Error('net'); } await new Promise((r) => setTimeout(r, 1500 * (go + 1))); } }
+  const u = new Uint8Array(b - a), from = whole ? 0 : a; let n = 0;
+  for (let idle = 0; n < u.length;) {
+    const c = new AbortController(), n0 = n; let t = 0; const wait = () => { clearTimeout(t); t = setTimeout(() => c.abort(), 25000) as unknown as number; };
+    try {
+      wait(); const r = await fetch(url, { signal: c.signal, ...(whole && !n ? {} : { headers: { Range: `bytes=${from + n}-${from + u.length - 1}` } }) }); if (r.status === 200 && whole && n) { got(-n); n = 0; } else if (r.status !== (whole && !n ? 200 : 206)) throw new Error(`status ${r.status}`); if (!r.body) throw new Error('empty');
+      for (const rd = r.body.getReader(); ;) { const { done, value } = await rd.read(); if (done) break; wait(); u.set(value, n); n += value.length; got(value.length); } if (n !== u.length) throw new Error('short');
+    } catch (e) { idle = n > n0 ? 0 : idle + 1; if (idle > 5) { console.error(e); throw new Error('net'); } slow = true; got(0); await new Promise((r) => setTimeout(r, 1500 * (idle + 1))); } finally { clearTimeout(t); }
+  }
+  return u;
 }
+let slow = false;
 /** files come in parts and every finished part is kept, so a stopped download goes on where it was */
 async function download(small: boolean) {
-  const files: [string, number, number?][] = small ? SMALL : FILES, box = await caches.open(small ? KEPT_SMALL : KEPT), all = files.reduce((s, f) => s + f[1], 0); let have = 0, last = 0; const tell = (n: number) => { have += n; const now = Date.now(); if (now - last > 400 || have === all) { last = now; say(`AI ಕಡತ ಇಳಿಯುತ್ತಿದೆ: ${Math.round(have / 1e6)} / ${Math.round(all / 1e6)} MB`, have / all); } };
+  const files: [string, number, number?][] = small ? SMALL : FILES, box = await caches.open(small ? KEPT_SMALL : KEPT), all = files.reduce((s, f) => s + f[1], 0); let have = 0, last = 0; const tell = (n: number) => { have += n; if (n > 0) slow = false; const now = Date.now(); if (now - last > 400 || have === all || slow) { last = now; say(`AI ಕಡತ ಇಳಿಯುತ್ತಿದೆ: ${Math.round(have / 1e6)} / ${Math.round(all / 1e6)} MB${slow ? '. Internet ನಿಧಾನ ಇದೆ, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುತ್ತಿದೆ…' : ''}`, have / all); } };
   const todo: (() => Promise<void>)[] = [];
   for (const [name, size] of files) for (let a = 0, i = 0; a < size; a += PART, i++) { const key = small ? bit(name, i) : `${SOURCE}${name}?part=${i}`, b = Math.min(size, a + PART); if (await box.match(key)) { tell(b - a); continue; } todo.push(async () => { const u = await fetchPart(small ? key : SOURCE + name, a, b, small, tell); try { await box.put(key, new Response(u)); } catch (e) { console.error(e); throw new Error('full'); } }); }
   await Promise.all([0, 1, 2].map(async () => { for (let f; (f = todo.shift());) await f(); }));
