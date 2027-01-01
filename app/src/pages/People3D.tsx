@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BEARD, EXTRAS, EYES, FEEL, HAIR, MOVES, OUTFITS, PRINTS, toneOf, type Paint, type Spec, flags, STYLES, styleOf, type Style } from '../human';
 import { all, blank, FACE, random, READY, save, uid, type Person } from '../people';
+import { taken } from '../open';
 import { Stage } from '../stage';
 import PhotoFace from './PhotoFace';
 
@@ -37,8 +38,10 @@ export default function People3D() {
   useEffect(() => { const x = stage.current; if (x) { x.move = move; x.feel = feel; } }, [move, feel]);
   useEffect(() => { const f = (e: BeforeUnloadEvent) => { if (dirty && clean !== 'null') e.preventDefault(); }; addEventListener('beforeunload', f); return () => removeEventListener('beforeunload', f); }, [dirty, clean]);
   useEffect(() => { const f = () => setList(all()); addEventListener('zkmap-people', f); return () => removeEventListener('zkmap-people', f); }, []);
+  /* a person that another page wants to change */ const asked = useRef<() => void>(() => {}); useEffect(() => { const f = () => asked.current(); f(); addEventListener('zkmap-pass', f); return () => removeEventListener('zkmap-pass', f); }, []);
   const look = (v: string) => { setView(v); stage.current?.frame(v); }, up = (o: Partial<Spec>) => setS({ ...s, ...o }), leave = () => !dirty || clean === 'null' || confirm('ಉಳಿಸದ ಬದಲಾವಣೆಗಳು ಹೋಗುತ್ತವೆ. ಮುಂದುವರಿಸಲೇ?');
   const open = (x: Spec, saved: boolean, how?: { move: string; feel: string; back: string }) => { if (!leave()) return; if (how) { setMove(how.move); setFeel(how.feel); setBack(how.back); look('full'); } setS(x); setClean(saved ? JSON.stringify(x) : 'null'); setMsg(['', '']); };
+  asked.current = () => { const id = taken<string>('characters'), p = id && all().find((x) => x.spec.id === id); if (p) { setList(all()); open(p.spec, true); } };
   const sex = (n: number) => { const f = n > 0.5 ? 'f' : 'm', ok = (x: string) => x.includes(f); up({ sex: n, outfit: ok(OUTFITS[s.outfit].for) ? s.outfit : f === 'f' ? 'saree' : 'panche', hair: ok(HAIR[s.hair][1]) ? s.hair : f === 'f' ? 'braid01' : 'short02', beard: f === 'f' ? 'none' : s.beard, brows: f === 'f' ? 3 : 1, extras: s.extras.filter((e) => ok(EXTRAS[e][1])), lips: f === 'f' ? 0.35 : 0.08 }); };
   const keep = async (copy: boolean) => {
     const name = s.name.trim(); if (!name) { setMsg(['ಮೊದಲು ಪಾತ್ರದ ಹೆಸರು ಬರೆಯಿರಿ.', 'err']); document.getElementById('p3-name')?.focus(); return; }
