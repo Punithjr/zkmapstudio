@@ -1,4 +1,5 @@
 const P: Record<string, string> = {
+  agent: 'M6 9h12v10H6zM12 9V5M12 5h.010M9.500 13v1.500M14.500 13v1.500M3 12v4M21 12v4',
   mobile: 'M7 2h10v20H7zM11 18.500h2',
   cartoon: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16M9 12v.500M15 12v.500M9 16q3 2.500 6 0M7 6 4 3M17 6l3-3', home: 'M3 11 12 3l9 8M5 9.5V21h5v-6h4v6h5V9.5', film3d: 'M3 7h13v11H3zM16 11l5-3v9l-5-3M6 4h7', story: 'M5 3h11l3 3v15H5zM9 9h6M9 13h6M9 17h4',
   cinema: 'M3 10h18v10H3zM3 10l1-5 17-1 .500 4zM8 5l2 4M13 4.500l2 4',
