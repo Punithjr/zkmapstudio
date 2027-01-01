@@ -139,7 +139,7 @@ npm run build
 - `app/src/gemini.ts`: AI ಕಥೆ, ಬಳಸುವವರ ಸ್ವಂತ Gemini key ಜೊತೆ
 - Backup ನಲ್ಲಿ ಈಗ ಚಿತ್ರ ಮತ್ತು ಧ್ವನಿ ಕೂಡ ಸೇರುತ್ತವೆ. ಹಳೆಯ backup file ಗಳೂ ತೆರೆಯುತ್ತವೆ.
 
-ಹಂತಗಳು: Dashboard, AI Story, 3D Character Studio, 3D Film Studio, 3D Animation Studio, 3D Video Generator, 3D Render & Export, Converter, Player ಆಗಿವೆ. ಹಳೆಯ 2D animation, generator ಮತ್ತು export ಆಯಾ ಪುಟದ "2D" button ನಲ್ಲಿ ಇವೆ. VR ತೆಗೆಯಲಾಗಿದೆ.
+ಹಂತಗಳು: Dashboard, AI Story, 3D Character Studio, 3D Film Studio, 3D Animation Studio, 3D Video Generator, 3D Render & Export, 20 ಪಾತ್ರ ಸಿನಿಮಾ (ದೃಶ್ಯ ದೃಶ್ಯವಾಗಿ render, ಜೋಡಣೆ), Converter, Player ಆಗಿವೆ. ಹಳೆಯ 2D animation, generator ಮತ್ತು export ಆಯಾ ಪುಟದ "2D" button ನಲ್ಲಿ ಇವೆ. VR ತೆಗೆಯಲಾಗಿದೆ.
 
 ## 3D characters (`app/src/human.ts`, `lib/humans/`, `tools/humans/`)
 
@@ -206,5 +206,9 @@ The user makes own movements for people and animals on a timeline: ready movemen
 ## 3D videos (`app/src/make3d.ts`, `app/src/pages/Generate3D.tsx`, `app/src/pages/Export3D.tsx`)
 
 - `make3d.ts`: turns a film or a movement into an MP4 away from its editing page: voices, music, frames, progress, cancel. One video is made at a time.
+- `epic.ts`: the ready film with twenty people: who they are (look, clothes, voice; no two share a face or a voice), ten scenes with their lines and movements in Kannada and English, in three lengths. `alike` finds people who share a face or a voice.
+- `cuts.ts`: a long film is made scene by scene. Every finished scene is kept in IndexedDB with a fingerprint of what it was made from, so work goes on after a stop or a closed tab and only changed scenes are made again. Kept scenes are not part of the backup, they can be made again.
+- `join.ts`: joins the MP4 files of the scenes without encoding again; it only writes a new table of contents.
+- `pages/Cinema.tsx` ("20 ಪಾತ್ರ ಸಿನಿಮಾ"): project, cast (360° view, front/side/back sheet with expressions), who is in which scene, render queue. Download opens only when every scene is really made and joined.
 - Video Generator: a story becomes scenes with a real 3D picture of each; place, time, weather and who plays whom can be changed, then the video is made. It can be kept and edited in the 3D Film Studio.
 - Render & Export: all saved 3D films and movements in one list; the chosen ones are made one after another. A failed one does not stop the rest.

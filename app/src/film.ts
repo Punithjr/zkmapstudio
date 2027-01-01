@@ -30,7 +30,7 @@ export const MOVES_A: Record<string, string> = { stand: 'ನಿಂತಿರು',
 export const COATS: Record<string, string> = { '': 'ಸಹಜ', '#ece6dc': 'ಬಿಳಿ', '#25211f': 'ಕಪ್ಪು', '#7a4a28': 'ಕಂದು', '#8a8782': 'ಬೂದು', '#d9a24a': 'ಹೊನ್ನು' };
 export const CAMS: Record<string, string> = { auto: 'ತಾನಾಗಿ', wide: 'ದೂರದಿಂದ', mid: 'ಅರ್ಧ ದೇಹ', close: 'ಹತ್ತಿರ (ಮುಖ)', over: 'ಭುಜದ ಹಿಂದಿನಿಂದ', follow: 'ಜೊತೆಗೆ ಸಾಗು', low: 'ಕೆಳಗಿನಿಂದ', high: 'ಮೇಲಿನಿಂದ', orbit: 'ಸುತ್ತ ತಿರುಗು', push: 'ನಿಧಾನವಾಗಿ ಹತ್ತಿರ', own: 'ನಾನು ಇಟ್ಟ ಜಾಗ' };
 export const EMO: Record<string, string> = { calm: 'ಶಾಂತ', happy: 'ಸಂತೋಷ', sad: 'ದುಃಖ', angry: 'ಕೋಪ', scared: 'ಭಯ', wow: 'ಆಶ್ಚರ್ಯ' };
-export const HATS: Record<string, string> = { none: 'ಇಲ್ಲ', crown: 'ಕಿರೀಟ', horns: 'ಕೊಂಬು', robot: 'ರೋಬೋಟ್ ತಲೆ', shades: 'ಕಪ್ಪು ಕನ್ನಡಕ', ...Object.fromEntries(Object.entries(GODS).map(([k, g]) => [k, g.t + ' (ದಿವ್ಯ ರೂಪ)'])) };
+export const HATS: Record<string, string> = { none: 'ಇಲ್ಲ', crown: 'ಕಿರೀಟ', horns: 'ಕೊಂಬು', pot: 'ತಲೆ ಮೇಲೆ ಹಿತ್ತಾಳೆ ಬಿಂದಿಗೆ', robot: 'ರೋಬೋಟ್ ತಲೆ', shades: 'ಕಪ್ಪು ಕನ್ನಡಕ', ...Object.fromEntries(Object.entries(GODS).map(([k, g]) => [k, g.t + ' (ದಿವ್ಯ ರೂಪ)'])) };
 export const VOICES: Record<string, string> = { 'kn+m3': 'ಗಂಡು', 'kn+m1': 'ಗಂಡು 2', 'kn+m7': 'ಗಡಸು ಗಂಡು', 'kn+f2': 'ಹೆಣ್ಣು', 'kn+f3': 'ಹೆಣ್ಣು 2', 'kn+f4': 'ಮಗು' };
 export const MUSIC: Record<string, string> = { auto: 'ಭಾವನೆಗೆ ತಕ್ಕಂತೆ', calm: 'ಶಾಂತ', happy: 'ಸಂತೋಷ', sad: 'ದುಃಖ', scared: 'ಭಯ', war: 'ಯುದ್ಧ', horror: 'ಭಯಾನಕ', suspense: 'ಕುತೂಹಲ', comedy: 'ಹಾಸ್ಯ', love: 'ಪ್ರೇಮ', devotion: 'ಭಕ್ತಿ', folk: 'ಜಾನಪದ', none: 'ಬೇಡ' };
 export const FACE_OF: Record<string, string> = { calm: 'none', happy: 'smile', sad: 'sad', angry: 'angry', scared: 'fear', wow: 'surprise' };
