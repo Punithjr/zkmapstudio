@@ -1,5 +1,6 @@
 // The film with twenty people: who they are, and ten scenes of about a minute each, in Kannada and in English.
 // Everybody has an own face, body, clothes and voice. Nobody is taken from a real film or a real person.
+import { uid } from './people';
 import * as F from './film';
 import type { Act, Actor, Film, Scene, Shot } from './film';
 import { GENRES } from './genres';
@@ -92,7 +93,7 @@ export const SCENES: Part[] = [
     [3, 18, 'happy', 'ನಿಮ್ಮಿಬ್ಬರನ್ನು ನೋಡಿದರೆ ನಮಗೆ ಧೈರ್ಯ ಬರುತ್ತದೆ.', 'Seeing the two of you gives us courage.'],
     [2, 2, 'angry', 'ಹಾಗಿದ್ದರೆ ಜೊತೆಗೇ ಹೋಗೋಣ. ಕಾಳಿಂಗನ ಗುಪ್ತ ದಾರಿ ನನಗೆ ಗೊತ್ತು.', 'Then let us go together. I know Kalinga’s hidden path.'],
     [3, N, 'calm', 'ಇಬ್ಬರೂ ಅರಮನೆಯತ್ತ ಹೊರಟರು. ಹಳ್ಳಿಯವರು ಅವರನ್ನು ಹರಸಿದರು.', 'The two set out for the palace, and the villagers blessed them.', { 2: W(4.5, 1.6), 1: W(5.8, 1.6), 17: 'wave' }, 'wide'] ] },
-  { t: ['ಖಳನಾಯಕನ ಪ್ರವೇಶ', 'The villain'], place: 'haunted', time: 'night', on: [[7, 0, -0.4], [8, 1.9, 0.1], [12, -1.8, 0.3], [13, -2.9, 0.8]], rows: [
+  { t: ['ಖಳನಾಯಕನ ಪ್ರವೇಶ', 'The villain'], place: 'haunted', time: 'night', props: [['fire', -0.9, 1.9], ['lamp', 1.1, 1.3], ['lamp', -3.6, 1.6], ['lamp', 3, 1.2]], on: [[7, 0, -0.4], [8, 1.9, 0.1], [12, -1.8, 0.3], [13, -2.9, 0.8]], rows: [
     [1, N, 'scared', 'ಅದೇ ರಾತ್ರಿ, ಪಾಳು ಬಿದ್ದ ಹಳೆಯ ಮನೆಯಲ್ಲಿ ಕಾಳಿಂಗ ಇಬ್ಬರು ಸೈನಿಕರನ್ನು ಸೆರೆಯಲ್ಲಿಟ್ಟಿದ್ದ.', 'That same night, in an old ruined house, Kalinga held two soldiers captive.', {}, 'wide'],
     [1, 7, 'angry', 'ಹೇಳಿ! ಅರಮನೆಯ ಕೋಟೆಗೆ ಗುಪ್ತ ಬಾಗಿಲು ಎಲ್ಲಿದೆ?', 'Speak! Where is the secret gate of the fort?', { 7: 'point' }],
     [1, 12, 'angry', 'ನಮ್ಮ ಪ್ರಾಣ ಹೋದರೂ ನಾವು ರಾಜ್ಯಕ್ಕೆ ದ್ರೋಹ ಮಾಡುವುದಿಲ್ಲ.', 'We would sooner die than betray our kingdom.'],
@@ -191,7 +192,7 @@ export const TITLE: Record<Lang, [string, string]> = { kn: ['ಸುವರ್ಣ�
 /** the ready film, in one language and one of three lengths */
 export function epic(o: { title?: string; lang: Lang; level: number; genre?: string; aspect?: Film['aspect'] }): Film {
   const k = o.lang === 'en' ? 1 : 0, cast = CAST.map((_, i) => player(i + 1, o.lang)), act = (d: Do): Act => ({ move: 'stand', feel: 'none', ...(typeof d === 'string' ? { move: d } : d) });
-  const scenes: Scene[] = SCENES.map((p) => F.scene({ place: p.place, time: p.time, weather: p.weather || 'none', on: p.on.map(([n, x, z]) => ({ id: idOf(n), x, z, rot: null })), props: [], shots: p.rows.filter((r) => r[0] <= o.level).map(([, n, emo, kn, en, own = {}, cam]): Shot => {
+  const scenes: Scene[] = SCENES.map((p) => F.scene({ place: p.place, time: p.time, weather: p.weather || 'none', on: p.on.map(([n, x, z]) => ({ id: idOf(n), x, z, rot: null })), props: (p.props || []).map(([kind, x, z, rot = 0, size = 1]) => ({ id: uid(), kind, x, z, rot, size })), shots: p.rows.filter((r) => r[0] <= o.level).map(([, n, emo, kn, en, own = {}, cam]): Shot => {
     const acts: Record<string, Act> = {}; for (const [q, d] of Object.entries(own)) { const a = act(d), base = p.all?.[+q]; if (base && typeof base !== 'string' && a.hold === undefined) a.hold = base.hold; if (a.hold === 'none') delete a.hold; acts[idOf(+q)] = a; } for (const [q, d] of Object.entries(p.all || {})) acts[idOf(+q)] ??= act(d);
     return F.shot({ text: k ? en : kn, who: n ? idOf(n) : '', emo, acts, cam: cam || 'auto' });
   }) }));
