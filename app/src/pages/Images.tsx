@@ -60,6 +60,7 @@ export default function Images({ engine, active }: { engine: Engine | null; acti
         <div className="form f3-side"><fieldset className="g3-set form" disabled={busy}>
           <div className="p3-tabs" role="tablist"><button type="button" role="tab" id="im-t-one" aria-selected={tab === 'one'} onClick={() => setTab('one')}>ಹೊಸ ಚಿತ್ರ</button><button type="button" role="tab" id="im-t-story" aria-selected={tab === 'story'} onClick={() => { read(); setTab('story'); }}>ಕಥೆಯ ಚಿತ್ರಗಳು</button></div>
           {tab === 'one' ? <div className="p3-panel" role="tabpanel" aria-labelledby="im-t-one">
+            <label>ಸಿದ್ಧ ಮಾದರಿ (prompt)<select id="im-idea" value="" onChange={(e) => { const d = I.IDEAS[e.target.value]; if (!d) return; typed.current = true; setText(d[1]); setWords(d[2]); setNote(''); setLook(d[3]); setShape(d[4]); say(`"${d[0]}" ಮಾದರಿ ಹಾಕಲಾಗಿದೆ. ಬೇಕಾದಂತೆ ತಿದ್ದಿ.`); }}><option value="">ಆಯ್ಕೆಮಾಡಿ…</option>{Object.entries(I.IDEAS).map(([k, d]) => <option key={k} value={k}>{d[0]}</option>)}</select></label>
             <label>ಚಿತ್ರದಲ್ಲಿ ಏನಿರಬೇಕು?<textarea id="im-text" rows={3} maxLength={1000} value={text} placeholder="ಸಂಜೆ ಹಳ್ಳಿಯಲ್ಲಿ ಒಬ್ಬ ರೈತ ಸಂತೋಷದಿಂದ ನಡೆಯುತ್ತಿದ್ದಾನೆ" onChange={(e) => { typed.current = false; setText(e.target.value); }} /></label>
             <label>ಸೇವೆಗೆ ಹೋಗುವ English ಪದಗಳು<textarea id="im-words" rows={4} maxLength={1500} value={words} onChange={(e) => { typed.current = true; setWords(e.target.value); }} /></label>
             <p className="dim">{note} ಇದು ತಾನಾಗಿ ಬರುತ್ತದೆ, ತಿದ್ದಬಹುದು.</p>
