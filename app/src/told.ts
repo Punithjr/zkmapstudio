@@ -85,7 +85,7 @@ export function toldOf(text: string): Told {
 /** things that the story speaks of and that must be seen: a tree by its name, a young plant that is planted */
 export function thingsOf(text: string): string[] {
   const out: string[] = []; if (/(ಗಿಡ|ಸಸಿ)\S* (\S+ ){0,2}(ನೆಟ್ಟ|ನೆಡು|ನೆಡಲು)|\bplant(ed|ing|s) (\w+ ){0,3}(trees?|saplings?)\b/i.test(text)) out.push('sapling');
-  const t = ([['palm', /ತೆಂಗಿನ ?ಮರ|\bcoconut (tree|palm)/i], ['neem', /ಬೇವಿನ ?ಮರ|\bneem tree/i], ['peepal', /(ಅಶ್ವತ್ಥ|ಅರಳಿ) ?ಮರ|ಅರಳಿ ?ಕಟ್ಟೆ|\bpeepal/i], ['tree', /(ಮಾವಿನ|ದೊಡ್ಡ|ಹಳೆಯ|ಹಳೇ) ?ಮರ|\b(mango|big|old|huge) tree\b/i]] as [string, RegExp][]).find(([, r]) => r.test(text)); if (t) out.push(t[0]); return out;
+  const t = ([['palm', /ತೆಂಗಿನ ?ಮರ|\bcoconut (tree|palm)/i], ['neem', /ಬೇವಿನ ?ಮರ|\bneem tree/i], ['peepal', /(ಅಶ್ವತ್ಥ|ಅರಳಿ) ?ಮರ|ಅರಳಿ ?ಕಟ್ಟೆ|\bpeepal/i], ['mango', /ಮಾವಿನ ?(ಹಣ್ಣಿನ ?)?ಮರ|\bmango tree/i], ['tree', /(ದೊಡ್ಡ|ಹಳೆಯ|ಹಳೇ) ?ಮರ|\b(big|old|huge) tree\b/i]] as [string, RegExp][]).find(([, r]) => r.test(text)); if (t) out.push(t[0]); return out;
 }
 
 /** words that name the new places */
