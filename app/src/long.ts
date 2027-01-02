@@ -12,7 +12,7 @@ import type { Tools } from './studio';
 
 /** seconds a film has at least */
 export const LEAST = 600, /** words for a second of film, with some to spare */ WORDS = 1.5;
-export interface Cell { id: string; scene: string; /** the lines it is shown for */ shots: string[]; words: string; seed: number; /** changes with every new picture */ pic?: string; /** the picture is a square, made on this device */ sq?: boolean }
+export interface Cell { id: string; scene: string; /** the lines it is shown for */ shots: string[]; words: string; /** the same with one person: the small engine on this device spoils small faces. Gone once the person wrote own words */ solo?: string; seed: number; /** changes with every new picture */ pic?: string; /** the picture is a square, made on this device */ sq?: boolean }
 export interface Book { film: Film; cells: Cell[]; look: string; /** length with the real voices */ secs: number }
 
 /* ---------- keeping it ---------- */
@@ -57,6 +57,8 @@ export function person(a: Actor, short = false): string {
   const top = a.hat === 'crown' ? 'gold crown' : s.extras?.includes('turban') ? `${s.cloth?.turban ? colour(s.cloth.turban.color) : 'white'} turban` : '', wear = w[1] ? `${c ? `${colour(c)} ` : ''}${w[1]}` : '';
   return `${who} with ${[top, face, short && top ? '' : hair, wear].filter(Boolean).slice(0, short ? 3 : 5).join(', ') || 'simple clothes'}`;
 }
+/** what is asked from a service for this picture */
+export const wordsFor = (c: Cell, self: boolean) => (self && c.solo) || c.words;
 /** lines are put together until a picture has been there long enough; talk between two shows both */
 export function cellsOf(f: Film, l: Line, every: number): Cell[] {
   const out: Cell[] = []; f.scenes.forEach((s, si) => {
@@ -64,7 +66,7 @@ export function cellsOf(f: Film, l: Line, every: number): Cell[] {
     groups.forEach((g, n) => {
       const talk = [...new Set(g.map((i) => i.shot.who).filter(Boolean))], text = g.map((i) => i.shot.text).join(' '), named = s.on.map((o) => f.cast.find((c) => c.id === o.id)!).filter((a) => a && a.name.length > 1 && text.includes(a.name.slice(0, -1))).map((a) => a.id), busy = s.on.map((o) => o.id).filter((id) => g.some((i) => ACT[i.shot.acts[id]?.move])), ids = [...new Set([...talk, ...named, ...busy, ...(n ? s.on.map((o) => o.id) : [])])].slice(0, 2), who = ids.map((id) => f.cast.find((c) => c.id === id)).filter(Boolean) as Actor[];
       const move = who.length ? ACT[g.map((i) => i.shot.acts[who[0].id]?.move).find((m) => m && ACT[m]) || ''] : '', mood = MOOD[g.find((i) => i.shot.who === ids[0] && MOOD[i.shot.emo])?.shot.emo || ''], place = `${PLACES[s.place] || s.place}, ${TIME[s.time] || 'daylight'}${SKY[s.weather] ? `, ${SKY[s.weather]}` : ''}`;
-      const people = who.length ? `${who.map((a) => person(a, who.length > 1)).join(' and ')}${who.length > 1 ? ', together' : ''}${[mood, move].filter(Boolean).map((x) => `, ${x}`).join('')}` : 'scenery without people'; out.push({ id: F.shot().id, scene: s.id, shots: g.map((i) => i.shot.id), words: f.cast[0]?.id === 'P01' ? `${people}. ${place}` /* the ready film says itself what everybody does */ : shown(text, `${people}. ${place}`), seed: 1000 + (out.length * 7919) % 900000 });
+      const group = (who: Actor[]) => (who.length ? `${who.map((a) => person(a, who.length > 1)).join(' and ')}${who.length > 1 ? ', together' : ''}${[mood, move].filter(Boolean).map((x) => `, ${x}`).join('')}` : 'scenery without people'), word = (who: Actor[]) => { const people = group(who); return f.cast[0]?.id === 'P01' ? `${people}. ${place}` /* the ready film says itself what everybody does */ : shown(text, `${people}. ${place}`); }; out.push({ id: F.shot().id, scene: s.id, shots: g.map((i) => i.shot.id), words: word(who), solo: word(who.slice(0, 1)), seed: 1000 + (out.length * 7919) % 900000 });
     });
   }); return out;
 }
