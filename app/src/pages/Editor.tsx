@@ -39,7 +39,7 @@ export default function Editor({ engine, active }: { engine: Engine | null; acti
     } setBusy(''); if (bad) say(bad, 'err'); else if (loose) say('ಸೇರಿತು. ಆದರೆ ಸಾಧನದಲ್ಲಿ ಜಾಗ ಸಾಲದ್ದರಿಂದ page ಮುಚ್ಚಿದರೆ ಈ file ಮತ್ತೆ ಸೇರಿಸಬೇಕು.', 'err'); else say('ಸೇರಿತು.', 'ok');
   };
   const addRef = useRef(add); addRef.current = add;
-  useEffect(() => { if (!ready) return; const f = () => { const x = taken<File>('editor'); if (x) void addRef.current([x]); }; f(); addEventListener('zkmap-pass', f); return () => removeEventListener('zkmap-pass', f); }, [ready]);
+  useEffect(() => { if (!ready) return; const f = () => { const x = taken<File | File[]>('editor'); if (x) void addRef.current([x].flat()); }; f(); addEventListener('zkmap-pass', f); return () => removeEventListener('zkmap-pass', f); }, [ready]);
   const gallery = async () => { if (ai) { ai.forEach((x) => URL.revokeObjectURL(x.url)); setAi(null); return; } const l: { id: string; words: string; url: string }[] = []; for (const s of I.shots().slice(0, 24)) { const b = await tools!.getPic(I.slot(s.id)).catch(() => undefined); if (b) l.push({ id: s.id, words: s.words, url: URL.createObjectURL(b) }); } setAi(l); };
   const shotIn = async (id: string) => { const b = await tools!.getPic(I.slot(id)); if (b) await add([new File([b], 'AI ಚಿತ್ರ', { type: b.type || 'image/png' })]); };
 

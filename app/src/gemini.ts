@@ -29,6 +29,13 @@ export async function write(prompt: string, signal: AbortSignal): Promise<Story>
   if (!text) throw new Error('Gemini ಈ ವಿಷಯಕ್ಕೆ ಕಥೆ ಕೊಡಲಿಲ್ಲ. ಬೇರೆ ರೀತಿ ಬರೆದು ಪ್ರಯತ್ನಿಸಿ.');
   return parse(text);
 }
+/** a line spoken by one of Google's voices: raw 16 bit sound comes back */
+let speaker = '';
+export async function speak(text: string, voice: string, how: string, signal: AbortSignal): Promise<{ pcm: Uint8Array; sr: number }> {
+  if (!speaker) { const l = (((await call('models?pageSize=200', key(), undefined, signal)).models || []) as { name: string }[]).map((m) => m.name.replace('models/', '')).filter((n) => /^gemini-.*tts/.test(n)).sort((a, b) => rank(b) - rank(a)); if (!l.length) throw new Error('ಈ Gemini key ಗೆ ಧ್ವನಿ ಮಾಡುವ model ಸಿಗಲಿಲ್ಲ.'); speaker = l.find((n) => /flash/.test(n)) || l[0]; }
+  const j = await call(`models/${speaker}:generateContent`, key(), { contents: [{ role: 'user', parts: [{ text: `Say in natural Kannada, ${how}: ${text}` }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } } }, signal);
+  const p = (j.candidates?.[0]?.content?.parts || []).find((x: any) => x.inlineData?.data)?.inlineData; if (!p) throw new Error('Gemini ಈ ಸಾಲಿಗೆ ಧ್ವನಿ ಕೊಡಲಿಲ್ಲ.'); const s = atob(p.data), pcm = new Uint8Array(s.length & ~1); for (let i = 0; i < pcm.length; i++) pcm[i] = s.charCodeAt(i); return { pcm, sr: +(/rate=(\d+)/.exec(p.mimeType)?.[1] || 24000) };
+}
 /** what a Kannada sentence shows, said in English for a picture service */
 export async function describe(text: string, signal: AbortSignal): Promise<string> {
   const j = await call(`models/${model()}:generateContent`, key(), { contents: [{ role: 'user', parts: [{ text: `Describe in English, in one sentence of at most 60 words, the picture that this text asks for: people with age, look and clothes, action, place, light. Set it in India unless it says otherwise. Answer only with the sentence.\n\n${text}` }] }] }, signal);
