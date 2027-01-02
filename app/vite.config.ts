@@ -19,10 +19,13 @@ const app = () => ({
   }
 });
 
+/** changes when anything that draws a film changes: pieces of an unfinished video from before are then not used (src/half.ts) */
+const draw = () => { const h = createHash('sha256'); for (const d of ['src', '../js']) for (const n of readdirSync(d).sort()) if (/\.[jt]s$/.test(n) && n !== 'sw.js') h.update(n).update(readFileSync(`${d}/${n}`)); return h.digest('hex').slice(0, 12); };
+
 // The site is served straight from the repository root (GitHub Pages, branch main),
 // so the build writes index.html and assets/ there. File names stay fixed.
 export default defineConfig({
-  base: './',
+  base: './', define: { __DRAW__: JSON.stringify(draw()) },
   plugins: [react(), app()],
   worker: { format: 'es', rollupOptions: { output: { entryFileNames: 'assets/[name].js' } } },
   build: {

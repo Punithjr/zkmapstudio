@@ -7,12 +7,18 @@ export const SHAPES: Record<string, [string, number, number]> = { '16:9': ['ಅ�
 /** name, words put before the picture's own words, models of AI Horde that suit it (all of the SDXL family, so one set of numbers fits) */
 export const LOOKS: Record<string, [string, string, string[]]> = {
   anim: ['3D cartoon film', '3D animated feature film still, stylised characters, large expressive eyes, soft textures, warm light, detailed background', ['AlbedoBase XL (SDXL)', 'SDXL 1.0']],
+  glow: ['3D cartoon, ಬಣ್ಣದ ಬೆಳಕು', '3D animated feature film still, stylised characters, large expressive eyes, fine hair strands, warm coral light on faces, cool blue background, glowing bokeh, shallow depth of field', ['AlbedoBase XL (SDXL)', 'SDXL 1.0']],
   real: ['ನೈಜ ಸಿನಿಮಾ', 'photorealistic cinematic film still, natural skin, detailed fabric, dramatic side light, shallow depth of field, 35mm lens', ['AlbedoBase XL (SDXL)', 'SDXL 1.0', 'ICBINP XL']],
   anime: ['Anime', 'anime film screenshot, clean line art, painted background, vivid colours', ['AAM XL', 'AlbedoBase XL (SDXL)', 'SDXL 1.0']],
   paint: ['ಚಿತ್ರಕಲೆ', 'oil painting, visible brush strokes, rich colours, classical Indian composition', ['AlbedoBase XL (SDXL)', 'SDXL 1.0']],
   water: ['ಜಲವರ್ಣ', 'soft watercolour illustration on paper, gentle colours, picture book', ['AlbedoBase XL (SDXL)', 'SDXL 1.0']],
   comic: ['Comic', 'comic book panel, bold ink outlines, flat colours, halftone shading', ['AlbedoBase XL (SDXL)', 'SDXL 1.0']],
   poster: ['ಸಿನಿಮಾ poster', 'epic movie poster artwork, dramatic light, strong central composition, no lettering', ['AlbedoBase XL (SDXL)', 'SDXL 1.0']],
+};
+/** ready descriptions: name, what it is in Kannada, the words, look and shape. Short, because the small models read only the first 75 or so words */
+export const IDEAS: Record<string, [string, string, string, string, string]> = {
+  snow: ['ಹಿಮದಲ್ಲಿ ಪ್ರೇಮಿಗಳು', 'ರಾತ್ರಿ ಬೀಳುವ ಹಿಮದಲ್ಲಿ ಯುವತಿ ತನ್ನ ಪ್ರಿಯಕರನ ಮುಖವನ್ನು ಎರಡೂ ಕೈಗಳಿಂದ ಹಿಡಿದು ನಗುತ್ತಿದ್ದಾಳೆ', 'close-up side view of a young woman and a young man in love, face to face in falling snow at night, the woman with long brown hair, earrings, cream coat and red scarf holds his face in her hands, the man with blond hair, short beard and navy coat smiles at her, snowy street lamps behind', 'glow', '9:16'],
+  himalaya: ['ಹಿಮಾಲಯದಲ್ಲಿ ಭಾರತೀಯ ಜೋಡಿ', 'ಹಿಮಾಲಯದ ಹಿಮದಲ್ಲಿ ಭಾರತೀಯ ಜೋಡಿ ಒಬ್ಬರನ್ನೊಬ್ಬರು ನೋಡಿ ನಗುತ್ತಿದ್ದಾರೆ', 'close-up side view, romantic young adult Indian couple in falling snow at dusk, she gently holds his face in her hands, smiling eye to eye, she has a long black braid, small red bindi, maroon shawl, he has black hair, short beard, grey wool coat, Himalayan peaks and warm village lights behind', 'glow', '9:16'],
 };
 export const FLUX = 'Flux.1-Schnell fp8 (Compact)', NOT = 'text, letters, watermark, signature, blurry, low quality, deformed face, extra fingers, extra limbs, nudity';
 const HORDE = 'https://aihorde.net/api/v2', POLLEN = 'https://gen.pollinations.ai', AGENT = { 'Client-Agent': 'zkmap-studio:1:github.com' };

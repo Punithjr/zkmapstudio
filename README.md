@@ -34,6 +34,7 @@ AI video ಮಾಡಲು (GPU ಬೇಕು: Colab, Kaggle ಅಥವಾ ಸ್ವ
 - **ಶಕ್ತಿಗಳು**: ಆಕಾಶದಲ್ಲಿ ಹಾರಾಟ, ಮಿಂಚಿನ ವೇಗದ ಓಟ, ಕೈಯಿಂದ ಬೆಂಕಿ ಮತ್ತು ಮಿಂಚು, ರಕ್ಷಾ ಕವಚ, ಶಕ್ತಿ ಪಡೆಯುವುದು, ಮನಸ್ಸಿನಿಂದ ಎತ್ತುವುದು, ಲೇಸರ್, ಹಾಲೊಗ್ರಾಮ್. ಮೂರೂ ರೂಪದ ಪಾತ್ರಗಳಿಗೆ ಕೆಲಸ ಮಾಡುತ್ತವೆ, ಶಬ್ದವೂ ಇದೆ.
 - **ಕಥೆಯಿಂದ ತಾನಾಗಿ**: "ಆಕಾಶದಲ್ಲಿ ಹಾರಿದನು", "ಬೆಂಕಿ ಎಸೆದನು", "ಮಿಂಚು ಬಿಟ್ಟನು", "ರಕ್ಷಾ ಕವಚ", "ಲೇಸರ್", "ಮಿಂಚಿನ ವೇಗ" (ಪದಗಳು `told.ts` ನಲ್ಲಿ). ಸಾಲಿನಲ್ಲಿ ಹೆಸರಿರುವ ಇನ್ನೊಂದು ಪಾತ್ರದ ಮೇಲೆ ಗುರಿ ಇಡುತ್ತದೆ; ಕೈಯಿಂದಲೂ ಆರಿಸಬಹುದು.
 - **ಸಿನಿಮಾ Agent**: ವಿಷಯ ಅಥವಾ ಕಥೆ ಕೊಟ್ಟರೆ ಕಥೆ, ಪಾತ್ರ, ದೃಶ್ಯ, ಧ್ವನಿ, ವಿಡಿಯೋ ಒಂದಾದ ಮೇಲೆ ಒಂದು ತಾನೇ ಮಾಡುತ್ತದೆ. ದೃಶ್ಯಗಳನ್ನು ಮತ್ತು ಕೊನೆಯ MP4 ಅನ್ನು ತೆರೆದು ಪರೀಕ್ಷಿಸುತ್ತದೆ. ವಿಷಯದಿಂದ ಹೊಸ ಕಥೆಗೆ ನಿಮ್ಮ ಉಚಿತ Gemini key ಬೇಕು; ಇಲ್ಲದಿದ್ದರೆ studio ದ ಕಥೆ ಬಳಸುತ್ತದೆ ಮತ್ತು ಹಾಗೆಂದು ಹೇಳುತ್ತದೆ.
+- **ನಿಂತ ವಿಡಿಯೋ ಮುಂದುವರಿಯುತ್ತದೆ**: 3D ವಿಡಿಯೋ ತಯಾರಿ ಮಧ್ಯದಲ್ಲಿ ನಿಂತರೆ (ಪುಟ ಮುಚ್ಚಿದರೂ), film ಬದಲಿಸದೆ ಅದೇ ಗಾತ್ರದಲ್ಲಿ ಮತ್ತೆ ಒತ್ತಿದರೆ ನಿಂತಲ್ಲಿಂದ ಮುಂದುವರಿಯುತ್ತದೆ. ಮುಗಿದ ಭಾಗಗಳು browser ನಲ್ಲೇ ಇರುತ್ತವೆ, ವಿಡಿಯೋ ಮುಗಿದ ಮೇಲೆ ತಾವೇ ಅಳಿಯುತ್ತವೆ.
 - **ಕಥೆಯಲ್ಲಿ ಹೇಳಿದ್ದು ಕಾಣುತ್ತದೆ**: "ಗಿಡ ನೆಟ್ಟರು" ಎಂದರೆ ಅಗೆಯುವ ಚಲನೆ ಮತ್ತು ಎಳೆಯ ಗಿಡ, "ದೊಡ್ಡ ಮಾವಿನ ಮರ" ಎಂದರೆ ಆ ಮರ. "ಮೊಮ್ಮಗಳು ಗೌರಿ", "ಹುಡುಗ ಕಿಟ್ಟು" ಒಬ್ಬರೇ ಪಾತ್ರ. ಎಲ್ಲರೂ ಒಟ್ಟಿಗೆ ಮಾಡುವುದನ್ನು ಕ್ಯಾಮೆರಾ ಒಟ್ಟಿಗೆ ತೋರಿಸುತ್ತದೆ.
 - **ಪಾತ್ರಗಳು**: ಸೂಪರ್ ಹೀರೋ (ಗಂಡು, ಹೆಣ್ಣು), ರೋಬೋಟ್, ವಿಜ್ಞಾನಿ. Character Studio ದಲ್ಲಿ cape ಮತ್ತು jet pack.
 - **ಜಾಗ ಮತ್ತು ವಸ್ತು**: Technology ಲ್ಯಾಬ್, ರೋಬೋಟ್, ಡ್ರೋನ್, ಹಾಲೊಗ್ರಾಮ್ ಪರದೆ, ಸರ್ವರ್, ಲ್ಯಾಪ್‌ಟಾಪ್.
@@ -66,6 +67,7 @@ Animation Studio → **Anima**. ಪಾತ್ರಗಳು ತಾವಾಗಿ ನ�
 
 ಪದಗಳಿಂದ ನಿಜವಾದ AI ಚಿತ್ರ. ಕನ್ನಡ ವಾಕ್ಯದಿಂದ ಪಾತ್ರ, ಸ್ಥಳ, ಸಮಯ, ಕೆಲಸ ತಿಳಿದು English ಪದಗಳನ್ನು studio ತಾನೇ ಬರೆಯುತ್ತದೆ (`js/look.js` ನ `sceneWords`). ತೆರೆದ ಕಥೆಯ ಪ್ರತಿ ದೃಶ್ಯಕ್ಕೂ ಚಿತ್ರ ಮಾಡಿ 2D ಕಥೆಗೆ ಸೇರಿಸಬಹುದು.
 
+- **ಸಿದ್ಧ ಮಾದರಿಗಳು** (`IDEAS`): ಒಂದು ಆಯ್ಕೆಯಿಂದ prompt, ಶೈಲಿ, ಆಕಾರ ತುಂಬುತ್ತದೆ ("ಹಿಮದಲ್ಲಿ ಪ್ರೇಮಿಗಳು", "ಹಿಮಾಲಯದಲ್ಲಿ ಭಾರತೀಯ ಜೋಡಿ"). "3D cartoon, ಬಣ್ಣದ ಬೆಳಕು" ಶೈಲಿ: ಮುಖದ ಮೇಲೆ ಬೆಚ್ಚನೆಯ ಬೆಳಕು, ನೀಲಿ ಹಿನ್ನೆಲೆ.
 - **ಈ computer ನಲ್ಲೇ** (`painter.ts`, `painter.worker.ts`, `clip.ts`): computer ನಲ್ಲಿ ಮೊದಲ ಆಯ್ಕೆ. [SD-Turbo](https://huggingface.co/gizza-ai/sd-turbo-web) model (1.7 GB) ಒಮ್ಮೆ ಇಳಿಸಿ browser ನಲ್ಲಿ ಉಳಿಸುತ್ತದೆ. ONNX Runtime Web (`lib/paint/`, MIT) ಅದನ್ನು GPU (WebGPU) ಅಥವಾ processor ನಲ್ಲಿ ಓಡಿಸುತ್ತದೆ. ಸೇವೆ, key, ಸರತಿ ಬೇಡ; ಪದಗಳು ಹೊರಗೆ ಹೋಗುವುದಿಲ್ಲ. 512×512. Processor ನಲ್ಲಿ ವೇಗಕ್ಕೆ [TAESD](https://github.com/madebyollin/taesd) (MIT). ಚಿಕ್ಕ ಮುಖಗಳನ್ನು [YuNet](https://huggingface.co/opencv/face_detection_yunet) (MIT) ಹುಡುಕುತ್ತದೆ; ಪ್ರತಿ ಮುಖವನ್ನು ದೊಡ್ಡದು ಮಾಡಿ ಮತ್ತೆ ಬಿಡಿಸಿ ಅದೇ ಜಾಗಕ್ಕೆ ಸೇರಿಸುತ್ತದೆ. `lib/paint/room.html` ಮತ್ತು `sw.js` ಇಂದ processor ನ ಎಲ್ಲಾ core ಬಳಕೆ (Chrome, Edge); ಅವು ಉಳಿದ site ಅನ್ನು ಮುಟ್ಟುವುದಿಲ್ಲ. Phone ನಲ್ಲಿ ಆಗುವುದಿಲ್ಲ. Powered by Stability AI: ಪರವಾನಗಿ Stability AI Community License (ವರ್ಷಕ್ಕೆ $1M ಗಿಂತ ಕಡಿಮೆ ಆದಾಯ; ವಾಣಿಜ್ಯ ಬಳಕೆಗೆ ನೋಂದಣಿ ಬೇಕು)
 - **ಸ್ಪಷ್ಟ ಮಾಡಿ** (`clear` in `painter.worker.ts`): ಯಾವುದೇ ಚಿತ್ರವನ್ನು 4 ಪಟ್ಟು (640 ಕ್ಕಿಂತ ದೊಡ್ಡದಾದರೆ 2 ಪಟ್ಟು) ದೊಡ್ಡದು, ಸ್ಪಷ್ಟ ಮಾಡುತ್ತದೆ. [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) ನ `realesr-general-x4v3` (BSD-3-Clause), `lib/paint/realesr-clear.onnx`, 4.9 MB. ತಪ್ಪಾಗಿ ಬಂದ ಕೈ, ತುಟಿಯ ಆಕಾರ ಇದರಿಂದ ಸರಿಯಾಗುವುದಿಲ್ಲ.
 - **ಕಣ್ಣು, ಬಾಯಿ ಸರಿಪಡಿಸಿ** (`whole` in `painter.worker.ts`, `eyes.ts`): ಮೊದಲು ಎರಡು ಕಣ್ಣು ಹೊಂದಿಸಿ, ನಂತರ ಕಣ್ಣು, ಮೂಗು, ಬಾಯಿಯನ್ನು [RestoreFormer++](https://github.com/wzhouxiff/RestoreFormerPlusPlus) (Apache-2.0, `lib/paint/face/`, 74 MB, ಮೊದಲ ಬಳಕೆಯಲ್ಲಿ ಒಮ್ಮೆ ಇಳಿಯುತ್ತದೆ) ನಿಂದ ಹೊಸದಾಗಿ ಬಿಡಿಸುತ್ತದೆ. ತೆರೆದ ಕಣ್ಣು ತೀರಾ ಕೆಟ್ಟಿದ್ದರೆ ಮೊದಲು ಅಲ್ಲಿ ಸರಳ ಕಣ್ಣಿನ ರೇಖಾಚಿತ್ರ ಹಾಕುತ್ತದೆ (`sketch`), AI ಅದನ್ನು ನೈಜ ಕಣ್ಣಾಗಿಸುತ್ತದೆ. ಚರ್ಮದ ಬಣ್ಣದ ತೇಪೆ ಮತ್ತು ಗಾಢ ನೆರಳನ್ನು ಸಮ ಮಾಡುತ್ತದೆ (`evenSkin`). ಹೊಸ ಚಿತ್ರಕ್ಕೆ ತಾನಾಗಿ (3D cartoon, ನೈಜ, poster ಶೈಲಿ). GFPGAN ಬಳಸಿಲ್ಲ: ಅದರ license ನಲ್ಲಿ ವಾಣಿಜ್ಯ ಬಳಕೆಗೆ ಅಲ್ಲದ ಭಾಗಗಳಿವೆ.
@@ -102,6 +104,13 @@ Gemini, ElevenLabs, Pollinations ಮತ್ತು ಸ್ವಂತ ಚಿತ್ರ
 - `python server/pictures.py`, ನಂತರ studio ದಲ್ಲಿ `http://localhost:8080/v1` ಹಾಕಿ
 - ಬೇರೆ ವಿಳಾಸದಲ್ಲಿ studio ನಡೆಸಿದರೆ `--site http://...`, key ಬೇಕಿದ್ದರೆ `--key ...`, ಬೇರೆ model ಗೆ `--model ...`
 - SD-Turbo model ಗೆ ಅದರದೇ licence ಇದೆ: https://huggingface.co/stabilityai/sd-turbo
+
+## 10 ನಿಮಿಷ ವಿಡಿಯೋ (`app/src/long.ts`, `app/src/pages/Long.tsx`)
+A film of at least ten minutes made of AI pictures: story → a picture for every moment (about 14 seconds) → voices, music, subtitles → one MP4.
+- Story: the ready film of `epic.ts`, the person's own text, or Gemini with their own key (written in parts until it is long enough).
+- The voices are made first, so the length is the true one. Up to 30 % may be added as pauses to reach ten minutes; a story that is shorter than that is said to be too short, with the number of words that are missing.
+- Pictures come from any service of AI Image Studio. Each is kept (`long:<film>:<picture>` in IndexedDB, the film in `zkmap-long-v1`), only missing ones are asked for, and one picture can be made again: then only its scene is rendered anew (`cuts.ts`, `How.marks`). One such film is kept at a time. It is not part of the backup.
+- The mouths do not move, and the same person does not look exactly the same in every picture. For that there is "20 ಪಾತ್ರ ಸಿನಿಮಾ".
 
 ## Audio Studio (`app/src/mixer.ts`, `synth.ts`, `compose.ts`, `effects.ts`, `voicefx.ts`)
 

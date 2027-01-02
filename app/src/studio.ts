@@ -5,7 +5,7 @@ import markup from './studio.html?raw';
 export interface Project { P: { title: string; key?: string; about?: string; scenes: unknown[]; chars: unknown[] }; story: string; day?: string; pic?: string }
 export interface Tools {
   story(): any; read(text: string): any; isKannada(t: string): boolean; loadVoice(): Promise<unknown>; speak(text: string, voice: string, pitch: number, rate: number): Promise<Clip>; envelope(c: Clip): number[];
-  mixFilm(film: unknown, opt: { music: string; musicVol: number; sfx: boolean }): Promise<AudioBuffer>; exportMp4(src: { W: number; H: number; fps: number; total: number; frame(t: number): Promise<HTMLCanvasElement> }, audio: AudioBuffer | null, onProgress: (p: number) => void, cancelled: () => boolean): Promise<Blob | null>;
+  mixFilm(film: unknown, opt: { music: string; musicVol: number; sfx: boolean }): Promise<AudioBuffer>; exportMp4(src: { W: number; H: number; fps: number; total: number; frame(t: number): Promise<HTMLCanvasElement>; keep?: import('./half').Keep; /** bits a second, when it is not the usual number */ bits?: number }, audio: AudioBuffer | null, onProgress: (p: number, from?: number) => void, cancelled: () => boolean): Promise<Blob | null>;
   EL: { getKey(): string; voiceList(): { id: string; name: string; g: string }[]; lineKey(b: { text: string; emo: string }, voice: string): string; make(b: { text: string; emo: string }, voice: string): Promise<Blob>; toClip(b: Blob): Promise<Clip> };
   backdrop: import('./anima').Backdrop; getPic(k: string): Promise<Blob | undefined>; putPic(k: string, b: Blob): Promise<unknown>; delPic(k: string): Promise<unknown>;
 }

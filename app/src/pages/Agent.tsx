@@ -4,6 +4,7 @@ import * as F from '../film';
 import type { Film } from '../film';
 import * as G from '../gemini';
 import { GENRES } from '../genres';
+import { halfOf, partOf } from '../half';
 import { Icon } from '../icons';
 import { now, safe, save, SHAPES, SIZES, why, type Made } from '../make3d';
 import { pass, send } from '../open';
@@ -22,7 +23,7 @@ export default function Agent({ engine, active }: { engine: Engine | null; activ
   const keep = (f: Film) => { const l = F.films(), i = l.findIndex((x) => x.film.id === f.id), one = { film: f, pic: shots.current[0] || '' }; if (i >= 0) l[i] = one; else l.unshift(one); if (!F.keep(l)) return false; try { localStorage.setItem(LAST, f.id); } catch { /* only a wish */ } dispatchEvent(new Event('zkmap-films')); return true; };
   const work = async (again?: Film) => {
     if (!tools || busy) return; if (now.making) { setMsg(['ಬೇರೆ ಪುಟದಲ್ಲಿ ಒಂದು ವಿಡಿಯೋ ತಯಾರಾಗುತ್ತಿದೆ. ಅದು ಮುಗಿದ ಮೇಲೆ ಶುರು ಮಾಡಿ.', 'err']); return; }
-    const c = (ctl.current = new AbortController()), a: A.Ask = { idea, kind, shape: again?.aspect || shape, p: SIZES[size][1], ai, wait }; setBusy(true); setMsg(['', '']); setRows(again ? { story: { state: 'done', text: `“${again.title}”, ಹಿಂದೆ ಉಳಿಸಿದ್ದು.` } } : {}); setStory(''); setFilm(again || null); setPics([]); shots.current = []; setLeft(null); setOut((o) => { if (o) URL.revokeObjectURL(o.url); return null; });
+    const was = halfOf(again), c = (ctl.current = new AbortController()), a: A.Ask = { idea, kind, shape: again?.aspect || shape, p: was ? Math.min(was.W, was.H) : SIZES[size][1], ai, wait }; setBusy(true); setMsg(['', '']); setRows(again ? { story: { state: 'done', text: `“${again.title}”, ಹಿಂದೆ ಉಳಿಸಿದ್ದು.` } } : {}); setStory(''); setFilm(again || null); setPics([]); shots.current = []; setLeft(null); setOut((o) => { if (o) URL.revokeObjectURL(o.url); return null; });
     const h: A.Hands = {
       tools, signal: c.signal, at: (s, state, text, part) => { step.current = s; setRows((r) => ({ ...r, [s]: { state, text, part } })); }, story: setStory, film: setFilm, pic: (i, u) => { shots.current[i] = u; setPics([...shots.current]); },
       see: (x) => { const v = view.current; if (!v) return; v.width = Math.min(1280, x.width); v.height = Math.round(v.width * x.height / x.width); v.getContext('2d')!.drawImage(x, 0, 0, v.width, v.height); },
@@ -36,7 +37,7 @@ export default function Agent({ engine, active }: { engine: Engine | null; activ
       const m = (e as Error).message, stop = m === 'stop' || c.signal.aborted, t = stop ? 'ನಿಲ್ಲಿಸಲಾಗಿದೆ.' : m === 'story' ? 'ಇದರಿಂದ ಕಥೆ ಸಿಗಲಿಲ್ಲ. ಎರಡು ಮೂರು ವಾಕ್ಯ ಬರೆಯಿರಿ.' : m === 'blank' ? 'ದೃಶ್ಯದ ಚಿತ್ರ ಖಾಲಿ ಬಂದಿದೆ. ಪುಟವನ್ನು refresh ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.' : why(e); setRows((r) => ({ ...r, [step.current]: { state: 'err', text: t } })); setLeft(old()); setMsg([stop ? 'Agent ನಿಂತಿದೆ.' : 'Agent ಮುಂದುವರಿಯಲಿಲ್ಲ. ಎಲ್ಲಿ ನಿಂತಿತು ಎಂದು ಮೇಲೆ ಇದೆ.', stop ? '' : 'err']);
     } setAsking(false); setBusy(false);
   };
-  const running = Object.keys(rows).length > 0;
+  const half = busy ? undefined : halfOf(left), running = Object.keys(rows).length > 0;
   return (
     <section className="page ag" id="agent">
       <h1>ಸಿನಿಮಾ Agent</h1><p className="lead">ನೀವು ಹೇಳಿ, agent ಮಾಡುತ್ತದೆ: ಕಥೆ, ಪಾತ್ರ, ದೃಶ್ಯ, ಧ್ವನಿ, ವಿಡಿಯೋ. ಪ್ರತಿ ಹಂತವನ್ನು ತಾನೇ ಪರಿಶೀಲಿಸುತ್ತದೆ.</p>
@@ -46,7 +47,7 @@ export default function Agent({ engine, active }: { engine: Engine | null; activ
         <label className="row chk"><input type="checkbox" id="ag-wait" checked={wait} onChange={(e) => setWait(e.target.checked)} />ವಿಡಿಯೋ ಮಾಡುವ ಮೊದಲು ದೃಶ್ಯಗಳನ್ನು ನನಗೆ ತೋರಿಸು</label>
         {has ? <label className="row chk"><input type="checkbox" id="ag-ai" checked={ai} onChange={(e) => setAi(e.target.checked)} />ವಿಷಯದಿಂದ ಕಥೆಯನ್ನು Gemini AI ಬರೆಯಲಿ (ವಿಷಯ Google ಗೆ ಹೋಗುತ್ತದೆ)</label> : <p className="dim">ಬರೀ ವಿಷಯ ಕೊಟ್ಟು ಹೊಸ ಕಥೆ ಬರೆಸಲು <a href="#story">AI Story Studio</a> ದಲ್ಲಿ ನಿಮ್ಮ ಉಚಿತ Gemini key ಸೇರಿಸಿ. ಪೂರ್ತಿ ಕಥೆ ಬರೆದರೆ key ಬೇಡ.</p>}
       </fieldset>
-      <div className="row"><button type="button" className={busy ? '' : 'main'} id="ag-go" disabled={!tools} onClick={() => (busy ? ctl.current?.abort() : work())}>{busy ? 'ನಿಲ್ಲಿಸಿ' : 'ಸಿನಿಮಾ ಮಾಡು'}</button>{!busy && left && <button type="button" id="ag-on" onClick={() => work(left)}>“{left.title}” ಮುಂದುವರಿಸಿ</button>}</div>
+      <div className="row"><button type="button" className={busy ? '' : 'main'} id="ag-go" disabled={!tools} onClick={() => (busy ? ctl.current?.abort() : work())}>{busy ? 'ನಿಲ್ಲಿಸಿ' : 'ಸಿನಿಮಾ ಮಾಡು'}</button>{!busy && left && <button type="button" id="ag-on" onClick={() => work(left)}>“{left.title}” ಮುಂದುವರಿಸಿ{half ? ` (ವಿಡಿಯೋ ${partOf(half)}% ಆಗಿದೆ)` : ''}</button>}</div>
       {running && <ol className="ag-steps" id="ag-steps">{(Object.entries(A.STEPS) as [A.Step, string][]).map(([k, t], i) => { const r = rows[k]; return <li key={k} data-state={r?.state || 'wait'}><i aria-hidden="true">{i + 1}</i><div><b>{t}</b> <small>{r ? SAY[r.state] : 'ಕಾಯುತ್ತಿದೆ'}</small>{r && <p>{r.text}</p>}{r?.state === 'now' && !asking && <progress value={r.part} max={1} aria-label={t} />}</div></li>; })}</ol>}
       {asking && <div className="ag-ok" role="status"><p>ದೃಶ್ಯಗಳು ಸಿದ್ಧ. ಕೆಳಗೆ ನೋಡಿ. ಸರಿಯಿದ್ದರೆ ವಿಡಿಯೋ ಶುರು ಮಾಡಿ. ಅದಕ್ಕೆ ಸಮಯ ಬೇಕು, ಮುಗಿಯುವವರೆಗೆ ಪುಟ ತೆರೆದಿಡಿ.</p><div className="row"><button type="button" className="main" id="ag-yes" onClick={() => yes.current?.()}>ಸರಿ, ವಿಡಿಯೋ ಮಾಡು</button><button type="button" id="ag-edit" onClick={() => { const f = film; ctl.current?.abort(); if (f) pass('film3d', f); }}>3D Film Studio ದಲ್ಲಿ ತಿದ್ದಿ</button></div></div>}
       <p id="ag-msg" role="status" className={msg[1]}>{msg[0]}</p>

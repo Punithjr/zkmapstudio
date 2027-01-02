@@ -3,6 +3,7 @@ import { filmMix, GOALS, master, why as whySound } from './mixer';
 import { working } from './sounds';
 import { timeline, type Actor, type Clip, type Film, type Line, type Shot } from './film';
 import { FilmStage } from './filmstage';
+import { keeper, type Keep } from './half';
 import { branched, only, route } from './five';
 import { deepen } from './four';
 import * as M from './motion';
@@ -23,7 +24,7 @@ const stopped = () => new Error('stop'), breath = () => new Promise((r) => setTi
 /** what went wrong, in words */
 export function why(e: unknown): string {
   const m = (e as Error)?.message || ''; if (m !== 'stop') console.error(e);
-  return m === 'stop' ? 'ವಿಡಿಯೋ ರದ್ದಾಯಿತು.' : /^no-/.test(m) ? 'ಈ browser ನಲ್ಲಿ MP4 ಮಾಡಲು ಆಗುವುದಿಲ್ಲ. ಹೊಸ Chrome ಅಥವಾ Edge ಬಳಸಿ.' : m === 'size' ? 'ಈ ಸಾಧನ ಇಷ್ಟು ದೊಡ್ಡ ವಿಡಿಯೋ ಮಾಡಲಾರದು. ಚಿಕ್ಕ ಗಾತ್ರ ಆಯ್ಕೆಮಾಡಿ.' : m === 'lost' ? 'Graphics ಮೆಮೊರಿ ಸಾಲಲಿಲ್ಲ. ಪುಟ refresh ಮಾಡಿ, ಚಿಕ್ಕ ಗಾತ್ರ ಆಯ್ಕೆಮಾಡಿ.' : /^(gone|lost|silent)/.test(m) ? whySound(e) : m.startsWith('caps:') ? `ವಿಡಿಯೋದಿಂದ ತೆಗೆದ ಈ ಚಲನೆ ಸಿಗಲಿಲ್ಲ: ${m.slice(5)}. Animation Studio ದಲ್ಲಿ ಮತ್ತೆ ಸೇರಿಸಿ.` : /webgl/i.test(m) ? 'ಈ browser ನಲ್ಲಿ 3D (WebGL) ಕೆಲಸ ಮಾಡುತ್ತಿಲ್ಲ. Chrome ಅಥವಾ Edge ನ ಹೊಸ ಆವೃತ್ತಿ ಬಳಸಿ.' : 'ವಿಡಿಯೋ ತಯಾರಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+  return m === 'pics' ? 'ಕೆಲವು ಚಿತ್ರಗಳು ಸಿಗಲಿಲ್ಲ. ಅವನ್ನು ಮತ್ತೆ ತಯಾರಿಸಿ.' : m === 'stop' ? 'ವಿಡಿಯೋ ರದ್ದಾಯಿತು.' : /^no-/.test(m) ? 'ಈ browser ನಲ್ಲಿ MP4 ಮಾಡಲು ಆಗುವುದಿಲ್ಲ. ಹೊಸ Chrome ಅಥವಾ Edge ಬಳಸಿ.' : m === 'size' ? 'ಈ ಸಾಧನ ಇಷ್ಟು ದೊಡ್ಡ ವಿಡಿಯೋ ಮಾಡಲಾರದು. ಚಿಕ್ಕ ಗಾತ್ರ ಆಯ್ಕೆಮಾಡಿ.' : m === 'lost' ? 'Graphics ಮೆಮೊರಿ ಸಾಲಲಿಲ್ಲ. ಪುಟ refresh ಮಾಡಿ, ಚಿಕ್ಕ ಗಾತ್ರ ಆಯ್ಕೆಮಾಡಿ.' : /^(gone|lost|silent)/.test(m) ? whySound(e) : m.startsWith('caps:') ? `ವಿಡಿಯೋದಿಂದ ತೆಗೆದ ಈ ಚಲನೆ ಸಿಗಲಿಲ್ಲ: ${m.slice(5)}. Animation Studio ದಲ್ಲಿ ಮತ್ತೆ ಸೇರಿಸಿ.` : /webgl/i.test(m) ? 'ಈ browser ನಲ್ಲಿ 3D (WebGL) ಕೆಲಸ ಮಾಡುತ್ತಿಲ್ಲ. Chrome ಅಥವಾ Edge ನ ಹೊಸ ಆವೃತ್ತಿ ಬಳಸಿ.' : 'ವಿಡಿಯೋ ತಯಾರಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
 }
 
 /* ---------- the sound of a film ---------- */
@@ -62,11 +63,11 @@ export interface Made { blob: Blob; W: number; H: number; secs: number }
 /** only one video is made at a time */
 export const now = { making: false };
 const hold = (e: BeforeUnloadEvent) => e.preventDefault();
-export async function run(j: Job, body: (W: number, H: number) => Promise<{ total: number; audio: AudioBuffer; frame: (t: number) => Promise<HTMLCanvasElement>; max: number }>, end: () => void): Promise<Made> {
+export async function run(j: Job, body: (W: number, H: number) => Promise<{ total: number; audio: AudioBuffer; frame: (t: number) => Promise<HTMLCanvasElement>; max: number; keep?: Keep; bits?: number }>, end: () => void): Promise<Made> {
   now.making = true; addEventListener('beforeunload', hold);
   try {
     const [W, H] = dims(j.shape, j.p), s = await body(W, H); if (W > s.max || H > s.max) throw new Error('size'); if (j.halted()) throw stopped(); const t0 = performance.now(); let seen = 0; j.say('ವಿಡಿಯೋ ತಯಾರಾಗುತ್ತಿದೆ… 0%', 0.001);
-    const blob = await j.tools.exportMp4({ W, H, fps: j.fps, total: s.total, frame: async (t) => { const c = await s.frame(t), n = performance.now(); if (n - seen > 400) { seen = n; j.see?.(c); } return c; } }, s.audio, (p) => { const left = p > 0.02 ? (performance.now() - t0) / p * (1 - p) / 1000 : 0; j.say(`ವಿಡಿಯೋ ತಯಾರಾಗುತ್ತಿದೆ… ${Math.floor(p * 100)}%${left ? `, ಸುಮಾರು ${left > 90 ? `${Math.round(left / 60)} ನಿಮಿಷ` : `${Math.ceil(left)} ಸೆಕೆಂಡ್`} ಬಾಕಿ` : ''}`, Math.max(0.001, p)); }, j.halted);
+    const blob = await j.tools.exportMp4({ W, H, fps: j.fps, total: s.total, keep: s.keep, bits: s.bits, frame: async (t) => { const c = await s.frame(t), n = performance.now(); if (n - seen > 400) { seen = n; j.see?.(c); } return c; } }, s.audio, (p, from = 0) => { const left = p - from > 0.02 ? (performance.now() - t0) / (p - from) * (1 - p) / 1000 : 0; j.say(`ವಿಡಿಯೋ ತಯಾರಾಗುತ್ತಿದೆ… ${Math.floor(p * 100)}%${left ? `, ಸುಮಾರು ${left > 90 ? `${Math.round(left / 60)} ನಿಮಿಷ` : `${Math.ceil(left)} ಸೆಕೆಂಡ್`} ಬಾಕಿ` : ''}`, Math.max(0.001, p)); }, j.halted);
     if (!blob) throw stopped(); return { blob, W, H, secs: s.total };
   } finally { now.making = false; removeEventListener('beforeunload', hold); end(); }
 }
@@ -74,7 +75,7 @@ export function filmMp4(f0: Film, j: Job, clips: Clips = new Map()): Promise<Mad
   const f: Film = { ...oneWay(f0), aspect: j.shape as Film['aspect'] }; let x: FilmStage | null = null;
   return run(j, async () => {
     x = new FilmStage(document.createElement('div')); x.detail = 1; x.editable = false; const s = x; await voices(f, j.tools, clips, j.say, j.halted); const l = lineOf(f, clips, j.tools.envelope); j.say('ಸಂಗೀತ ಸೇರಿಸಲಾಗುತ್ತಿದೆ…', 0.001); const audio = await filmSound(f, l, j.tools);
-    await document.fonts.load('800 40px "Baloo Tamma 2"', 'ಅ').catch(() => {}); await document.fonts.ready; await s.load(f, l, 0, (m) => j.say(m, 0.001)); const [W, H] = dims(j.shape, j.p); return { total: l.total, audio, frame: (t) => s.frame(t, W, H), max: s.r.capabilities.maxTextureSize };
+    await document.fonts.load('800 40px "Baloo Tamma 2"', 'ಅ').catch(() => {}); await document.fonts.ready; await s.load(f, l, 0, (m) => j.say(m, 0.001)); const [W, H] = dims(j.shape, j.p); return { total: l.total, audio, keep: await keeper(j.tools, f, l, W, H, j.fps), frame: (t) => s.frame(t, W, H), max: s.r.capabilities.maxTextureSize };
   }, () => x?.dispose());
 }
 export function moveMp4(m: Motion, back: string, j: Job): Promise<Made> {
