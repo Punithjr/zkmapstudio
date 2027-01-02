@@ -12,7 +12,7 @@ import type { Tools } from './studio';
 
 /** seconds a film has at least */
 export const LEAST = 600, /** words for a second of film, with some to spare */ WORDS = 1.5;
-export interface Cell { id: string; scene: string; /** the lines it is shown for */ shots: string[]; words: string; /** the same with one person: the small engine on this device spoils small faces. Gone once the person wrote own words */ solo?: string; seed: number; /** changes with every new picture */ pic?: string; /** to be made again; shown until the new one is there */ old?: boolean; /** the picture is a square, made on this device */ sq?: boolean }
+export interface Cell { id: string; scene: string; /** the lines it is shown for */ shots: string[]; words: string; /** the same with one person: the small engine on this device spoils small faces, and AI Horde likes to add a third to two. Gone once the person wrote own words */ solo?: string; seed: number; /** changes with every new picture */ pic?: string; /** to be made again; shown until the new one is there */ old?: boolean; /** the picture is a square, made on this device */ sq?: boolean }
 export interface Book { film: Film; cells: Cell[]; look: string; /** length with the real voices */ secs: number }
 
 /* ---------- keeping it ---------- */
@@ -54,11 +54,11 @@ export function person(a: Actor, short = false): string {
   if (a.kind === 'animal' || !a.spec) return `${/^[aeiou]/.test(a.ref) ? 'an' : 'a'} ${a.ref.replace(/bird$/, '')}`;
   const s = a.spec, f = s.sex > 0.5, n = Math.round(s.age), who = n < 15 ? `a ${n}-year-old Indian ${f ? 'girl' : 'boy'}` : n > 64 ? `an old Indian ${f ? 'woman' : 'man'}` : n < 30 ? `a young Indian ${f ? 'woman' : 'man'}` : `an Indian ${f ? 'woman' : 'man'} in ${f ? 'her' : 'his'} ${Math.floor(n / 10) * 10}s`, grey = n > 64 || parseInt((s.hairColor || '#000').slice(1, 3), 16) > 120, w = WEAR[s.outfit] || ['', ''], c = s.cloth?.[w[0]]?.color;
   const hair = s.hair === 'none' ? 'bald' : s.hair === 'bun' ? `${grey ? 'grey ' : ''}hair in a bun` : s.hair === 'braid01' ? 'long black braid' : s.hair === 'long01' ? 'long black hair' : s.hair === 'afro01' ? 'wild curly hair' : grey ? 'grey hair' : '', face = s.beard === 'beard2' ? 'long beard' : s.beard === 'beard1' ? 'beard' : /tache/.test(s.beard) && !f ? 'moustache' : '';
-  const top = a.hat === 'crown' ? 'gold crown' : s.extras?.includes('turban') ? `${s.cloth?.turban ? colour(s.cloth.turban.color) : 'white'} turban` : '', wear = w[1] ? `${c ? `${colour(c)} ` : ''}${w[1]}` : '';
-  const look = [face, short && top ? '' : hair].filter(Boolean).join(' and '); return `${who}${look ? ` with ${look}` : ''} wearing ${[top && `${/^[aeiou]/.test(top) ? 'an' : 'a'} ${top}`, wear].filter(Boolean).join(' and ') || 'simple clothes'}`;
+  const top = a.hat === 'crown' ? 'large gold crown on the head' : s.extras?.includes('turban') ? `${s.cloth?.turban ? colour(s.cloth.turban.color) : 'white'} turban` : '', wear = w[1] ? `${c ? `${colour(c)} ` : ''}${w[1]}` : '';
+  const royal = a.hat === 'crown' ? (f ? (n < 30 ? 'princess' : 'queen') : n < 30 ? 'prince' : 'king') : ''; const look = [face, short && top ? '' : hair].filter(Boolean).join(' and '); return `${royal ? `${n < 30 ? 'a young' : 'an'} Indian ${royal}${n < 30 ? '' : `, ${f ? 'woman' : 'man'} in ${f ? 'her' : 'his'} ${Math.floor(n / 10) * 10}s`}` : who}${look ? ` with ${look}` : ''} wearing ${[top && `${/^[aeiou]/.test(top) ? 'an' : 'a'} ${top}`, wear].filter(Boolean).join(' and ') || 'simple clothes'}`;
 }
 /** what is asked from a service for this picture */
-export const wordsFor = (c: Cell, self: boolean) => (self && c.solo) || c.words;
+export const wordsFor = (c: Cell, service: string) => ((service === 'self' || service === 'horde') && c.solo) || c.words;
 /** lines are put together until a picture has been there long enough; talk between two shows both */
 export function cellsOf(f: Film, l: Line, every: number): Cell[] {
   const out: Cell[] = []; f.scenes.forEach((s, si) => {
