@@ -9,5 +9,8 @@ export const pass = (page: string, what: unknown) => { waiting.set(page, what); 
 export const taken = <T,>(page: string): T | undefined => { const x = waiting.get(page) as T | undefined; waiting.delete(page); return x; };
 /** a video or a picture goes to the Video Editor, as one more clip */
 export const toEditor = (blob: Blob, name: string) => pass('editor', new File([blob], name, { type: blob.type }));
+/** pictures, with the words they were made from, to become a video */
+export interface Still { blob: Blob; name: string; words?: string }
+export const toVideo = (l: Still[]) => pass('picvid', l);
 /** a video or a picture becomes the picture of a poster */
 export const toPoster = (blob: Blob, name: string) => pass('poster', new File([blob], name, { type: blob.type }));

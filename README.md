@@ -119,6 +119,11 @@ A film of at least ten minutes made of AI pictures: story → a picture for ever
 - `frames.ts` reads the pictures of an MP4 (H.264, VP9) directly with WebCodecs. Every other file, a turned phone video for example, is stepped through with the browser's own player, which is slower. When the first way fails, the second goes on.
 - The MP4 is made by `exportMp4` like all others, and only one video is made at a time. Other pages hand a video over with `toEditor` (`open.ts`).
 
+## Prompts and pictures to video (`app/src/prompts.ts`, `picvid.ts`, `pages/PicVid.tsx`)
+- `prompts.ts` holds ready prompts in groups. Each has the words for the picture (AI Image Studio) and the movement that suits it: what happens, camera, air, sound.
+- The page "ಚಿತ್ರದಿಂದ ವಿಡಿಯೋ" makes an MP4 of up to 30 pictures on the device: the camera moves, snow, rain, petals and so on fall, and the place can be heard. What is typed in Kannada or English sets these (`read`). The people in the picture do not move, and the page says so; for that it writes the prompt for an AI video app (`videoWords`). No such service is connected.
+- The list is kept (`zkmap-picvid-v1`, pictures as `pv:<id>` in IndexedDB), not in the backup.
+
 ## Poster, Thumbnail (`app/src/poster.ts`, `pages/Posters.tsx`)
 - A picture, or one moment of a video, with the name of the film, a small line, names and a red badge. Four sizes: YouTube 1280×720, poster 1200×1800, Shorts 1080×1920, square. The words are made as large as they fit, so a long name gets smaller and is never cut.
 - Everything is drawn on the device. A JPG is kept under 2 MB, as YouTube asks. The last one is kept (`zkmap-poster-v1`, its picture as `poster:bg` in IndexedDB), not in the backup. Other pages hand a video over with `toPoster` (`open.ts`).
