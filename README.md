@@ -105,6 +105,13 @@ Gemini, ElevenLabs, Pollinations ಮತ್ತು ಸ್ವಂತ ಚಿತ್ರ
 - ಬೇರೆ ವಿಳಾಸದಲ್ಲಿ studio ನಡೆಸಿದರೆ `--site http://...`, key ಬೇಕಿದ್ದರೆ `--key ...`, ಬೇರೆ model ಗೆ `--model ...`
 - SD-Turbo model ಗೆ ಅದರದೇ licence ಇದೆ: https://huggingface.co/stabilityai/sd-turbo
 
+## 10 ನಿಮಿಷ ವಿಡಿಯೋ (`app/src/long.ts`, `app/src/pages/Long.tsx`)
+A film of at least ten minutes made of AI pictures: story → a picture for every moment (about 14 seconds) → voices, music, subtitles → one MP4.
+- Story: the ready film of `epic.ts`, the person's own text, or Gemini with their own key (written in parts until it is long enough).
+- The voices are made first, so the length is the true one. Up to 30 % may be added as pauses to reach ten minutes; a story that is shorter than that is said to be too short, with the number of words that are missing.
+- Pictures come from any service of AI Image Studio. Each is kept (`long:<film>:<picture>` in IndexedDB, the film in `zkmap-long-v1`), only missing ones are asked for, and one picture can be made again: then only its scene is rendered anew (`cuts.ts`, `How.marks`). One such film is kept at a time. It is not part of the backup.
+- The mouths do not move, and the same person does not look exactly the same in every picture. For that there is "20 ಪಾತ್ರ ಸಿನಿಮಾ".
+
 ## Audio Studio (`app/src/mixer.ts`, `synth.ts`, `compose.ts`, `effects.ts`, `voicefx.ts`)
 
 ಮಾತು, ಸಂಗೀತ, ಶಬ್ದ ಮತ್ತು ವಾತಾವರಣವನ್ನು ಒಂದು time line ಮೇಲೆ ಸೇರಿಸುವ audio engine. ಎಲ್ಲವೂ browser ಒಳಗೆ ಲೆಕ್ಕ ಹಾಕಿ ತಯಾರಾಗುತ್ತದೆ; ಹೊರಗಿನ sound file ಅಥವಾ ಪಾವತಿ ಸೇವೆ ಇಲ್ಲ.

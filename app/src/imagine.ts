@@ -17,7 +17,7 @@ export const LOOKS: Record<string, [string, string, string[]]> = {
 };
 /** ready descriptions: name, what it is in Kannada, the words, look and shape. Short, because the small models read only the first 75 or so words */
 export const IDEAS: Record<string, [string, string, string, string, string]> = {
-  snow: ['ಹಿಮದಲ್ಲಿ ಪ್ರೇಮಿಗಳು', 'ರಾತ್ರಿ ಬೀಳುವ ಹಿಮದಲ್ಲಿ ಯುವತಿ ತನ್ನ ಪ್ರಿಯಕರನ ಮುಖವನ್ನು ಎರಡೂ ಕೈಗಳಿಂದ ಹಿಡಿದು ನಗುತ್ತಿದ್ದಾಳೆ', 'close-up side view, romantic young adult couple in falling snow at night, she gently holds his bearded face in her hands, smiling eye to eye, she has long brown hair, earrings, cream coat, red scarf, he has swept-back blond hair, navy coat, snowy street lamps behind', 'glow', '9:16'],
+  snow: ['ಹಿಮದಲ್ಲಿ ಪ್ರೇಮಿಗಳು', 'ರಾತ್ರಿ ಬೀಳುವ ಹಿಮದಲ್ಲಿ ಯುವತಿ ತನ್ನ ಪ್ರಿಯಕರನ ಮುಖವನ್ನು ಎರಡೂ ಕೈಗಳಿಂದ ಹಿಡಿದು ನಗುತ್ತಿದ್ದಾಳೆ', 'close-up side view of a young woman and a young man in love, face to face in falling snow at night, the woman with long brown hair, earrings, cream coat and red scarf holds his face in her hands, the man with blond hair, short beard and navy coat smiles at her, snowy street lamps behind', 'glow', '9:16'],
   himalaya: ['ಹಿಮಾಲಯದಲ್ಲಿ ಭಾರತೀಯ ಜೋಡಿ', 'ಹಿಮಾಲಯದ ಹಿಮದಲ್ಲಿ ಭಾರತೀಯ ಜೋಡಿ ಒಬ್ಬರನ್ನೊಬ್ಬರು ನೋಡಿ ನಗುತ್ತಿದ್ದಾರೆ', 'close-up side view, romantic young adult Indian couple in falling snow at dusk, she gently holds his face in her hands, smiling eye to eye, she has a long black braid, small red bindi, maroon shawl, he has black hair, short beard, grey wool coat, Himalayan peaks and warm village lights behind', 'glow', '9:16'],
 };
 export const FLUX = 'Flux.1-Schnell fp8 (Compact)', NOT = 'text, letters, watermark, signature, blurry, low quality, deformed face, extra fingers, extra limbs, nudity';
