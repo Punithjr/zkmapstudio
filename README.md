@@ -121,7 +121,8 @@ A film of at least ten minutes made of AI pictures: story → a picture for ever
 
 ## Prompts and pictures to video (`app/src/prompts.ts`, `picvid.ts`, `pages/PicVid.tsx`)
 - `prompts.ts` holds ready prompts in groups. Each has the words for the picture (AI Image Studio) and the movement that suits it: what happens, camera, air, sound.
-- The page "ಚಿತ್ರದಿಂದ ವಿಡಿಯೋ" makes an MP4 of up to 30 pictures on the device: the camera moves, snow, rain, petals and so on fall, and the place can be heard. What is typed in Kannada or English sets these (`read`). The people in the picture do not move, and the page says so; for that it writes the prompt for an AI video app (`videoWords`). No such service is connected.
+- The page "ಚಿತ್ರದಿಂದ ವಿಡಿಯೋ" makes an MP4 of up to 30 pictures on the device: the camera moves, snow, rain, petals and so on fall, and the place can be heard. What is typed in Kannada or English sets these (`read`). The people in the picture do not move in that MP4. The prompt for other AI video apps is written too (`videoWords`). 
+- **AI video** (`aivid.ts`): the picture really comes alive. Three open models on free Hugging Face Spaces: Wan 2.2, LTX-2.3 (with sound), LTX-Video. The page speaks Gradio's queue (`/config`, `/upload`, `/queue/join`, `/queue/data`) and stays on one replica (`/--replicas/<id>`). Hugging Face limits the free time a day per internet address; the person's own free token gives more and stays in the browser (`zkmap-img-hf`). Spaces belong to others and can change or stop, so the function is looked up by its name each time and the next model takes over. The videos are kept as `pv:<id>:v`.
 - The list is kept (`zkmap-picvid-v1`, pictures as `pv:<id>` in IndexedDB), not in the backup.
 
 ## Poster, Thumbnail (`app/src/poster.ts`, `pages/Posters.tsx`)
