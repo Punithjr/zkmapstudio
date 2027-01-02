@@ -105,6 +105,8 @@ Gemini, ElevenLabs, Pollinations ಮತ್ತು ಸ್ವಂತ ಚಿತ್ರ
 - ಬೇರೆ ವಿಳಾಸದಲ್ಲಿ studio ನಡೆಸಿದರೆ `--site http://...`, key ಬೇಕಿದ್ದರೆ `--key ...`, ಬೇರೆ model ಗೆ `--model ...`
 - SD-Turbo model ಗೆ ಅದರದೇ licence ಇದೆ: https://huggingface.co/stabilityai/sd-turbo
 
+All new pictures are made in one look (`LOOK`) and by the services that can draw it (`OFFERED`, both in `imagine.ts`). The other looks and the drawing on the device are hidden, not removed: add their keys there to offer them again.
+
 ## 10 ನಿಮಿಷ ವಿಡಿಯೋ (`app/src/long.ts`, `app/src/pages/Long.tsx`)
 A film of at least ten minutes made of AI pictures: story → a picture for every moment (about 14 seconds) → voices, music, subtitles → one MP4.
 - Story: the ready film of `epic.ts`, the person's own text, or Gemini with their own key (written in parts until it is long enough).
@@ -203,6 +205,8 @@ A story becomes a film: scenes, people, animals, camera, voice and subtitles joi
 - While a film plays, a device that cannot keep up (under about 22 pictures a second) gets a lighter picture step by step. The MP4 and PNG are not changed.
 - `animal.ts`, `lib/animals/` and `tools/animals/build.py`: the earlier 17 animals. The studio does not use them now.
 - MP4 is made by `js/export.js` (WebCodecs) on the user's own device. It needs a new Chrome or Edge.
+
+Eyes: besides the six feelings there are nine that the eyes tell (`GAZE` in `human.ts`): sideways, doubt, sly, shy, thinking, bored, sleepy, closed with a smile, shining. The story reader sets them from words such as ಅನುಮಾನ, ನಾಚಿ, ಯೋಚಿಸ (`EYES_SAY` in `film.ts`).
 
 ## 3D animation (`app/src/motion.ts`, `app/src/movestage.ts`, `app/src/capture.ts`)
 

@@ -4,7 +4,7 @@ import { beastPace, type Beast } from './beast';
 import { bend, blend, sway } from './flow';
 import { actorOf, fixActor, mouth, MOVES_A, type Actor } from './film';
 import { equip } from './jobs';
-import { FEEL, LOOKS, MOVES, pose, seat, type Human } from './human';
+import { FEEL, feelOn, lidOf, LOOKS, lookTo, MOVES, pose, seat, type Human } from './human';
 import { uid } from './people';
 
 export interface Block { id: string; move: string; d: number; mix: number; speed: number; go: boolean; from: number }
@@ -113,7 +113,7 @@ export function perform(b: Body, m: Motion, t: number, talk?: Record<string, num
   // place
   const p = placeAt(m, t), x = wx, z = wz; root.position.set(p.x + x, root.position.y + p.y, p.z + z); root.rotation.y = p.yaw; if (b.stool?.visible) { b.stool.position.applyAxisAngle(V(0, 1, 0), p.yaw).add(V(root.position.x, 0, root.position.z)); b.stool.rotation.y = p.yaw; }
   if (b.man && b.gear) { b.gear.position.set(root.position.x, p.y, root.position.z); b.gear.rotation.y = p.yaw; equip(b.man, b.gear, now.move, now.from + lt * now.speed, '', b.place); }
-  if (b.man) { const w: Record<string, number> = {}, at = (time: number) => { const f = [...m.faces].reverse().find((k) => k.t <= time); return f || null; }, f = at(t), g = f ? at(f.t - 0.001) : null, v = f ? ease((t - f.t) / 0.3) : 1, add = (k: FaceKey | null, n: number) => { if (k && k.feel !== 'none') w[k.feel] = (w[k.feel] || 0) + k.k * n; }; add(f, v); add(g, 1 - v); if (!m.faces.length) { const own = feel !== 'none' ? feel : now.move === 'sad' ? 'sad' : ''; if (own) w[own] = 0.9; } const some = Object.values(w).reduce((q, n) => q + n, 0); w.calm = Math.max(0, 1 - some); const bl = t % 3.7; w.blink = now.move === 'sleep' ? 1 : bl < 0.16 ? Math.sin(bl / 0.16 * Math.PI) * (w.surprise || w.fear ? 0.8 : 1) : 0; for (const k in mo) if (LOOKS.includes(k)) w[k] = (w[k] || 0) + mo[k]; b.man.look(w); }
+  if (b.man) { const w: Record<string, number> = {}; let eyes = feel; const at = (time: number) => { const f = [...m.faces].reverse().find((k) => k.t <= time); return f || null; }, f = at(t), g = f ? at(f.t - 0.001) : null, v = f ? ease((t - f.t) / 0.3) : 1, add = (k: FaceKey | null, n: number) => { if (k && k.feel !== 'none') feelOn(w, k.feel, k.k * n, lidOf(b.man!)); }; if (f) eyes = f.feel; add(f, v); add(g, 1 - v); if (!m.faces.length) { const own = feel !== 'none' ? feel : now.move === 'sad' ? 'sad' : ''; if (own) feelOn(w, own, 0.9, lidOf(b.man)); } const half = w.blink || 0, some = Object.entries(w).reduce((q, [k, n]) => q + (k === 'blink' || k === 'star' ? 0 : n), 0); w.calm = Math.max(0, 1 - some); const bl = t % 3.7; w.blink = now.move === 'sleep' ? 1 : bl < 0.16 ? Math.sin(bl / 0.16 * Math.PI) * (w.surprise || w.fear ? 0.8 : 1) : 0; w.blink = Math.max(w.blink, half); lookTo(b.man, t, eyes, f ? v * Math.min(1, f.k / 0.9) : 1); for (const k in mo) if (LOOKS.includes(k)) w[k] = (w[k] || 0) + mo[k]; b.man.look(w); }
   root.updateMatrixWorld(true);
 }
 

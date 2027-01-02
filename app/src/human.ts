@@ -280,7 +280,18 @@ async function brow(k: string, color: string, full = false) { const im = await p
 
 /* ---------- movement ---------- */
 export const MOVES: Record<string, string> = { stand: 'ನಿಂತಿರು', walk: 'ನಡಿಗೆ', run: 'ಓಟ', talk: 'ಮಾತು', namaste: 'ನಮಸ್ಕಾರ', wave: 'ಕೈ ಬೀಸು', sad: 'ದುಃಖ', sit: 'ಕುಳಿತಿರು', jump: 'ಜಿಗಿತ', dance: 'ಕುಣಿತ', sleep: 'ಮಲಗು', lean: 'ಮೇಜಿನ ಮೇಲೆ ಬಾಗು', point: 'ಬೆರಳು ತೋರಿಸು', idea: 'ಐಡಿಯಾ, ಬೆರಳು ಮೇಲೆ', laugh: 'ಜೋರಾಗಿ ನಗು', eat: 'ತಿನ್ನು', floor: 'ನೆಲದ ಮೇಲೆ ಕುಳಿತಿರು', crawl: 'ಅಂಬೆಗಾಲು', faint: 'ಮೂರ್ಛೆ ಬೀಳು', ...GESTURES, ...PAIR, ...JOBS };
-export const FEEL: Record<string, string> = { none: 'ಸಹಜ', smile: 'ನಗು', sad: 'ದುಃಖ', angry: 'ಕೋಪ', surprise: 'ಆಶ್ಚರ್ಯ', fear: 'ಭಯ', disgust: 'ಅಸಹ್ಯ' };
+export const FEEL: Record<string, string> = { none: 'ಸಹಜ', smile: 'ನಗು', sad: 'ದುಃಖ', angry: 'ಕೋಪ', surprise: 'ಆಶ್ಚರ್ಯ', fear: 'ಭಯ', disgust: 'ಅಸಹ್ಯ', side: 'ಓರೆ ನೋಟ', doubt: 'ಅನುಮಾನ', sly: 'ಕುತಂತ್ರ ನಗು', shy: 'ನಾಚಿಕೆ', think: 'ಯೋಚನೆ', bored: 'ಬೇಸರ', sleepy: 'ನಿದ್ದೆಗಣ್ಣು', shut: 'ಕಣ್ಣು ಮುಚ್ಚಿ ನಗು', awe: 'ಹೊಳೆಯುವ ಕಣ್ಣು' };
+/** feelings that the eyes tell: what the face does, and where the eyes look (x to the side, y down) */
+export const GAZE: Record<string, { w: Record<string, number>; x?: number; y?: number }> = {
+  side: { w: {}, x: 0.42 }, doubt: { w: { angry: 0.35, blink: 0.38 }, x: 0.38 }, sly: { w: { smile: 0.45, angry: 0.5, blink: 0.28 }, x: 0.36 }, shy: { w: { smile: 0.5, sad: 0.25, blink: 0.25 }, x: 0.16, y: 0.26 }, think: { w: { surprise: 0.14, mm: 0.3 }, x: 0.3, y: -0.26 },
+  bored: { w: { blink: 0.5, sad: 0.15 } }, sleepy: { w: { blink: 0.7, sad: 0.25 }, y: 0.12 }, shut: { w: { smile: 0.6, blink: 1 } }, awe: { w: { surprise: 0.2, smile: 0.6, star: 1 }, y: -0.06 }
+};
+/** puts a feeling on the face, k how much of it */
+export function feelOn(w: Record<string, number>, feel: string, k = 0.9, lid = 1) { const g = GAZE[feel]; if (!g) w[feel] = (w[feel] || 0) + k; else for (const n in g.w) w[n] = n === 'blink' ? Math.max(w.blink || 0, (g.w.blink < 1 ? g.w.blink * lid : 1) * Math.min(1, k / 0.9)) : (w[n] || 0) + g.w[n] * k / 0.9; }
+/** the lids of a lifelike face come down sooner than the drawn ones */
+export const lidOf = (h: Human) => (h.spec.toon || h.spec.anime ? 1 : 0.55);
+/** eyes that wander a little, or look where the feeling sends them */
+export function lookTo(h: Human, t: number, feel: string, k = 1) { const g = GAZE[feel], n = Math.floor(t * 0.7), x = Math.sin(n * 12.9) * 0.09, y = Math.sin(n * 7.1) * 0.03, a = g?.x === undefined ? x : x + (g.x + x * 0.3 - x) * k, b = g?.y === undefined ? y : y + (g.y - y) * k, T = h.spec.toon ? 0.92 : 1; for (const n of ['eye_l', 'eye_r']) { const e = h.bones[n]; if (!e) continue; e.quaternion.setFromAxisAngle(Y, a * T).multiply(q2.setFromAxisAngle(X, b * T)); if (h.spec.toon) e.scale.setScalar(1 + 0.17 * Math.min(0.42, Math.hypot(a, b) * T)); /* the ball is narrower than deep: the iris must not sink into it */ } }
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4();
 /** how high the cloth lies over the knee of a sitting person */
 const LAP: Record<string, number> = { frock: 0.185, school: 0.165, kurta: 0.155, kameez: 0.155, panche: 0.118, raitha: 0.118, divya: 0.155, saree: 0.118, langa: 0.135, suit: 0.108 };
@@ -379,12 +390,12 @@ export function pose(h: Human, move: string, t: number, feel = 'none', talk: num
   // stand on the floor
   h.root.updateMatrixWorld(true); const ground = h.root.getWorldPosition(new THREE.Vector3()).y; let low = 1e9; if (two && !kneel) low = h.floor + ground; else if (move === 'crawl' || kneel) both((s) => { low = Math.min(low, world('calf_' + s).y - 0.045 * S); }); else if (down || move === 'tapas') low = world('pelvis').y - (T ? 0.074 : 0.075) * S; else both((s) => { const f = world('foot_' + s).y - (R['foot_' + s].y - h.floor), b = world('ball_' + s).y - (R['ball_' + s].y - h.floor); low = Math.min(low, f, b); }); if (!/sit|crawl|tapas/.test(move) && !down && !two) low = Math.min(low, ground + h.floor + (move === 'run' ? 0.085 : 0.045) * S / 1.7); h.root.position.y = move === 'soar' ? 0.3 * S / 1.7 - h.floor : sink !== null ? -h.floor - sink : ground - low; if (move === 'jump') { const p = (t * 0.95) % 1; if (p > 0.36 && p < 0.72) h.root.position.y += 0.4 * S / 1.7 * Math.sin((p - 0.36) / 0.36 * Math.PI); }
   // face
-  const w: Record<string, number> = {}, bl = t % 3.7; w.blink = bl < 0.16 ? Math.sin(bl / 0.16 * Math.PI) : 0; const fe = move === 'sad' && feel === 'none' ? 'sad' : feel; if (fe !== 'none') w[fe] = 0.9; if (fe === 'surprise' || fe === 'fear') w.blink *= 0.8; if (fe === 'none') w.calm = 1; // a calm face, not a stern one
+  const w: Record<string, number> = {}, bl = t % 3.7; w.blink = bl < 0.16 ? Math.sin(bl / 0.16 * Math.PI) : 0; const fe = move === 'sad' && feel === 'none' ? 'sad' : feel; if (fe !== 'none') feelOn(w, fe, 0.9, lidOf(h)); if (fe === 'surprise' || fe === 'fear') w.blink *= 0.8; if (fe === 'none' || fe === 'side') w.calm = 1; // a calm face, not a stern one
   if (move === 'laugh') { w.smile = 1; w.aa = 0.45 + 0.35 * Math.sin(t * 17); w.blink = 0.85; delete w.calm; } if (move === 'eat') { const p = (t * 0.55) % 1; w.aa = 0.75 * smooth((p - 0.1) / 0.12) * (1 - smooth((p - 0.34) / 0.1)); w.mm = p > 0.45 ? 0.5 + 0.4 * Math.sin(t * 13) : 0; }
-  if (!T && !h.spec.anime) { const q = w.surprise ? 'surprise' : w.fear ? 'fear' : ''; if (q) { w[q] = 0.8; w[q === 'fear' ? 'aa' : 'oh'] = q === 'fear' ? 0.05 : 0.25; } } // a rounder mouth
+  if (!T && !h.spec.anime) { const q = w.surprise > 0.5 ? 'surprise' : w.fear ? 'fear' : ''; if (q) { w[q] = 0.8; w[q === 'fear' ? 'aa' : 'oh'] = q === 'fear' ? 0.05 : 0.25; } } // a rounder mouth
   if (two) pairFace(move, t, w, feel);
   if (typeof talk === 'object') for (const k in talk) w[k] = (w[k] || 0) + talk[k]; else if (move === 'talk' || talk) { const V = ['aa', 'mm', 'ee', 'oh', 'aa', 'ff', 'oo', 'ee', 'mm', 'oh'], p = t * 7.5, i = Math.floor(p), f = smooth(p - i), on = 0.45 + 0.4 * Math.sin(t * 2.1) ** 2; w[V[i % 10]] = (w[V[i % 10]] || 0) + (1 - f) * on; w[V[(i + 1) % 10]] = (w[V[(i + 1) % 10]] || 0) + f * on; }
-  h.look(w); const ex = Math.sin(Math.floor(t * 0.7) * 12.9) * 0.09, ey = Math.sin(Math.floor(t * 0.7) * 7.1) * 0.03; for (const e of ['eye_l', 'eye_r']) { turn(e, Y, ex); turn(e, X, ey); }
+  lookTo(h, t, fe); h.look(w);
 }
 
 /** a clip for GLB files, sampled from pose() */
