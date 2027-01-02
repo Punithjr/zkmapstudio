@@ -18,11 +18,6 @@ export const LOOKS: Record<string, [string, string, string[]]> = {
 /** The owner wants every new picture in one look, so only this one is offered, and only the services that can draw it. The others stay in the code: older pictures name them, and they can be offered again here. */
 export const LOOK = 'anim', OFFERED: Service[] = ['horde', 'pollen', 'own'];
 export const services = () => Object.fromEntries(OFFERED.map((k) => [k, SERVICES[k]])), chosen = (): Service => { const s = setting('service') as Service; return OFFERED.includes(s) ? s : 'horde'; };
-/** ready descriptions: name, what it is in Kannada, the words, look and shape. Short, because the small models read only the first 75 or so words */
-export const IDEAS: Record<string, [string, string, string, string, string]> = {
-  snow: ['ಹಿಮದಲ್ಲಿ ಪ್ರೇಮಿಗಳು', 'ರಾತ್ರಿ ಬೀಳುವ ಹಿಮದಲ್ಲಿ ಯುವತಿ ತನ್ನ ಪ್ರಿಯಕರನ ಮುಖವನ್ನು ಎರಡೂ ಕೈಗಳಿಂದ ಹಿಡಿದು ನಗುತ್ತಿದ್ದಾಳೆ', 'close-up side view of a young woman and a young man in love, face to face in falling snow at night, the woman with long brown hair, earrings, cream coat and red scarf holds his face in her hands, the man with blond hair, short beard and navy coat smiles at her, snowy street lamps behind', 'anim', '9:16'],
-  himalaya: ['ಹಿಮಾಲಯದಲ್ಲಿ ಭಾರತೀಯ ಜೋಡಿ', 'ಹಿಮಾಲಯದ ಹಿಮದಲ್ಲಿ ಭಾರತೀಯ ಜೋಡಿ ಒಬ್ಬರನ್ನೊಬ್ಬರು ನೋಡಿ ನಗುತ್ತಿದ್ದಾರೆ', 'close-up side view, romantic young adult Indian couple in falling snow at dusk, she gently holds his face in her hands, smiling eye to eye, she has a long black braid, small red bindi, maroon shawl, he has black hair, short beard, grey wool coat, Himalayan peaks and warm village lights behind', 'anim', '9:16'],
-};
 export const FLUX = 'Flux.1-Schnell fp8 (Compact)', NOT = 'text, letters, watermark, signature, blurry, low quality, deformed face, extra fingers, extra limbs, nudity';
 const HORDE = 'https://aihorde.net/api/v2', POLLEN = 'https://gen.pollinations.ai', AGENT = { 'Client-Agent': 'zkmap-studio:1:github.com' };
 const get = (k: string) => { try { return localStorage.getItem(`zkmap-img-${k}`) || ''; } catch { return ''; } }, put = (k: string, v: string) => { try { if (v) localStorage.setItem(`zkmap-img-${k}`, v); else localStorage.removeItem(`zkmap-img-${k}`); } catch { /* private mode */ } };

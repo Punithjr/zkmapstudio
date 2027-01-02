@@ -3,7 +3,7 @@ import * as E from '../edit';
 import type { Clip, Edit, Media } from '../edit';
 import * as I from '../imagine';
 import { clock, now, safe, save, SHAPES, SIZES, why } from '../make3d';
-import { send, taken } from '../open';
+import { send, taken, toPoster } from '../open';
 import type { Engine } from '../studio';
 
 const KN = /[ಅ-ಹ]/, tenth = (s: number) => `${Math.floor(s / 60)}:${(Math.floor(s * 10 + 1e-6) / 10 % 60).toFixed(1).padStart(4, '0')}`, firsts = (o: Record<string, readonly unknown[]>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, String(v[0])]));
@@ -82,7 +82,7 @@ export default function Editor({ engine, active }: { engine: Engine | null; acti
           {edit.music && <><p className="ve-name">ಸಂಗೀತ: {edit.media.find((m) => m.id === edit.music!.src)?.name}</p><label>ಸಂಗೀತದ ಮಟ್ಟ: {Math.round(edit.music.vol * 100)}%<input id="ve-mvol" type="range" min={0} max={1} step={0.05} value={edit.music.vol} onChange={(e) => put({ ...edit, music: { ...edit.music!, vol: +e.target.value } }, 'mvol')} /></label><div className="row"><button type="button" id="ve-mdel" onClick={() => put({ ...edit, music: undefined })}>ಸಂಗೀತ ತೆಗೆಯಿರಿ</button></div></>}
           <div className="two"><Pick id="ve-shape" t="ಆಕಾರ" v={edit.shape} o={SHAPES} set={(v) => put({ ...edit, shape: v })} /><Pick id="ve-size" t="ಗಾತ್ರ" v={String(edit.p)} o={firsts(SIZES)} set={(v) => put({ ...edit, p: +v })} /><Pick id="ve-fps" t="ಸೆಕೆಂಡಿಗೆ ಚಿತ್ರ" v={String(edit.fps)} o={{ 24: '24 (ಸಿನಿಮಾ)', 30: '30', 60: '60' }} set={(v) => put({ ...edit, fps: +v })} /></div></fieldset>
         <div className="row"><button type="button" id="ve-make" className="main" disabled={none || busy === 'add' || !tools} onClick={render}>{making ? 'ನಿಲ್ಲಿಸಿ' : 'MP4 ತಯಾರಿಸಿ'}</button></div>{making && <progress value={prog || undefined} max={1} aria-label="ಪ್ರಗತಿ" />}
-        {out && <div id="ve-out" className="form"><video src={out.url} controls playsInline /><div className="row"><button type="button" className="main" id="ve-down" onClick={() => save(out.blob, name)}>Download</button><button type="button" onClick={() => send('player', out.blob, name)}>Player ನಲ್ಲಿ ತೆರೆಯಿರಿ</button></div></div>}
+        {out && <div id="ve-out" className="form"><video src={out.url} controls playsInline /><div className="row"><button type="button" className="main" id="ve-down" onClick={() => save(out.blob, name)}>Download</button><button type="button" onClick={() => send('player', out.blob, name)}>Player ನಲ್ಲಿ ತೆರೆಯಿರಿ</button><button type="button" data-poster="1" onClick={() => toPoster(out.blob, name)}>Poster ಮಾಡಿ</button></div></div>}
       </div></div>
       <p className="dim">ಒಂದು ಜೋಡಣೆ ಇಲ್ಲಿ ತಾನಾಗಿ ಉಳಿಯುತ್ತದೆ. ಅದು Studio ದ backup ನಲ್ಲಿ ಸೇರುವುದಿಲ್ಲ, ಆದ್ದರಿಂದ ಮುಗಿದ MP4 ಅನ್ನು download ಮಾಡಿ.</p>
     </section>
