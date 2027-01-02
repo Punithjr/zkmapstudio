@@ -19,11 +19,12 @@ export const halfOf = (f: Film | null | undefined): Half | undefined => (f ? rea
 export const partOf = (h: Half) => Math.floor(Math.min(0.99, h.n / h.of) * 100);
 
 const sum = async (s: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].slice(0, 12).map((x) => x.toString(16).padStart(2, '0')).join('');
-const build = () => document.querySelector<HTMLScriptElement>('script[type=module][src*="assets/"]')?.src.split('/').pop() || '';
+/** the state of the studio that draws, filled in by vite.config.ts */
+declare const __DRAW__: string;
 /** opens the pieces of this very video; undefined where they cannot be kept, then it is simply made without them */
 export async function keeper(t: Tools, f: Film, l: Line, W: number, H: number, fps: number): Promise<Keep | undefined> {
   try {
-    const refs = new Set(f.cast.map((c) => c.ref)), key = await sum(JSON.stringify([build(), W, H, fps, f, all().filter((p) => refs.has(p.spec.id)).map((p) => p.spec), l.items.map((i) => [Math.round(i.t * 1000), Math.round(i.d * 1000), Math.round(i.say * 1000)])]));
+    const refs = new Set(f.cast.map((c) => c.ref)), key = await sum(JSON.stringify([__DRAW__, W, H, fps, f, all().filter((p) => refs.has(p.spec.id)).map((p) => p.spec), l.items.map((i) => [Math.round(i.t * 1000), Math.round(i.d * 1000), Math.round(i.say * 1000)])]));
     let ix = read(), me = ix.find((h) => h.key === key); const old = ix.filter((h) => h.key !== key).sort((a, b) => b.at - a.at), go = old.filter((h, i) => i >= MOST - 1 || (h.id === f.id && h.scenes === f.scenes.length && h.W === W && h.H === H)); // an older state of the same film is of no use any more
     for (const h of go) await drop(t, h); me ??= { key, id: f.id, scenes: f.scenes.length, n: 0, of: Math.max(1, Math.ceil(l.total * fps / PIECE)), W, H, at: 0 }; me.at = Date.now(); const mine = me; if (!write([mine, ...old.filter((h) => !go.includes(h))])) return undefined;
     let dead = false; const k: Keep = {
