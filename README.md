@@ -114,6 +114,11 @@ A film of at least ten minutes made of AI pictures: story → a picture for ever
 - Pictures come from any service of AI Image Studio. Each is kept (`long:<film>:<picture>` in IndexedDB, the film in `zkmap-long-v1`), only missing ones are asked for, and one picture can be made again: then only its scene is rendered anew (`cuts.ts`, `How.marks`). One such film is kept at a time. It is not part of the backup.
 - The mouths do not move, and the same person does not look exactly the same in every picture. For that there is "20 ಪಾತ್ರ ಸಿನಿಮಾ".
 
+## Video Editor (`app/src/edit.ts`, `frames.ts`, `pages/Editor.tsx`)
+- Clips of videos and pictures in a row: cut in two, shorten, move, copy, speed (the pitch stays), loudness, words, dissolve or from black, music under all of it. One arrangement is kept (`zkmap-edit-v1`, its files as `edit:<id>` in IndexedDB); it is not part of the backup.
+- `frames.ts` reads the pictures of an MP4 (H.264, VP9) directly with WebCodecs. Every other file, a turned phone video for example, is stepped through with the browser's own player, which is slower. When the first way fails, the second goes on.
+- The MP4 is made by `exportMp4` like all others, and only one video is made at a time. Other pages hand a video over with `toEditor` (`open.ts`).
+
 ## Audio Studio (`app/src/mixer.ts`, `synth.ts`, `compose.ts`, `effects.ts`, `voicefx.ts`)
 
 ಮಾತು, ಸಂಗೀತ, ಶಬ್ದ ಮತ್ತು ವಾತಾವರಣವನ್ನು ಒಂದು time line ಮೇಲೆ ಸೇರಿಸುವ audio engine. ಎಲ್ಲವೂ browser ಒಳಗೆ ಲೆಕ್ಕ ಹಾಕಿ ತಯಾರಾಗುತ್ತದೆ; ಹೊರಗಿನ sound file ಅಥವಾ ಪಾವತಿ ಸೇವೆ ಇಲ್ಲ.

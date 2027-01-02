@@ -6,7 +6,7 @@ import { BEDS, EFFECTS, GROUPS } from '../effects';
 import * as ff from '../ffmpeg';
 import { VOICES } from '../film';
 import { safe, save as down } from '../make3d';
-import { receive, send } from '../open';
+import { toEditor, receive, send } from '../open';
 import { uid } from '../people';
 import type { Engine } from '../studio';
 import { VOICEFX } from '../voicefx';
@@ -111,7 +111,7 @@ export default function Audio({ engine, active }: { engine: Engine | null; activ
           {tab === 'out' && <><fieldset><legend>Audio file</legend><Pick id="au-fmt" t="ಬಗೆ" v={fmt} o={{ mp3: 'MP3', m4a: 'M4A', wav: 'WAV (ಪೂರ್ತಿ ಗುಣಮಟ್ಟ)' }} set={setFmt} /><div className="row"><button type="button" className="main" id="au-make" disabled={!tools || !m.pieces.length} onClick={audioFile}>Audio ತಯಾರಿಸಿ</button></div></fieldset>
             <fieldset><legend>Video ಗೆ ಧ್ವನಿ ಸೇರಿಸಿ</legend><label className="wide">Video<input id="au-video" type="file" accept="video/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) takeVideo(f); e.target.value = ''; }} /></label>{engine?.video && !film && <div className="row"><button type="button" onClick={() => takeVideo(new File([engine.video!.blob], engine.video!.name, { type: 'video/mp4' }))}>ಈಗ ತಯಾರಿಸಿದ video ಬಳಸಿ</button></div>}{film && <><video ref={video} src={film.url} muted playsInline className="wide" onLoadedMetadata={() => go(pos.current)} /><p className="wide dim">{film.file.name}, {clock(film.secs)}. ಇಲ್ಲಿ ಮಾಡಿದ ಧ್ವನಿ video ದ ಹಳೆಯ ಧ್ವನಿಯ ಬದಲು ಬರುತ್ತದೆ. ಹಳೆಯದೂ ಬೇಕಿದ್ದರೆ ಮೊದಲು ಅದನ್ನು ಸೇರಿಸಿ.</p><div className="row"><button type="button" id="au-oldsound" onClick={() => { go(0); files([film.file]); }}>ಹಳೆಯ ಧ್ವನಿ ಸೇರಿಸಿ</button><button type="button" className="main" id="au-dub" disabled={!tools || !m.pieces.length} onClick={videoFile}>Video ತಯಾರಿಸಿ</button><button type="button" onClick={() => { URL.revokeObjectURL(film.url); setFilm(null); }}>Video ತೆಗೆಯಿರಿ</button></div></>}</fieldset>
             {level !== null && Number.isFinite(level) && <p className="dim" id="au-level">ಒಟ್ಟು ಶಬ್ದದ ಮಟ್ಟ: {level.toFixed(1)} LUFS</p>}
-            {out && <div id="au-out" className="m3-out">{out.blob.type.startsWith('video') ? <video src={out.url} controls playsInline /> : <audio src={out.url} controls />}<div className="row"><button type="button" className="main" id="au-down" onClick={() => down(out.blob, out.name)}>Download</button>{out.blob.type.startsWith('video') && <button type="button" onClick={() => send('player', out.blob, out.name)}>Player ನಲ್ಲಿ ತೆರೆಯಿರಿ</button>}</div></div>}</>}
+            {out && <div id="au-out" className="m3-out">{out.blob.type.startsWith('video') ? <video src={out.url} controls playsInline /> : <audio src={out.url} controls />}<div className="row"><button type="button" className="main" id="au-down" onClick={() => down(out.blob, out.name)}>Download</button>{out.blob.type.startsWith('video') && <><button type="button" onClick={() => send('player', out.blob, out.name)}>Player ನಲ್ಲಿ ತೆರೆಯಿರಿ</button><button type="button" data-edit="1" onClick={() => toEditor(out.blob, out.name)}>Editor ನಲ್ಲಿ ತೆರೆಯಿರಿ</button></>}</div></div>}</>}
         </div></fieldset>
         <fieldset className="form f3-side au-one" disabled={lock} aria-label="ಆಯ್ಕೆ ಮಾಡಿದ ತುಣುಕು">{one && L ? <>
           <h2>{A.nameOf(one).slice(0, 60)}</h2>

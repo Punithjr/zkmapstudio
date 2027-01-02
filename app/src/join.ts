@@ -1,20 +1,20 @@
 // Puts the MP4 files of the scenes together into one MP4. Nothing is drawn or encoded again and the pictures are never copied
 // into memory: only a new table of contents is written, and the picture data of each file follows it.
 type Box = { type: string; at: number; end: number };
-interface Track { kind: string; scale: number; desc: Uint8Array; size: number[]; dur: number[]; off: number[] | null; key: number[] | null; chunk: number[]; per: number[]; box: Uint8Array }
+export interface Track { kind: string; scale: number; desc: Uint8Array; size: number[]; dur: number[]; off: number[] | null; key: number[] | null; chunk: number[]; per: number[]; box: Uint8Array }
 
 const view = (b: Uint8Array) => new DataView(b.buffer, b.byteOffset, b.byteLength), name = (b: Uint8Array, i: number) => String.fromCharCode(b[i], b[i + 1], b[i + 2], b[i + 3]);
-function kids(b: Uint8Array, at: number, end: number): Box[] { const v = view(b), l: Box[] = []; while (at + 8 <= end) { let n = v.getUint32(at), h = 8; if (n === 1) { n = Number(v.getBigUint64(at + 8)); h = 16; } else if (!n) n = end - at; if (n < h || at + n > end) throw new Error('join'); l.push({ type: name(b, at + 4), at: at + h, end: at + n }); at += n; } return l; }
-const find = (b: Uint8Array, at: number, end: number, path: string): Box | undefined => { let r: Box | undefined; for (const p of path.split('/')) { r = kids(b, at, end).find((k) => k.type === p); if (!r) return undefined; at = r.at; end = r.end; } return r; };
+export function kids(b: Uint8Array, at: number, end: number): Box[] { const v = view(b), l: Box[] = []; while (at + 8 <= end) { let n = v.getUint32(at), h = 8; if (n === 1) { n = Number(v.getBigUint64(at + 8)); h = 16; } else if (!n) n = end - at; if (n < h || at + n > end) throw new Error('join'); l.push({ type: name(b, at + 4), at: at + h, end: at + n }); at += n; } return l; }
+export const find = (b: Uint8Array, at: number, end: number, path: string): Box | undefined => { let r: Box | undefined; for (const p of path.split('/')) { r = kids(b, at, end).find((k) => k.type === p); if (!r) return undefined; at = r.at; end = r.end; } return r; };
 const bytes = async (b: Blob, a: number, z: number) => new Uint8Array(await b.slice(a, z).arrayBuffer());
 
 /** the table of contents of one file, and where its data lies */
-async function read(f: Blob): Promise<{ ftyp: Uint8Array; moov: Uint8Array; data: [number, number] }> {
+export async function read(f: Blob): Promise<{ ftyp: Uint8Array; moov: Uint8Array; data: [number, number] }> {
   let at = 0, ftyp: Uint8Array | undefined, moov: Uint8Array | undefined, data: [number, number] | undefined;
   while (at + 8 <= f.size) { const h = await bytes(f, at, at + 16), v = view(h); let n = v.getUint32(0), s = 8; if (n === 1) { n = Number(v.getBigUint64(8)); s = 16; } else if (!n) n = f.size - at; if (n < s || at + n > f.size) throw new Error('join'); const t = name(h, 4); if (t === 'ftyp') ftyp = await bytes(f, at, at + n); else if (t === 'moov') moov = await bytes(f, at + s, at + n); else if (t === 'mdat') data = [at + s, at + n]; at += n; }
   if (!ftyp || !moov || !data) throw new Error('join'); return { ftyp, moov, data };
 }
-function track(m: Uint8Array, t: Box): Track {
+export function track(m: Uint8Array, t: Box): Track {
   const v = view(m), get = (p: string) => find(m, t.at, t.end, p), st = get('mdia/minf/stbl')!, tab = (k: string) => kids(m, st.at, st.end).find((x) => x.type === k), need = (k: string) => { const b = tab(k); if (!b) throw new Error('join'); return b; };
   const hd = get('mdia/mdhd')!, kind = name(m, get('mdia/hdlr')!.at + 8), scale = v.getUint32(hd.at + (m[hd.at] ? 20 : 12)), d = need('stsd'), runs = (b: Box, sign = false) => { const l: number[] = []; for (let i = 0, n = v.getUint32(b.at + 4); i < n; i++) { const c = v.getUint32(b.at + 8 + i * 8), x = sign ? v.getInt32(b.at + 12 + i * 8) : v.getUint32(b.at + 12 + i * 8); for (let j = 0; j < c; j++) l.push(x); } return l; };
   const z = need('stsz'), all = v.getUint32(z.at + 4), n = v.getUint32(z.at + 8), size = Array.from({ length: n }, (_, i) => all || v.getUint32(z.at + 12 + i * 4)), c4 = tab('stco'), c8 = tab('co64'), cb = c4 || c8; if (!cb) throw new Error('join');
