@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Engine } from '../studio';
 import { cancel, canCopy, convert, FORMATS, isAudio, probe, type Info } from '../ffmpeg';
-import { receive, send } from '../open';
+import { toEditor, receive, send } from '../open';
 
 const mb = (n: number) => `${(n / 1e6).toFixed(n < 1e7 ? 2 : 1)} MB`, clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 export default function Converter({ engine }: { engine: Engine | null }) {
@@ -51,7 +51,7 @@ export default function Converter({ engine }: { engine: Engine | null }) {
           <div className="row">{state === 'run' ? <button type="button" id="cv-stop" onClick={stop}>ನಿಲ್ಲಿಸಿ</button> : <button type="button" id="cv-go" className="main" disabled={!info || audioMissing || state === 'read'} onClick={start}>ಪರಿವರ್ತಿಸಿ</button>}</div>
           {state === 'run' && <div><progress value={p || undefined} /><p id="cv-p">{Math.floor(p * 100)}%{left > 2 ? `, ಸುಮಾರು ${clock(left)} ಬಾಕಿ` : ''}</p></div>}
           <p id="cv-msg" role="status" className={msg[1]}>{msg[0]}</p>
-          {done && <div className="row" id="cv-done"><button type="button" className="main" onClick={() => { const a = document.createElement('a'); a.href = done.url; a.download = done.name; a.click(); }}>Download</button><button type="button" onClick={() => send('player', done.blob, done.name)}>Player ನಲ್ಲಿ ನೋಡಿ</button></div>}
+          {done && <div className="row" id="cv-done"><button type="button" className="main" onClick={() => { const a = document.createElement('a'); a.href = done.url; a.download = done.name; a.click(); }}>Download</button><button type="button" onClick={() => send('player', done.blob, done.name)}>Player ನಲ್ಲಿ ನೋಡಿ</button><button type="button" data-edit="1" onClick={() => toEditor(done.blob, done.name)}>Editor ನಲ್ಲಿ ತೆರೆಯಿರಿ</button></div>}
         </div>
       </div>
     </div>

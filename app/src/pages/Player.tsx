@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Engine } from '../studio';
-import { receive, send } from '../open';
+import { receive, send, toEditor } from '../open';
 
 const clock = (s: number) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00');
 export const toVtt = (t: string) => { t = t.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim(); return /^WEBVTT/.test(t) ? t : 'WEBVTT\n\n' + t.replace(/(\d{1,2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2'); };
@@ -15,7 +15,7 @@ export default function Player({ engine, active }: { engine: Engine | null; acti
   const full = () => { const b = box.current!, x = v.current as HTMLVideoElement & { webkitEnterFullscreen?: () => void }; if (document.fullscreenElement) document.exitFullscreen(); else if (b.requestFullscreen) b.requestFullscreen().catch(() => setErr('Fullscreen ತೆರೆಯಲಿಲ್ಲ.')); else x.webkitEnterFullscreen?.(); };
   return (
     <div className="page" id="player"><h1>Video Player</h1><p className="lead">ನಿಮ್ಮ ಸಾಧನದಲ್ಲಿರುವ video ನೋಡಿ. File ಎಲ್ಲಿಗೂ ಹೋಗುವುದಿಲ್ಲ.</p>
-      <div className="row" style={{ margin: '16px 0' }}><label className="file">Video <input id="pl-file" type="file" accept="video/*,.mkv,.mov" onChange={(e) => { take(e.target.files?.[0]); e.target.value = ''; }} /></label>{engine?.video && <button type="button" onClick={() => take(new File([engine.video!.blob], engine.video!.name, { type: 'video/mp4' }))}>ಈಗ ತಯಾರಿಸಿದ video</button>}{src && <label className="file">Subtitle (SRT, VTT) <input id="pl-sub" type="file" accept=".srt,.vtt" onChange={(e) => { subs(e.target.files?.[0]); e.target.value = ''; }} /></label>}</div>
+      <div className="row" style={{ margin: '16px 0' }}><label className="file">Video <input id="pl-file" type="file" accept="video/*,.mkv,.mov" onChange={(e) => { take(e.target.files?.[0]); e.target.value = ''; }} /></label>{engine?.video && <button type="button" onClick={() => take(new File([engine.video!.blob], engine.video!.name, { type: 'video/mp4' }))}>ಈಗ ತಯಾರಿಸಿದ video</button>}{src && <label className="file">Subtitle (SRT, VTT) <input id="pl-sub" type="file" accept=".srt,.vtt" onChange={(e) => { subs(e.target.files?.[0]); e.target.value = ''; }} /></label>}{src && <button type="button" data-edit="1" onClick={() => toEditor(src.file, src.file.name)}>Editor ನಲ್ಲಿ ತೆರೆಯಿರಿ</button>}</div>
       {src && <><div className="pl" ref={box}>
         <video ref={v} src={src.url} playsInline onClick={play} onPlay={() => setOn(true)} onPause={() => setOn(false)} onTimeUpdate={(e) => setT(e.currentTarget.currentTime)} onLoadedMetadata={(e) => { setD(e.currentTarget.duration); e.currentTarget.playbackRate = rate; e.currentTarget.volume = vol; }} onDurationChange={(e) => setD(e.currentTarget.duration)} onError={() => setErr('ಈ browser ಈ video ಯನ್ನು ತೆರೆಯಲಾರದು. MP4 ಗೆ ಪರಿವರ್ತಿಸಿ ನೋಡಿ.')}>{sub && <track key={sub.url} kind="subtitles" src={sub.url} label={sub.name} default />}</video>
         <div className="bar"><button type="button" id="pl-play" onClick={play}>{on ? 'ನಿಲ್ಲಿಸಿ' : 'ನೋಡಿ'}</button><input type="range" id="pl-seek" aria-label="ಸಮಯ" min={0} max={Number.isFinite(d) ? d : 0} step={0.05} value={t} onChange={(e) => { v.current!.currentTime = +e.target.value; setT(+e.target.value); }} /><span id="pl-time">{clock(t)} / {clock(d)}</span>

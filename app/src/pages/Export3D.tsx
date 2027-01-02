@@ -5,7 +5,7 @@ import { about, clock, dims, filmMp4, lineOf, moveMp4, now, oneWay, safe, save, 
 import * as M from '../motion';
 import type { Motion } from '../motion';
 import { BACKS } from '../movestage';
-import { send } from '../open';
+import { toEditor, send } from '../open';
 import type { Engine } from '../studio';
 
 type Row = { key: string; name: string; pic: string; secs: number; draft: boolean; film?: Film; move?: Motion };
@@ -42,7 +42,7 @@ export default function Export3D({ engine, active }: { engine: Engine | null; ac
   };
   const Pick = (t: string, v: string, o: Record<string, string>, set: (s: string) => void, id: string) => <label>{t}<select id={id} value={v} disabled={busy} onChange={(e) => set(e.target.value)}>{Object.entries(o).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>;
   const group = (t: string, l: Row[]) => l.length > 0 && <><h2>{t}</h2><ul className="e3-list">{l.map((r) => { const s = state[r.key]; return <li key={r.key} data-s={s?.s}><label className="e3-row"><input type="checkbox" data-key={r.key} disabled={busy} checked={on.includes(r.key)} onChange={(e) => setOn(e.target.checked ? [...on, r.key] : on.filter((k) => k !== r.key))} />{r.pic ? <img src={r.pic} alt="" /> : <i className="noimg" />}<span><b>{r.name}</b><small className="dim">{r.draft ? 'ಇನ್ನೂ ಉಳಿಸಿಲ್ಲ, ' : ''}{clock(r.secs)}, {SHAPES[shapeOf(r)]}</small>{s && <small className={s.s === 'err' ? 'err' : s.s === 'done' ? 'ok' : ''}>{s.t}</small>}</span></label>
-    {s?.url && <div className="m3-out"><video src={s.url} poster={r.pic || undefined} controls playsInline preload="metadata" /><div className="row"><button type="button" className="main" data-down={r.key} onClick={() => save(s.blob!, s.file!)}>Download</button><button type="button" onClick={() => send('player', s.blob!, s.file!)}>Player ನಲ್ಲಿ ತೆರೆಯಿರಿ</button><button type="button" onClick={() => send('convert', s.blob!, s.file!)}>ಬೇರೆ format ಗೆ</button></div>{s.about && <details><summary>YouTube ಗೆ ಶೀರ್ಷಿಕೆ, ವಿವರಣೆ</summary><textarea readOnly rows={7} value={s.about} aria-label="YouTube ವಿವರಣೆ" /><button type="button" onClick={async () => { try { await navigator.clipboard.writeText(s.about!); setCopied(r.key); } catch { setMsg(['Copy ಗೆ ಅನುಮತಿ ಸಿಗಲಿಲ್ಲ. ಬರಹ ಆಯ್ಕೆಮಾಡಿ copy ಮಾಡಿ.', 'err']); } }}>{copied === r.key ? 'Copy ಆಯಿತು' : 'Copy ಮಾಡಿ'}</button></details>}</div>}</li>; })}</ul></>;
+    {s?.url && <div className="m3-out"><video src={s.url} poster={r.pic || undefined} controls playsInline preload="metadata" /><div className="row"><button type="button" className="main" data-down={r.key} onClick={() => save(s.blob!, s.file!)}>Download</button><button type="button" onClick={() => send('player', s.blob!, s.file!)}>Player ನಲ್ಲಿ ತೆರೆಯಿರಿ</button><button type="button" data-edit="1" onClick={() => toEditor(s.blob!, s.file!)}>Editor ನಲ್ಲಿ ತೆರೆಯಿರಿ</button><button type="button" onClick={() => send('convert', s.blob!, s.file!)}>ಬೇರೆ format ಗೆ</button></div>{s.about && <details><summary>YouTube ಗೆ ಶೀರ್ಷಿಕೆ, ವಿವರಣೆ</summary><textarea readOnly rows={7} value={s.about} aria-label="YouTube ವಿವರಣೆ" /><button type="button" onClick={async () => { try { await navigator.clipboard.writeText(s.about!); setCopied(r.key); } catch { setMsg(['Copy ಗೆ ಅನುಮತಿ ಸಿಗಲಿಲ್ಲ. ಬರಹ ಆಯ್ಕೆಮಾಡಿ copy ಮಾಡಿ.', 'err']); } }}>{copied === r.key ? 'Copy ಆಯಿತು' : 'Copy ಮಾಡಿ'}</button></details>}</div>}</li>; })}</ul></>;
   return (
     <section className="page p3 e3" id="export3d">
       <div className="p3-grid"><div className="e3-all">

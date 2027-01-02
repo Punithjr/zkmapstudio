@@ -7,7 +7,7 @@ import { GENRES } from '../genres';
 import { halfOf, partOf } from '../half';
 import { Icon } from '../icons';
 import { now, safe, save, SHAPES, SIZES, why, type Made } from '../make3d';
-import { pass, send } from '../open';
+import { toEditor, pass, send } from '../open';
 import type { Engine } from '../studio';
 import { PLACES } from '../world';
 
@@ -52,7 +52,7 @@ export default function Agent({ engine, active }: { engine: Engine | null; activ
       {asking && <div className="ag-ok" role="status"><p>ದೃಶ್ಯಗಳು ಸಿದ್ಧ. ಕೆಳಗೆ ನೋಡಿ. ಸರಿಯಿದ್ದರೆ ವಿಡಿಯೋ ಶುರು ಮಾಡಿ. ಅದಕ್ಕೆ ಸಮಯ ಬೇಕು, ಮುಗಿಯುವವರೆಗೆ ಪುಟ ತೆರೆದಿಡಿ.</p><div className="row"><button type="button" className="main" id="ag-yes" onClick={() => yes.current?.()}>ಸರಿ, ವಿಡಿಯೋ ಮಾಡು</button><button type="button" id="ag-edit" onClick={() => { const f = film; ctl.current?.abort(); if (f) pass('film3d', f); }}>3D Film Studio ದಲ್ಲಿ ತಿದ್ದಿ</button></div></div>}
       <p id="ag-msg" role="status" className={msg[1]}>{msg[0]}</p>
       {rows.video?.state === 'now' && <canvas ref={view} className="g3-live" width={1280} height={720} aria-label="ತಯಾರಾಗುತ್ತಿರುವ ವಿಡಿಯೋ" />}
-      {out && <div className="m3-out" id="ag-out"><video src={out.url} poster={pics[0]} controls playsInline /><div className="row"><button type="button" className="main" id="ag-down" onClick={() => save(out.blob, out.name)}>Download</button><button type="button" onClick={() => send('player', out.blob, out.name)}>Player ನಲ್ಲಿ ತೆರೆಯಿರಿ</button>{film && <button type="button" onClick={() => pass('film3d', film)}>3D Film Studio ದಲ್ಲಿ ತಿದ್ದಿ</button>}</div></div>}
+      {out && <div className="m3-out" id="ag-out"><video src={out.url} poster={pics[0]} controls playsInline /><div className="row"><button type="button" className="main" id="ag-down" onClick={() => save(out.blob, out.name)}>Download</button><button type="button" onClick={() => send('player', out.blob, out.name)}>Player ನಲ್ಲಿ ತೆರೆಯಿರಿ</button><button type="button" data-edit="1" onClick={() => toEditor(out.blob, out.name)}>Editor ನಲ್ಲಿ ತೆರೆಯಿರಿ</button>{film && <button type="button" onClick={() => pass('film3d', film)}>3D Film Studio ದಲ್ಲಿ ತಿದ್ದಿ</button>}</div></div>}
       {film && pics.length > 0 && <><h2>{film.title}</h2><ol className="g3-scenes">{film.scenes.map((s, i) => <li key={s.id}><div className="g3-pic" style={{ aspectRatio: film.aspect.replace(':', '/') }}>{pics[i] ? <img src={pics[i]} alt={`ದೃಶ್ಯ ${i + 1}: ${PLACES[s.place]}`} /> : <span>ಕಾಯುತ್ತಿದೆ…</span>}</div><b>ದೃಶ್ಯ {i + 1}: {PLACES[s.place]}</b></li>)}</ol></>}
       {story && <details className="ag-story"><summary>ಕಥೆ ಓದಿ</summary><p>{story}</p></details>}
       {!running && <p className="dim ag-hint"><Icon n="film3d" /> ಎಲ್ಲಾ ಕೆಲಸ ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ ನಡೆಯುತ್ತದೆ, ಉಚಿತ.</p>}

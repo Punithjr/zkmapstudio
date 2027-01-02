@@ -5,7 +5,7 @@ import { filmMix, GOALS, master, songs } from '../mixer';
 import { fromActor, fromFiles, type Sheet } from '../animaart';
 import { actorOf, ANIMALS, MUSIC, PARTS, VOICES, type Clip } from '../film';
 import { now, run, safe, save as down, SHAPES, SIZES, why } from '../make3d';
-import { send } from '../open';
+import { toEditor, send } from '../open';
 import { all, uid } from '../people';
 import type { Engine, Tools } from '../studio';
 
@@ -134,7 +134,7 @@ export default function Anima({ engine, active }: { engine: Engine | null; activ
             {tab === 'out' && <><Check id="an-voice" t="ಮಾತಿಗೆ ಧ್ವನಿ ಇರಲಿ" v={p.voice} set={(v) => up({ voice: v })} /><div className="two"><Pick id="an-music" t="ಸಂಗೀತ (ವಿಡಿಯೋದಲ್ಲಿ)" v={p.music} o={{ ...Object.fromEntries(Object.entries(MUSIC).filter(([k]) => k !== 'auto')), ...songs(p.music) }} set={(v) => up({ music: v })} /><Range t="ಸಂಗೀತದ ಶಬ್ದ" lo={0} hi={100} v={p.vol} set={(v) => up({ vol: v }, true)} /><Pick id="an-size" t="ಗಾತ್ರ" v={size} o={Object.fromEntries(Object.entries(SIZES).map(([k, [n]]) => [k, n]))} set={(v) => !lock && setSize(v)} />{!p.tape && <Range id="an-secs" t="ಎಷ್ಟು ಸಮಯ" lo={3} hi={A.LONGEST} v={Math.round(p.secs)} show={`${Math.round(p.secs)} ಸೆ`} set={(v) => up({ secs: v }, true)} />}</div>
               {p.tape ? <div className="row"><span>Record ಮಾಡಿದ {p.secs.toFixed(0)} ಸೆಕೆಂಡ್ ಆಟವೇ ವಿಡಿಯೋ ಆಗುತ್ತದೆ.</span><button type="button" id="an-untape" onClick={() => up({ tape: undefined })}>Record ತೆಗೆಯಿರಿ</button></div> : <p className="dim">ನೀವು ಮುಟ್ಟಿ, ಎಳೆದು ಆಡಿದ್ದು ವಿಡಿಯೋದಲ್ಲಿ ಬರಬೇಕಿದ್ದರೆ ಮೊದಲು Record ಒತ್ತಿ.</p>}
               <button type="button" className="main" id="an-make" disabled={!tools || !ready || !p.pets.length || (lock && busy !== 'video')} onClick={video}>{busy === 'video' ? 'ರದ್ದು ಮಾಡಿ' : 'ವಿಡಿಯೋ ತಯಾರಿಸಿ (MP4)'}</button>
-              {out && <div id="an-out" className="m3-out"><video src={out.url} controls playsInline /><div className="row"><button type="button" className="main" id="an-down" onClick={() => down(out.blob, out.name)}>Download</button><button type="button" onClick={() => send('player', out.blob, out.name)}>Player ನಲ್ಲಿ ತೆರೆಯಿರಿ</button></div></div>}</>}
+              {out && <div id="an-out" className="m3-out"><video src={out.url} controls playsInline /><div className="row"><button type="button" className="main" id="an-down" onClick={() => down(out.blob, out.name)}>Download</button><button type="button" onClick={() => send('player', out.blob, out.name)}>Player ನಲ್ಲಿ ತೆರೆಯಿರಿ</button><button type="button" data-edit="1" onClick={() => toEditor(out.blob, out.name)}>Editor ನಲ್ಲಿ ತೆರೆಯಿರಿ</button></div></div>}</>}
           </div>
         </fieldset>
       </div>

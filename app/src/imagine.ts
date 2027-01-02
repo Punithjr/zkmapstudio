@@ -57,6 +57,7 @@ async function blobOf(img: string, name: string, signal: AbortSignal): Promise<{
 }
 const mins = (s: number) => (s < 60 ? `${s} ಸೆಕೆಂಡ್` : `${Math.floor(s / 60)} ನಿಮಿಷ ${s % 60} ಸೆಕೆಂಡ್`);
 /** a 3D picture should not come out as a drawing */
+const ALONE = ', twins, clones, two girls, two boys, two women, two men, extra people, crowd, human with animal ears';
 const FLAT = ', 2d drawing, flat colours, ink outlines, line art, sketch, painting';
 /** pictures still in the line of AI Horde: kept, so that a reload does not lose them */
 export interface Wait { id: string; words: string; look: string; shape: string; seed: number; beat?: string; at: number }
@@ -69,7 +70,7 @@ async function horde(a: Ask, say: Say, signal: AbortSignal, beat?: string, old?:
   let id = old?.id || '';
   if (!id) { say('ಸೇವೆಗೆ ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ…');
   const live = (await call(`${HORDE}/status/models?type=image&model_state=known`, N, { headers: AGENT, signal })) as { name: string; count: number }[], on = own.filter((n) => live.some((m) => m.name === n && m.count > 0)); if (!on.length) throw new Bad('ಈ ಶೈಲಿಯ ಚಿತ್ರ ಮಾಡುವ computer ಈಗ ಯಾವುದೂ ಇಲ್ಲ. ಬೇರೆ ಶೈಲಿ ಅಥವಾ model ಆಯ್ಕೆಮಾಡಿ.');
-  const send = () => call(`${HORDE}/generate/async`, N, { method: 'POST', headers: head, signal, body: JSON.stringify({ prompt: flux ? full(a) : `${full(a)} ### ${NOT}${/^3D/.test((LOOKS[a.look] || LOOKS.anim)[1]) ? FLAT : ''}`, models: on, nsfw: false, censor_nsfw: true, replacement_filter: true, r2: false, shared: false, slow_workers: true, allow_downgrade: true, params: { width: w, height: h, n: 1, seed: String(a.seed), ...(flux ? { steps: 4, cfg_scale: 1, sampler_name: 'k_euler' } : { steps: 25, cfg_scale: 6, sampler_name: 'k_dpmpp_2m', karras: true }) } }) });
+  const send = () => call(`${HORDE}/generate/async`, N, { method: 'POST', headers: head, signal, body: JSON.stringify({ prompt: flux ? full(a) : `${full(a)} ### ${NOT}${/^only one /.test(a.words) ? ALONE : ''}${/^3D/.test((LOOKS[a.look] || LOOKS.anim)[1]) ? FLAT : ''}`, models: on, nsfw: false, censor_nsfw: true, replacement_filter: true, r2: false, shared: false, slow_workers: true, allow_downgrade: true, params: { width: w, height: h, n: 1, seed: String(a.seed), ...(flux ? { steps: 4, cfg_scale: 1, sampler_name: 'k_euler' } : { steps: 25, cfg_scale: 6, sampler_name: 'k_dpmpp_2m', karras: true }) } }) });
   for (let n = 0; !id; n++) try { id = (await send()).id; if (!id) throw new Bad('AI Horde ಕೊಟ್ಟ ಉತ್ತರ ಅರ್ಥವಾಗಲಿಲ್ಲ.'); } catch (e) { if ((e as Bad).status !== 429 || n > 1) throw e; say('ಸೇವೆ ಸ್ವಲ್ಪ ಕಾಯಲು ಹೇಳಿದೆ…'); await rest(6000, signal); }
   put('wait', JSON.stringify([...waiting(), { id, words: a.words, look: a.look, shape: a.shape, seed: a.seed, beat, at: Date.now() }])); }
   const t0 = old?.at || Date.now(); let miss = 0;

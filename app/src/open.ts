@@ -7,3 +7,5 @@ export const send = (page: string, blob: Blob, name: string) => { to[page]?.(new
 const waiting = new Map<string, unknown>();
 export const pass = (page: string, what: unknown) => { waiting.set(page, what); dispatchEvent(new Event('zkmap-pass')); location.hash = page; };
 export const taken = <T,>(page: string): T | undefined => { const x = waiting.get(page) as T | undefined; waiting.delete(page); return x; };
+/** a video or a picture goes to the Video Editor, as one more clip */
+export const toEditor = (blob: Blob, name: string) => pass('editor', new File([blob], name, { type: blob.type }));
