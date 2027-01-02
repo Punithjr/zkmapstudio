@@ -204,6 +204,8 @@ A story becomes a film: scenes, people, animals, camera, voice and subtitles joi
 - `animal.ts`, `lib/animals/` and `tools/animals/build.py`: the earlier 17 animals. The studio does not use them now.
 - MP4 is made by `js/export.js` (WebCodecs) on the user's own device. It needs a new Chrome or Edge.
 
+Eyes: besides the six feelings there are nine that the eyes tell (`GAZE` in `human.ts`): sideways, doubt, sly, shy, thinking, bored, sleepy, closed with a smile, shining. The story reader sets them from words such as ಅನುಮಾನ, ನಾಚಿ, ಯೋಚಿಸ (`EYES_SAY` in `film.ts`).
+
 ## 3D animation (`app/src/motion.ts`, `app/src/movestage.ts`, `app/src/capture.ts`)
 
 The user makes own movements for people and animals on a timeline: ready movements with soft changes between them, own poses, faces, speech and places. Everything runs in the browser.
