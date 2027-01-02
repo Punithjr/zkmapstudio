@@ -12,7 +12,7 @@ import type { Tools } from './studio';
 
 /** seconds a film has at least */
 export const LEAST = 600, /** words for a second of film, with some to spare */ WORDS = 1.5;
-export interface Cell { id: string; scene: string; /** the lines it is shown for */ shots: string[]; words: string; /** the same with one person: the small engine on this device spoils small faces. Gone once the person wrote own words */ solo?: string; seed: number; /** changes with every new picture */ pic?: string; /** the picture is a square, made on this device */ sq?: boolean }
+export interface Cell { id: string; scene: string; /** the lines it is shown for */ shots: string[]; words: string; /** the same with one person: the small engine on this device spoils small faces. Gone once the person wrote own words */ solo?: string; seed: number; /** changes with every new picture */ pic?: string; /** to be made again; shown until the new one is there */ old?: boolean; /** the picture is a square, made on this device */ sq?: boolean }
 export interface Book { film: Film; cells: Cell[]; look: string; /** length with the real voices */ secs: number }
 
 /* ---------- keeping it ---------- */
