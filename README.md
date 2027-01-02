@@ -105,6 +105,8 @@ Gemini, ElevenLabs, Pollinations ಮತ್ತು ಸ್ವಂತ ಚಿತ್ರ
 - ಬೇರೆ ವಿಳಾಸದಲ್ಲಿ studio ನಡೆಸಿದರೆ `--site http://...`, key ಬೇಕಿದ್ದರೆ `--key ...`, ಬೇರೆ model ಗೆ `--model ...`
 - SD-Turbo model ಗೆ ಅದರದೇ licence ಇದೆ: https://huggingface.co/stabilityai/sd-turbo
 
+All new pictures are made in one look (`LOOK`) and by the services that can draw it (`OFFERED`, both in `imagine.ts`). The other looks and the drawing on the device are hidden, not removed: add their keys there to offer them again.
+
 ## 10 ನಿಮಿಷ ವಿಡಿಯೋ (`app/src/long.ts`, `app/src/pages/Long.tsx`)
 A film of at least ten minutes made of AI pictures: story → a picture for every moment (about 14 seconds) → voices, music, subtitles → one MP4.
 - Story: the ready film of `epic.ts`, the person's own text, or Gemini with their own key (written in parts until it is long enough).
