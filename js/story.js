@@ -57,6 +57,8 @@ const ALWAYS = words({ king: 'ರಾವಣ ಸೂರ್ಯದೇವ ಚಂದ್
 const holy = (w, all) => (UNHOLY.test(w) ? null : (ALWAYS.find(([s]) => starts(w, s)) || (all && HOLY.find(([s]) => starts(w, s))) || null));
 /** a mantra, a temple or a worship names a god who does not come; "ನಾರದ ಮುನಿ" and "ಪಾರ್ವತಿ ದೇವಿ" are one person */
 const bare = (t, all) => t.replace(/ಓಂ [^.!?।"“”\n]*(ನಮಃ|ಾಯ|ಸ್ವಃ|ಹೇ)(?=[\s.!?।"“”]|$)/g, 'ಓಂ').replace(/(\S+) (ಮಂತ್ರ(?!ಿ)|ಪೂಜೆ|ದೇವಸ್ಥಾನ|ದೇವಾಲಯ|ಗುಡಿ(?!ಸ)|ವಿಗ್ರಹ|ಮೂರ್ತಿ|ಭಕ್ತ|ಧ್ಯಾನ|ಜಪ|ಹೆಸರಿ(?!ನ)|ನಾಮ|ಸಂಕ್ರಾಂತಿ)/g, (m, a, b) => { const h = holy(a, true); /* "ನಾರದ ಮಂತ್ರ ಜಪಿಸಿದನು": he says it himself; "ಶಿವನ ಮಂತ್ರ" is about Shiva */ return a === 'ಮಕರ' || (h && (a.length > h[0].length || !/^(ಮಂತ್ರ|ಪೂಜೆ|ಧ್ಯಾನ|ಜಪ)/.test(b))) ? b : m; }).replace(/(\S+) (ಮುನಿ|ಮಹರ್ಷಿ|ದೇವರು|ದೇವರ|ದೇವಿ|ದೇವ|ಸ್ವಾಮಿ|ಮಾತೆ)(\S*)/g, (m, a, b, c) => (holy(a, all) ? a + c : m));
+/** "ತಾಯಿ ಆನೆ ಕಾಯುತ್ತಿತ್ತು", "ಆನೆ ಮರಿ ಅಮ್ಮನನ್ನು ಸೇರಿತು": the mother is the animal's own, nobody else comes. The verb tells it: "ತಾಯಿ ಹಸುವಿಗೆ ಹುಲ್ಲು ಹಾಕಿದಳು" is about a woman */
+const dam = (t) => (t.match(/[^.!?।\n]+[.!?।\n]*/g) || [t]).map((s) => { const ws = split(s), beast = (w) => { const r = roleOf(w || ''); return r && KINDS[r.k].a; }, kin = /^(ತಾಯಿ|ಅಮ್ಮ)/; if (!/(ತು|ವು|ದೆ|ವೆ)$/.test(ws.at(-1) || '') || !ws.some((w) => kin.test(w)) || !ws.some(beast)) return s; const pup = ws.some((w) => /^ಮರಿ/.test(w)); return s.split(/( +)/).map((w, i, a) => (kin.test(w) && (pup || beast(a[i + 2])) ? '' : w)).join(''); }).join('');
 const roleOf = (w) => { if (NOTROLE.test(w) || NAME.test(w) || holy(w)) return null; for (const [s, k] of ROLE) if (starts(w, s)) return { k, s }; return null; };
 
 /* names used without "ಎಂಬ": common ones, ones ending in -ಅಪ್ಪ -ಅಮ್ಮ -ಅಣ್ಣ -ಅಯ್ಯ, and any word that opens a sentence about one person and comes back later */
@@ -109,7 +111,7 @@ export function parseStory(text) {
 
   // register "X ಎಂಬ ರೈತ", then plain roles, and return the ids mentioned in order
   const scan = (t0) => {
-    const t = bare(t0, gods), ids = [], ws = split(t), i = ws.findIndex((w) => /^(ಎಂಬ|ಹೆಸರಿನ)/.test(w));
+    const t = dam(bare(t0, gods)), ids = [], ws = split(t), i = ws.findIndex((w) => /^(ಎಂಬ|ಹೆಸರಿನ)/.test(w));
     if (i > 0) {
       const next = ws.slice(i + 1, i + 5), r = next.map(roleOf).find(Boolean), place = find(next.slice(0, 2), PLACE);
       if (r || !place) {
